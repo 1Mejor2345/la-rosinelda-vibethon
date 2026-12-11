@@ -34,19 +34,10 @@ export function buildHourlySeries(
     .filter(([, total]) => total > 0)
     .map(([hr]) => hr);
 
-  let startHour = 10;
-  if (active.length > 0) {
-    const minActive = Math.min(...active);
-    const maxActive = Math.max(...active);
-    if (minActive < 10 || maxActive > 21) {
-      startHour = Math.max(0, Math.min(12, minActive));
-      if (maxActive > startHour + 11) {
-        startHour = Math.max(0, maxActive - 11);
-      }
-    }
-  }
+  const startHour = Math.min(10, ...active);
+  const endHour = Math.max(21, ...active);
 
-  return Array.from({ length: 12 }, (_, idx) => {
+  return Array.from({ length: endHour - startHour + 1 }, (_, idx) => {
     const hour = startHour + idx;
     return {
       hour,

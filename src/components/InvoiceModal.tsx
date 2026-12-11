@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Printer, X } from "lucide-react";
@@ -98,7 +100,6 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar factura"
-                autoFocus
                 className="rounded-xl p-1.5 border cursor-pointer"
                 style={{ borderColor: "var(--border-subtle)" }}
               >
@@ -113,7 +114,7 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                 <RosineldaLogo size="sm" />
               </div>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                RUC DEMO: 1091748800001 · Av. Mariano Acosta y Teodoro Gómez, Ibarra
+                RUC de prueba 1091748800001 · Ibarra, Ecuador
               </p>
               <p className="text-xs font-bold">
                 Comprobante interno de demostración (sin validez SRI)
@@ -188,13 +189,13 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
               )}
               <div className="flex justify-between">
                 <span style={{ color: "var(--text-muted)" }}>
-                  IVA ({(invoice.taxRateBps / 100).toFixed(0)} %)
+                  IVA ({(invoice.taxRateBps / 100).toLocaleString("es-EC")} %)
                 </span>
                 <span className="tabular-nums font-semibold">{formatUsd(invoice.taxCents)}</span>
               </div>
               <div className="flex justify-between text-base font-extrabold pt-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
                 <span>Total Pagado</span>
-                <span className="tabular-nums" style={{ color: "var(--brand-royal)" }}>
+                <span className="tabular-nums" style={{ color: "var(--brand-royal-ink)" }}>
                   {formatUsd(invoice.totalCents)}
                 </span>
               </div>
@@ -215,7 +216,7 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
 
             {qrUrl && (
               <div className="pt-2 flex flex-col items-center gap-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                <img src={qrUrl} alt="Código QR de comprobante demo" className="w-24 h-24 rounded-lg bg-white p-1" />
+                <Image unoptimized width={132} height={132} src={qrUrl} alt="Código QR de comprobante demo" className="w-24 h-24 rounded-lg bg-white p-1" />
                 <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
                   ¡Gracias por visitar La Rosinelda!
                 </span>

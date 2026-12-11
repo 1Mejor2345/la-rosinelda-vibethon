@@ -70,6 +70,10 @@ async function run() {
     body: JSON.stringify({ ivaRatePercent: 10 }),
   });
   assert.equal(rbacSettings.status, 403, "Cajero NO puede editar IVA (403)");
+  for (const path of ["/api/dashboard", "/api/support"]) {
+    assert.equal((await new HttpSession().req(path)).status, 401);
+    assert.equal((await cashier.req(path)).status, 403);
+  }
   console.log("✔ 3. Control de acceso por rol (403 Forbidden para Cajero) OK");
 
   // 4. Catálogo vivo: cambio de precio se refleja de inmediato en POS y Sitio Público
@@ -105,10 +109,10 @@ async function run() {
       discountType: "none",
       discountValue: 0,
       customer: { name: "Consumidor final", idNumber: "9999999999999" },
-      payment: { method: "card", cardNumber: "4532 0190 0000 0002", cardCvv: "123" },
+      payment: { method: "card", cardScenario: "rejected" },
     }),
   });
-  assert.equal(rejRes.status, 402, "Tarjeta terminada en 0002 debe rechazarse (402)");
+  assert.equal(rejRes.status, 402, "El escenario de rechazo debe fallar (402)");
   assert.equal(rejRes.json.status, "rejected");
 
   const invoicesAfterRej = await admin.req("/api/invoices");
@@ -119,7 +123,8 @@ async function run() {
   );
   const invAfterRej = await admin.req("/api/inventory");
   const invListAfter = invAfterRej.json.supplies as Array<{ id: number; currentStock: number }>;
-  assert.equal(invListAfter[0].currentStock, invListBefore[0].currentStock, "Pago rechazado NO descuenta stock");
+  const stockById = (rows: typeof invListBefore) => new Map(rows.map(row => [row.id, row.currentStock]));
+  assert.deepEqual(stockById(invListAfter), stockById(invListBefore), "Pago rechazado conserva todos los insumos");
   console.log("✔ 5. Pago rechazado guardado sin facturar ni descontar stock OK");
 
   // 6. Stock insuficiente bloquea la venta sin dejar datos parciales
@@ -141,7 +146,8 @@ async function run() {
   const salesBeforeCents = (dashBefore.json.kpis as { todaySalesCents: number }).todaySalesCents;
 
   const expectedSub = origPrice * 2;
-  const expectedTax = Math.round((expectedSub * 1500) / 10000);
+  const taxRate = Number(dashBefore.json.taxRateBps);
+  const expectedTax = Math.round((expectedSub * taxRate) / 10000);
   const expectedTotal = expectedSub + expectedTax;
 
   const okSale = await cashier.req("/api/sales", {
@@ -156,9 +162,22 @@ async function run() {
   });
   assert.equal(okSale.status, 201, "Venta en efectivo debe retornar 201");
   const createdInv = okSale.json.invoice as { id: number; invoiceNumber: string; totalCents: number };
-  assert.equal(createdInv.totalCents, expectedTotal, "Total con IVA 15% exacto al centavo");
+  const immediateDetail = okSale.json.invoice as { items: {lineTotalCents: number}[]; cashierName: string };
+  assert.equal(immediateDetail.items[0].lineTotalCents, expectedSub, "Importe de la línea en el comprobante de caja");
+  assert.ok(immediateDetail.cashierName);
+  assert.equal(createdInv.totalCents, expectedTotal, "Total con el IVA configurado al centavo");
   assert.equal((okSale.json.payment as { changeCents: number }).changeCents, 300, "Vuelto exacto al centavo");
 
+  const stockAfterSale = stockById((await admin.req("/api/inventory")).json.supplies as typeof invListBefore);
+  const posProducts = (await cashier.req("/api/products?activeOnly=1")).json.products as Array<{
+    id: number; recipes: {supplyId: number; qtyRequired: number}[];
+  }>;
+  const recipe = posProducts.find(p => p.id === targetProd.id)?.recipes;
+  assert.ok(recipe?.length, "Se verifica un producto con receta");
+  for (const supply of recipe) {
+    assert.equal(stockAfterSale.get(supply.supplyId),
+      Number((stockById(invListBefore).get(supply.supplyId)! - supply.qtyRequired * 2).toFixed(3)));
+  }
   const dashAfterSale = await admin.req("/api/dashboard");
   const kpisAfterSale = dashAfterSale.json.kpis as { todaySalesCents: number };
   const breakdown = dashAfterSale.json.paymentBreakdown as {
@@ -192,6 +211,11 @@ async function run() {
     salesBeforeCents,
     "Al anular, el total neto de ventas regresa al valor anterior"
   );
+  assert.deepEqual(stockById((await admin.req("/api/inventory")).json.supplies as typeof invListBefore),
+    stockById(invListBefore), "La anulación debe restituir todo el inventario");
+  assert.equal((await admin.req(`/api/invoices/${createdInv.id}/void`, {
+    method: "POST", body: JSON.stringify({reason: "Verificación de doble anulación"}),
+  })).status, 409);
   console.log("✔ 8. Anulación con motivo + devolución de stock + KPI revertido OK");
 
   // 9. IVA configurable
@@ -200,12 +224,61 @@ async function run() {
     body: JSON.stringify({ ivaRatePercent: 12 }),
   });
   assert.equal((set12.json.settings as { ivaRateBps: number }).ivaRateBps, 1200);
-  const set15 = await admin.req("/api/settings", {
+  const restoredTax = await admin.req("/api/settings", {
     method: "PATCH",
-    body: JSON.stringify({ ivaRatePercent: 15 }),
+    body: JSON.stringify({ ivaRatePercent: taxRate / 100 }),
   });
-  assert.equal((set15.json.settings as { ivaRateBps: number }).ivaRateBps, 1500);
-  console.log("✔ 9. Parámetro IVA configurable (12 % -> 15 %) OK");
+  assert.equal((restoredTax.json.settings as { ivaRateBps: number }).ivaRateBps, taxRate);
+  console.log("✔ 9. Parámetro IVA configurable y valor inicial restaurado");
+
+  // Completar los otros dos cobros y recorrer el pedido hasta su entrega.
+  for (const payment of [
+    {method: "card", cardScenario: "approved"},
+    {method: "transfer", reference: "DEMO-VERIFICACION"},
+  ]) {
+    const result = await cashier.req("/api/sales", {
+      method: "POST",
+      body: JSON.stringify({items: [{productId: targetProd.id, quantity: 1}], payment,
+        discountType: "percent", discountValue: 10}),
+    });
+    assert.equal(result.status, 201);
+    const invoice = result.json.invoice as { id: number; totalCents: number };
+    const taxable = origPrice - Math.round(origPrice * 0.1);
+    assert.equal(invoice.totalCents, taxable + Math.round(taxable * taxRate / 10000));
+    assert.equal((await cashier.req(`/api/invoices/${invoice.id}`)).status, 200);
+    const saleId = Number(result.json.saleId);
+    for (const kitchenStatus of ["ready", "delivered"]) {
+      const updated = await cashier.req("/api/kitchen", {
+        method: "PATCH", body: JSON.stringify({saleId, kitchenStatus}),
+      });
+      assert.equal(updated.status, 200);
+      const orders = (await cashier.req("/api/kitchen")).json.orders as {saleId: number; kitchenStatus: string}[];
+      assert.equal(orders.find(order => order.saleId === saleId)?.kitchenStatus, kitchenStatus);
+    }
+    assert.equal((await admin.req(`/api/invoices/${invoice.id}/void`, {
+      method: "POST", body: JSON.stringify({reason: "Fin de la prueba de caja"}),
+    })).status, 200);
+  }
+  console.log("✔ 10. Tarjeta de prueba y transferencia, descuentos, consulta de factura y entrega en cocina");
+
+  const visitor = new HttpSession();
+  const assistant = await visitor.req("/api/assistant", {
+    method: "POST", body: JSON.stringify({message: "Precios de las copas"}),
+  });
+  assert.equal(assistant.status, 200);
+  assert.equal(assistant.json.poweredBy, "turso-catalog");
+  assert.ok((assistant.json.matchedProducts as unknown[]).length);
+  const ticket = await visitor.req("/api/support", {
+    method: "POST", body: JSON.stringify({subject: "Consulta de demostración", message: "Consulta ficticia de prueba"}),
+  });
+  assert.equal(ticket.status, 201);
+  const resolved = await admin.req("/api/support", {
+    method: "PATCH", body: JSON.stringify({id: ticket.json.ticketId, status: "resolved"}),
+  });
+  assert.equal(resolved.status, 200);
+  const tickets = (await admin.req("/api/support")).json.tickets as {id: number; status: string}[];
+  assert.equal(tickets.find(t => t.id === ticket.json.ticketId)?.status, "resolved");
+  console.log("✔ 11. Asistente de catálogo y consulta de demostración resuelta en administración");
 
   console.log("\n✅ TODAS LAS VERIFICACIONES E2E PASARON AL 100 %\n");
 }

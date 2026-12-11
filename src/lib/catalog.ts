@@ -1,4 +1,6 @@
+import { getCatalogImageUrl } from "@/lib/catalog-image";
 import { ensureDb } from "@/db/client";
+import { getEcuadorTodayBoundsIso } from "./time";
 
 export interface RecipeItemDto {
   supplyId: number;
@@ -71,7 +73,7 @@ export async function loadProductsWithRecipes(activeOnly = false): Promise<Produ
       category: String(p.category),
       description: String(p.description),
       priceCents: Number(p.price_cents),
-      imageUrl: String(p.image_url),
+      imageUrl: getCatalogImageUrl(p.image_url),
       active: Number(p.active) === 1,
       featured: Number(p.featured) === 1,
       maxProducible,
@@ -83,26 +85,28 @@ export async function loadProductsWithRecipes(activeOnly = false): Promise<Produ
 
 export async function getPublicCatalogData() {
   const db = await ensureDb();
+  const { startIso, endIso } = getEcuadorTodayBoundsIso();
   const [products, promoRes, settingsRes, topRes] = await Promise.all([
     loadProductsWithRecipes(true),
     db.execute(
       `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
        FROM promotions pr
        LEFT JOIN products p ON p.id = pr.product_id
-       WHERE pr.active = 1
+       WHERE pr.active = 1 AND (pr.product_id IS NULL OR p.active = 1)
        ORDER BY pr.id DESC`
     ),
     db.execute("SELECT key, value FROM settings"),
-    db.execute(
-      `SELECT si.product_id, si.product_name, p.image_url, p.price_cents, SUM(si.quantity) AS units
+    db.execute({
+      sql: `SELECT si.product_id, p.name AS product_name, p.image_url, p.price_cents, SUM(si.quantity) AS units
        FROM sale_items si
        JOIN sales s ON s.id = si.sale_id
        JOIN products p ON p.id = si.product_id
-       WHERE s.status = 'completed' AND p.active = 1
+       WHERE s.status = 'completed' AND p.active = 1 AND s.created_at >= ? AND s.created_at < ?
        GROUP BY si.product_id
-       ORDER BY units DESC
-       LIMIT 1`
-    ),
+       ORDER BY units DESC, si.product_id
+       LIMIT 1`,
+      args: [startIso, endIso],
+    }),
   ]);
 
   const settingsMap: Record<string, string> = {};
@@ -120,7 +124,17 @@ export async function getPublicCatalogData() {
       hours: settingsMap.store_hours || "Lunes a Domingo · 10:00 – 21:00",
       ivaRateBps: Number(settingsMap.iva_rate_bps || 1500),
     },
-    products,
+    products: products.map(product => ({
+      id: product.id,
+      slug: product.slug,
+      name: product.name,
+      description: product.description,
+      category: product.category,
+      priceCents: product.priceCents,
+      imageUrl: product.imageUrl,
+      featured: product.featured,
+      maxProducible: product.maxProducible,
+    })),
     promotions: promoRes.rows.map((r) => ({
       id: Number(r.id),
       title: String(r.title),
@@ -129,25 +143,17 @@ export async function getPublicCatalogData() {
       discountPercent: Number(r.discount_percent),
       productId: r.product_id ? Number(r.product_id) : null,
       productName: r.product_name ? String(r.product_name) : null,
-      productPriceCents: r.product_price_cents ? Number(r.product_price_cents) : null,
-      imageUrl: String(r.image_url || "/images/products/copa_rosinelda.webp"),
+      productPriceCents: r.product_price_cents !== null ? Number(r.product_price_cents) : null,
+      imageUrl: getCatalogImageUrl(r.image_url),
     })),
     iceCreamOfTheDay: star
       ? {
           id: Number(star.product_id),
           name: String(star.product_name),
-          imageUrl: String(star.image_url),
+          imageUrl: getCatalogImageUrl(star.image_url),
           priceCents: Number(star.price_cents),
           unitsSold: Number(star.units),
         }
-      : products[0]
-        ? {
-            id: products[0].id,
-            name: products[0].name,
-            imageUrl: products[0].imageUrl,
-            priceCents: products[0].priceCents,
-            unitsSold: 1,
-          }
-        : null,
+      : null,
   };
 }

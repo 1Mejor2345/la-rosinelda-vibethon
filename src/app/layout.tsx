@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Open_Sans } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import blobUrls from "@/db/blob-urls.json";
@@ -12,16 +11,16 @@ const displayFont = localFont({
   display: "swap",
 });
 
-const uiFont = Open_Sans({
-  subsets: ["latin"],
+const uiFont = localFont({
+  src: "../../public/fonts/open-sans-latin.woff2",
   variable: "--font-ui",
-  weight: ["400", "500", "600", "700"],
+  weight: "300 800",
   display: "swap",
 });
 
 const heroImage =
-  (blobUrls as Record<string, string>)["hero_rosinelda.webp"] ||
-  "https://la-rosinelda.vercel.app/images/products/hero_rosinelda.webp";
+  (blobUrls as Record<string, string>)["copa_rosinelda.webp"] ||
+  "https://la-rosinelda.vercel.app/images/products/copa_rosinelda.webp";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://la-rosinelda.vercel.app"),
@@ -55,9 +54,9 @@ export const metadata: Metadata = {
     images: [
       {
         url: heroImage,
-        width: 1200,
-        height: 750,
-        alt: "Heladería La Rosinelda en Ibarra con ensalada de frutas, waffle y affogato",
+        width: 1400,
+        height: 785,
+        alt: "Copa Rosinelda con helado y fruta fresca en Ibarra",
       },
     ],
   },

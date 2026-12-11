@@ -346,7 +346,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       sql: `INSERT INTO products (slug, name, category, description, price_cents, image_url, active, featured, created_at, updated_at)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
             ON CONFLICT(slug) DO UPDATE SET
-              image_url = COALESCE(NULLIF(excluded.image_url, ''), products.image_url)`,
+              image_url = excluded.image_url
+              WHERE products.image_url = ''`,
       args: [p.slug, p.name, p.category, p.description, p.priceCents, url, p.featured, now, now],
     });
   }
@@ -388,9 +389,9 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
     const waffleId = productBySlug.get("waffle-fresas-helado")?.id ?? null;
     const promos = [
       {
-        title: "2x1 en Cono Artesanal Doble",
-        subtitle: "Todos los jueves en nuestro local de Ibarra con sabores 100 % naturales.",
-        badge: "JUEVES DE CONOS",
+        title: "Cono Artesanal Doble",
+        subtitle: "Pide el descuento en caja al elegir tu cono doble.",
+        badge: "CONO DE LA CASA",
         discount: 20,
         productId: conoId,
         file: "cono_artesanal.webp",
@@ -420,6 +421,17 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       });
     }
   }
+
+  // Corregir únicamente la oferta de ejemplo de la primera versión.
+  await db.execute({
+    sql: `UPDATE promotions SET title = ?, subtitle = ?, badge = ?, updated_at = ?
+          WHERE title = ? AND subtitle = ? AND badge = ? AND discount_percent = 20
+            AND product_id = (SELECT id FROM products WHERE slug = 'cono-artesanal-doble')`,
+    args: [
+      "Cono Artesanal Doble", "Pide el descuento en caja al elegir tu cono doble.", "CONO DE LA CASA", now,
+      "2x1 en Cono Artesanal Doble", "Todos los jueves en nuestro local de Ibarra con sabores 100 % naturales.", "JUEVES DE CONOS",
+    ],
+  });
 
   // 6. Secuencia inicial de facturación
   await db.execute({

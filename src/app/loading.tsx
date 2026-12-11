@@ -5,6 +5,7 @@ export default function Loading() {
     <div
       className="min-h-screen px-4 py-10 mx-auto max-w-6xl space-y-6"
       aria-busy="true"
+      role="status"
       aria-label="Cargando La Rosinelda"
     >
       <div className="flex items-center justify-between gap-4">

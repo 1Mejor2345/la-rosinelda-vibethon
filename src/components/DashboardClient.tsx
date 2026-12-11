@@ -1,16 +1,16 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
   Banknote,
-  BarChart3,
   CheckCircle2,
   CreditCard,
   Flame,
   Landmark,
-  Mail,
   MessageSquare,
   Receipt,
   RefreshCw,
@@ -84,12 +84,14 @@ export function DashboardClient({
   const [ivaInput, setIvaInput] = useState(String(initialData.taxRateBps / 100));
   const [savingIva, setSavingIva] = useState(false);
   const [ivaMessage, setIvaMessage] = useState("");
+  const [panelMessage, setPanelMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [updatingTicketId, setUpdatingTicketId] = useState<number | null>(null);
 
   const isAdmin = user.role === "admin";
 
   const toggleTicketStatus = async (id: number, currentStatus: "open" | "resolved") => {
+    setPanelMessage("");
     setUpdatingTicketId(id);
     try {
       const nextStatus = currentStatus === "open" ? "resolved" : "open";
@@ -98,23 +100,26 @@ export function DashboardClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id, status: nextStatus }),
       });
-      if (res.ok) {
-        await refresh();
-      }
+      if (!res.ok) throw new Error();
+      await refresh();
+    } catch {
+      setPanelMessage("No pudimos actualizar la consulta. Revisa tu conexión e intenta otra vez.");
     } finally {
       setUpdatingTicketId(null);
     }
   };
 
   const refresh = async () => {
+    setPanelMessage("");
     setRefreshing(true);
     try {
       const res = await fetch("/api/dashboard");
-      if (res.ok) {
-        const d = (await res.json()) as DashboardData;
-        setData(d);
-        setIvaInput(String(d.taxRateBps / 100));
-      }
+      if (!res.ok) throw new Error();
+      const updated = (await res.json()) as DashboardData;
+      setData(updated);
+      setIvaInput(String(updated.taxRateBps / 100));
+    } catch {
+      setPanelMessage("No pudimos cargar las cifras. Pulsa Actualizar cifras para reintentar.");
     } finally {
       setRefreshing(false);
     }
@@ -131,12 +136,14 @@ export function DashboardClient({
         body: JSON.stringify({ ivaRatePercent: Number(ivaInput) }),
       });
       if (res.ok) {
-        setIvaMessage("IVA actualizado en Turso.");
+        setIvaMessage("IVA actualizado.");
         await refresh();
       } else {
         const err = await res.json();
         setIvaMessage(err.error || "Error al actualizar.");
       }
+    } catch {
+      setIvaMessage("Revisa tu conexión e intenta otra vez.");
     } finally {
       setSavingIva(false);
     }
@@ -151,11 +158,10 @@ export function DashboardClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2">
-              <BarChart3 className="w-6 h-6" style={{ color: "var(--brand-royal)" }} />
-              Panel de Gestión · {data.dateLabel}
+              Resumen de ventas
             </h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Métricas en tiempo real calculadas directo desde Turso (solo facturas vigentes).
+              {new Intl.DateTimeFormat("es-EC", { dateStyle: "full", timeZone: "UTC" }).format(new Date(data.dateLabel + "T12:00:00Z"))}
             </p>
           </div>
           <button
@@ -166,15 +172,17 @@ export function DashboardClient({
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Actualizar Cifras
+            Actualizar cifras
           </button>
         </div>
 
+        {panelMessage && <p role="alert" className="wr-error">{panelMessage}</p>}
+
         {/* 4 KPI principales */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="wr-kpis grid grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border p-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-              Ventas Netas del Día
+              Ventas de hoy
             </p>
             <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-berry)" }}>
               {formatUsd(data.kpis.todaySalesCents)}
@@ -183,7 +191,7 @@ export function DashboardClient({
 
           <div className="rounded-2xl border p-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-              Facturas Emitidas Hoy
+              Facturas vigentes
             </p>
             <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-royal)" }}>
               {data.kpis.completedCount}
@@ -195,7 +203,7 @@ export function DashboardClient({
 
           <div className="rounded-2xl border p-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-              Ticket Promedio
+              Venta promedio
             </p>
             <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">
               {formatUsd(data.kpis.averageTicketCents)}
@@ -204,7 +212,7 @@ export function DashboardClient({
 
           <div className="rounded-2xl border p-4" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-              Alertas de Stock Bajo
+              Insumos por reponer
             </p>
             <p
               className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1"
@@ -216,7 +224,7 @@ export function DashboardClient({
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          {/* Total por Forma de Pago */}
+          {/* Ventas por forma de pago */}
           <section
             className="lg:col-span-5 rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
@@ -224,7 +232,7 @@ export function DashboardClient({
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm flex items-center gap-2">
                 <Receipt className="w-4 h-4" style={{ color: "var(--brand-royal)" }} />
-                Total por Forma de Pago
+                Ventas por forma de pago
               </h2>
               <span className="text-xs font-extrabold tabular-nums">
                 {formatUsd(data.kpis.todaySalesCents)}
@@ -261,7 +269,7 @@ export function DashboardClient({
             <div className="pt-4 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
               <h3 className="text-xs font-bold flex items-center gap-1.5">
                 <Settings2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
-                IVA Vigente en Facturación
+                IVA aplicado en caja
               </h3>
               {isAdmin ? (
                 <form onSubmit={updateIva} className="flex items-center gap-2">
@@ -285,11 +293,11 @@ export function DashboardClient({
                   >
                     {savingIva ? "..." : "Guardar IVA"}
                   </button>
-                  {ivaMessage && <span className="text-[11px] font-semibold text-green-600">{ivaMessage}</span>}
+                  {ivaMessage && <span role="status" className="text-xs font-semibold">{ivaMessage}</span>}
                 </form>
               ) : (
                 <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                  Tarifa activa: <strong>{(data.taxRateBps / 100).toFixed(0)} %</strong> (solo Admin puede modificarla).
+                  Tarifa activa: <strong>{(data.taxRateBps / 100).toLocaleString("es-EC")} %</strong> (solo Admin puede modificarla).
                 </p>
               )}
             </div>
@@ -303,7 +311,7 @@ export function DashboardClient({
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" style={{ color: "var(--brand-berry)" }} />
-                Ventas por Hora (Horario Ibarra)
+                Ventas por hora en Ibarra
               </h2>
               {data.iceCreamOfTheDay && (
                 <span
@@ -348,7 +356,7 @@ export function DashboardClient({
             className="rounded-2xl border p-5 space-y-3"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
-            <h2 className="font-bold text-sm">Productos Más Vendidos</h2>
+            <h2 className="font-bold text-sm">Productos más vendidos</h2>
             <div className="space-y-2.5">
               {data.topProducts.map((p, idx) => (
                 <div
@@ -360,7 +368,7 @@ export function DashboardClient({
                     <span className="w-6 text-center text-xs font-extrabold" style={{ color: "var(--brand-berry)" }}>
                       #{idx + 1}
                     </span>
-                    <img src={p.imageUrl} alt={p.name} className="w-10 h-8 rounded-lg object-cover shrink-0" />
+                    <Image unoptimized width={80} height={64} src={p.imageUrl} alt={p.name} className="w-10 h-8 rounded-lg object-cover shrink-0" />
                     <div className="min-w-0">
                       <p className="text-xs font-bold truncate">{p.name}</p>
                       <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
@@ -384,7 +392,7 @@ export function DashboardClient({
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-red-600" />
-                Insumos con Stock Bajo
+                Insumos por reponer
               </h2>
               <Link
                 href="/admin/inventario"
@@ -442,7 +450,7 @@ export function DashboardClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-bold text-sm flex items-center gap-2">
               <MessageSquare className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
-              Consultas de Clientes (Atención Web)
+              Consultas desde la web
             </h2>
             <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
               {data.supportTickets.filter((t) => t.status === "open").length} abiertas
@@ -462,7 +470,6 @@ export function DashboardClient({
                   style={{
                     backgroundColor: "var(--bg-page)",
                     borderColor: "var(--border-subtle)",
-                    opacity: ticket.status === "resolved" ? 0.72 : 1,
                   }}
                 >
                   <div className="space-y-1">
@@ -479,24 +486,15 @@ export function DashboardClient({
                       </span>
                     </div>
                     <h3 className="text-xs font-bold">{ticket.subject}</h3>
-                    <p className="text-xs line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                    <p className="text-xs break-words whitespace-pre-line" style={{ color: "var(--text-muted)" }}>
                       {ticket.message}
                     </p>
                     <p className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                      {ticket.customerName} · {ticket.customerEmail}
-                      {ticket.emailSent ? " · Correo enviado" : ""}
+                      {ticket.customerName}
                     </p>
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                    <a
-                      href={`mailto:${ticket.customerEmail}?subject=${encodeURIComponent(`Re: [${ticket.ticketCode}] ${ticket.subject}`)}`}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold underline"
-                      style={{ color: "var(--brand-royal-ink)" }}
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      Responder correo
-                    </a>
                     <button
                       type="button"
                       disabled={updatingTicketId === ticket.id}

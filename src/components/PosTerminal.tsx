@@ -1,6 +1,8 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import Image from "next/image";
+
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Banknote,
@@ -50,14 +52,22 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
   const payDialogRef = useRef<HTMLDialogElement>(null);
   const [payMethod, setPayMethod] = useState<"cash" | "card" | "transfer">("cash");
   const [cashReceivedStr, setCashReceivedStr] = useState("");
-  const [cardNumber, setCardNumber] = useState("4532 0190 0000 4242");
-  const [cardHolder, setCardHolder] = useState("CLIENTE DEMO");
-  const [cardCvv, setCardCvv] = useState("123");
+  const [cardScenario, setCardScenario] = useState<"approved" | "rejected">("approved");
   const [transferRef, setTransferRef] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
   const [completedInvoice, setCompletedInvoice] = useState<InvoiceViewData | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+  const ticketRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!mobileCartOpen) return;
+    ticketRef.current?.showModal();
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = () => { if (desktop.matches) setMobileCartOpen(false); };
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => desktop.removeEventListener("change", closeOnDesktop);
+  }, [mobileCartOpen]);
 
   // Constructor rápido en POS
   const [builderMode, setBuilderMode] = useState(false);
@@ -158,6 +168,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
   const openCheckout = () => {
     setPayError("");
+    setCardScenario("approved");
     setCashReceivedStr((totals.totalCents / 100).toFixed(2));
     payDialogRef.current?.showModal();
   };
@@ -186,7 +197,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
             payMethod === "cash"
               ? { method: "cash", receivedCents: cashReceivedCents }
               : payMethod === "card"
-                ? { method: "card", cardNumber, cardHolder, cardCvv }
+                ? { method: "card", cardScenario }
                 : { method: "transfer", reference: transferRef },
         }),
       });
@@ -200,6 +211,9 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
       payDialogRef.current?.close();
       setCart([]);
+      setConsumerFinal(true);
+      setCustomerName("");
+      setCustomerIdNumber("");
       setDiscountType("none");
       setDiscountInput("0");
       setTransferRef("");
@@ -222,6 +236,207 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
   const cartItemsCount = cart.reduce((acc, l) => acc + l.quantity, 0);
 
+  const ticket = (
+    <>
+      <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
+        <h2 id="titulo-pedido" className="font-display text-lg font-bold flex items-center gap-2">
+          <ShoppingCart className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
+          Pedido actual
+        </h2>
+        <div className="flex items-center gap-2">
+          {cart.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setCart([])}
+              className="text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Vaciar
+            </button>
+          )}
+          {mobileCartOpen && (
+            <button
+              type="button"
+              onClick={() => ticketRef.current?.close()}
+              aria-label="Cerrar pedido"
+              className="lg:hidden rounded-lg p-1 border cursor-pointer"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {cart.length === 0 ? (
+        <p className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
+          Elige un producto de la carta para empezar.
+        </p>
+      ) : (
+        <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+          {cart.map((line) => (
+            <div
+              key={line.product.id}
+              className="rounded-xl p-2.5 border flex items-center justify-between gap-2"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            >
+              <div className="min-w-0">
+                <p className="text-xs font-bold truncate">{line.product.name}</p>
+                <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
+                  {formatUsd(line.product.priceCents)} c/u
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  aria-label={`Restar ${line.product.name}`}
+                  onClick={() => updateCartQty(line.product.id, -1)}
+                  className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="w-6 text-center text-xs font-extrabold tabular-nums">{line.quantity}</span>
+                <button
+                  type="button"
+                  aria-label={`Sumar ${line.product.name}`}
+                  disabled={line.quantity >= line.product.maxProducible}
+                  onClick={() => updateCartQty(line.product.id, 1)}
+                  className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer disabled:opacity-40"
+                  style={{ borderColor: "var(--border-subtle)" }}
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+                <span className="w-14 text-right text-xs font-extrabold tabular-nums">
+                  {formatUsd(line.product.priceCents * line.quantity)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Cliente */}
+      <div className="space-y-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+        <div className="flex items-center justify-between text-xs">
+          <span className="font-bold">Cliente</span>
+          <button
+            type="button"
+            onClick={() => setConsumerFinal((v) => !v)}
+            className="font-bold underline cursor-pointer"
+            style={{ color: "var(--brand-royal-ink)" }}
+          >
+            {consumerFinal ? "Ingresar RUC / Cédula" : "Usar Consumidor final"}
+          </button>
+        </div>
+        {consumerFinal ? (
+          <p className="text-xs px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--bg-subtle)" }}>
+            Consumidor final · 9999999999999
+          </p>
+        ) : (
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              type="text"
+              value={customerName}
+              onChange={(e) => setCustomerName(e.target.value)}
+              aria-label="Nombre del cliente"
+              placeholder="Nombre del cliente"
+              className="rounded-xl border px-2.5 py-2 text-xs"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            />
+            <input
+              type="text"
+              value={customerIdNumber}
+              onChange={(e) => setCustomerIdNumber(e.target.value)}
+              aria-label="Cédula o RUC de prueba"
+              placeholder="Cédula o RUC de prueba"
+              className="rounded-xl border px-2.5 py-2 text-xs tabular-nums"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Descuento */}
+      <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+        <span className="text-xs font-bold block">Descuento</span>
+        <div className="grid grid-cols-3 gap-1.5">
+          {(
+            [
+              ["none", "0 %"],
+              ["percent", "%"],
+              ["fixed", "$ Fijo"],
+            ] as const
+          ).map(([t, lbl]) => (
+            <button
+              key={t}
+              aria-pressed={discountType === t}
+              type="button"
+              onClick={() => {
+                setDiscountType(t);
+                setDiscountInput(t === "none" ? "0" : t === "percent" ? "10" : "1.00");
+              }}
+              className="rounded-lg py-1.5 text-xs font-bold border cursor-pointer"
+              style={{
+                backgroundColor: discountType === t ? "var(--berry-soft)" : "transparent",
+                borderColor: discountType === t ? "var(--brand-berry)" : "var(--border-subtle)",
+                color: discountType === t ? "var(--brand-berry-ink)" : "var(--text-main)",
+              }}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
+        {discountType !== "none" && (
+          <input
+            type="number"
+            step={discountType === "percent" ? "1" : "0.25"}
+            min="0"
+            value={discountInput}
+            onChange={(e) => setDiscountInput(e.target.value)}
+            aria-label="Valor de descuento"
+            className="w-full rounded-xl border px-3 py-1.5 text-xs tabular-nums"
+            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+          />
+        )}
+      </div>
+
+      {/* Totales exactos al centavo */}
+      <div className="space-y-1.5 pt-2 border-t text-xs" style={{ borderColor: "var(--border-subtle)" }}>
+        <div className="flex justify-between">
+          <span style={{ color: "var(--text-muted)" }}>Subtotal</span>
+          <span className="tabular-nums font-semibold">{formatUsd(totals.subtotalCents)}</span>
+        </div>
+        {totals.discountCents > 0 && (
+          <div className="flex justify-between" style={{ color: "var(--brand-berry-ink)" }}>
+            <span>Descuento</span>
+            <span className="tabular-nums font-bold">-{formatUsd(totals.discountCents)}</span>
+          </div>
+        )}
+        <div className="flex justify-between">
+          <span style={{ color: "var(--text-muted)" }}>IVA ({(taxRateBps / 100).toLocaleString("es-EC")} %)</span>
+          <span className="tabular-nums font-semibold">{formatUsd(totals.taxCents)}</span>
+        </div>
+        <div className="flex justify-between text-lg font-extrabold pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+          <span>Total</span>
+          <span className="tabular-nums" style={{ color: "var(--brand-royal-ink)" }}>
+            {formatUsd(totals.totalCents)}
+          </span>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        disabled={cart.length === 0 || (!consumerFinal && (!customerName.trim() || !customerIdNumber.trim()))}
+        onClick={openCheckout}
+        className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-transform active:scale-99"
+        style={{ backgroundColor: "var(--brand-berry)" }}
+      >
+        Cobrar {formatUsd(totals.totalCents)}
+      </button>
+    </>
+  );
+
   return (
     <AppShell user={user}>
       <div className="flex flex-col lg:flex-row gap-6 items-start">
@@ -229,9 +444,9 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
         <section className="flex-1 min-w-0 w-full space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold">Punto de Venta</h1>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold">Punto de venta</h1>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Toca para agregar · Stock validado por receta en tiempo real.
+                Elige los productos para abrir un pedido.
               </p>
             </div>
 
@@ -241,12 +456,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
                 backgroundColor: builderMode ? "var(--brand-berry)" : "var(--berry-soft)",
-                color: builderMode ? "#fff" : "var(--brand-berry)",
+                color: builderMode ? "#fff" : "var(--brand-berry-ink)",
                 borderColor: "var(--brand-berry)",
               }}
             >
               <IceCreamCone className="w-4 h-4" />
-              {builderMode ? "Ver Catálogo" : "Arma un Helado"}
+              {builderMode ? "Ver catálogo" : "Arma un helado"}
             </button>
           </div>
 
@@ -255,15 +470,16 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
               className="rounded-2xl border p-4 sm:p-5 space-y-4"
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
             >
-              <h2 className="font-bold text-base">Constructor Rápido en Caja</h2>
+              <h2 className="font-bold text-base">Arma un helado</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
-                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-royal)" }}>
+                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-royal-ink)" }}>
                     1. Base
                   </p>
                   {bases.map((b) => (
                     <button
                       key={b.id}
+                      aria-pressed={selBaseId === b.id}
                       type="button"
                       onClick={() => setSelBaseId(b.id)}
                       className="w-full flex justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
@@ -278,7 +494,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                   ))}
                 </div>
                 <div className="space-y-2">
-                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-berry)" }}>
+                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-berry-ink)" }}>
                     2. Sabores
                   </p>
                   {flavors.map((f) => {
@@ -286,6 +502,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                     return (
                       <button
                         key={f.id}
+                        aria-pressed={active}
                         type="button"
                         onClick={() =>
                           setSelFlavorIds((prev) =>
@@ -305,7 +522,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                   })}
                 </div>
                 <div className="space-y-2">
-                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-cacao)" }}>
+                  <p className="text-xs font-extrabold" style={{ color: "var(--brand-cacao-ink)" }}>
                     3. Toppings
                   </p>
                   {toppings.map((t) => {
@@ -313,6 +530,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                     return (
                       <button
                         key={t.id}
+                        aria-pressed={active}
                         type="button"
                         onClick={() =>
                           setSelToppingIds((prev) =>
@@ -334,11 +552,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
               </div>
               <button
                 type="button"
+                disabled={!bases.some((p) => p.id === selBaseId)}
                 onClick={addCustomIceCreamToCart}
                 className="rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--brand-berry)" }}
               >
-                Agregar Combinación al Pedido
+                Agregar combinación al pedido
               </button>
             </div>
           ) : (
@@ -361,6 +580,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
+                  aria-pressed={category === "all"}
                   onClick={() => setCategory("all")}
                   className="rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
                   style={{
@@ -375,6 +595,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                   <button
                     key={c.id}
                     type="button"
+                    aria-pressed={category === c.id}
                     onClick={() => setCategory(c.id)}
                     className="rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
                     style={{
@@ -388,7 +609,8 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                 ))}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div className="wr-pos-grid">
+                {filteredProducts.length === 0 && <p className="col-span-full text-sm py-6" role="status">Sin resultados. Prueba otro nombre o categoría.</p>}
                 {filteredProducts.map((p) => {
                   const soldOut = p.maxProducible <= 0;
                   const inCart = cart.find((l) => l.product.id === p.id)?.quantity ?? 0;
@@ -402,7 +624,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
                     >
                       <div className="relative aspect-[16/10] w-full overflow-hidden">
-                        <img src={p.imageUrl} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+                        <Image unoptimized src={p.imageUrl} alt="" width={320} height={200} className="w-full h-full object-cover" loading="lazy" />
                         {inCart > 0 && (
                           <span
                             className="absolute top-2 left-2 rounded-full px-2 py-0.5 text-[11px] font-extrabold text-white shadow"
@@ -423,7 +645,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                       </div>
                       <div className="p-3">
                         <p className="text-xs sm:text-sm font-bold leading-snug line-clamp-1">{p.name}</p>
-                        <p className="text-sm font-extrabold tabular-nums mt-0.5" style={{ color: "var(--brand-royal)" }}>
+                        <p className="text-sm font-extrabold tabular-nums mt-0.5" style={{ color: "var(--brand-royal-ink)" }}>
                           {formatUsd(p.priceCents)}
                         </p>
                       </div>
@@ -454,208 +676,17 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
         )}
 
         {/* Columna derecha: Ticket / Orden actual */}
-        <aside
-          className={`${
-            mobileCartOpen
-              ? "fixed inset-0 z-40 p-4 overflow-y-auto"
-              : "hidden lg:block lg:w-96 lg:shrink-0 lg:sticky lg:top-6"
-          } rounded-3xl border p-4 sm:p-5 space-y-4 shadow-sm`}
-          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-        >
-          <div className="flex items-center justify-between border-b pb-3" style={{ borderColor: "var(--border-subtle)" }}>
-            <h2 className="font-display text-lg font-bold flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4" style={{ color: "var(--brand-berry)" }} />
-              Pedido Actual
-            </h2>
-            <div className="flex items-center gap-2">
-              {cart.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCart([])}
-                  className="text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                  style={{ color: "var(--text-muted)" }}
-                >
-                  <Trash2 className="w-3.5 h-3.5" /> Vaciar
-                </button>
-              )}
-              {mobileCartOpen && (
-                <button
-                  type="button"
-                  onClick={() => setMobileCartOpen(false)}
-                  aria-label="Cerrar pedido"
-                  className="lg:hidden rounded-lg p-1 border cursor-pointer"
-                  style={{ borderColor: "var(--border-subtle)" }}
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {cart.length === 0 ? (
-            <p className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
-              Selecciona productos de la izquierda para armar el pedido.
-            </p>
-          ) : (
-            <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-              {cart.map((line) => (
-                <div
-                  key={line.product.id}
-                  className="rounded-xl p-2.5 border flex items-center justify-between gap-2"
-                  style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
-                >
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold truncate">{line.product.name}</p>
-                    <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
-                      {formatUsd(line.product.priceCents)} c/u
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      aria-label={`Restar ${line.product.name}`}
-                      onClick={() => updateCartQty(line.product.id, -1)}
-                      className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-xs font-extrabold tabular-nums">{line.quantity}</span>
-                    <button
-                      type="button"
-                      aria-label={`Sumar ${line.product.name}`}
-                      disabled={line.quantity >= line.product.maxProducible}
-                      onClick={() => updateCartQty(line.product.id, 1)}
-                      className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer disabled:opacity-40"
-                      style={{ borderColor: "var(--border-subtle)" }}
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className="w-14 text-right text-xs font-extrabold tabular-nums">
-                      {formatUsd(line.product.priceCents * line.quantity)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {/* Cliente */}
-          <div className="space-y-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-bold">Cliente</span>
-              <button
-                type="button"
-                onClick={() => setConsumerFinal((v) => !v)}
-                className="font-bold underline cursor-pointer"
-                style={{ color: "var(--brand-royal)" }}
-              >
-                {consumerFinal ? "Ingresar RUC / Cédula" : "Usar Consumidor final"}
-              </button>
-            </div>
-            {consumerFinal ? (
-              <p className="text-xs px-3 py-2 rounded-xl" style={{ backgroundColor: "var(--bg-subtle)" }}>
-                Consumidor final · 9999999999999
-              </p>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  type="text"
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Nombre cliente demo"
-                  className="rounded-xl border px-2.5 py-2 text-xs"
-                  style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
-                />
-                <input
-                  type="text"
-                  value={customerIdNumber}
-                  onChange={(e) => setCustomerIdNumber(e.target.value)}
-                  placeholder="CI / RUC ficticio"
-                  className="rounded-xl border px-2.5 py-2 text-xs tabular-nums"
-                  style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Descuento */}
-          <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-            <span className="text-xs font-bold block">Descuento</span>
-            <div className="grid grid-cols-3 gap-1.5">
-              {(
-                [
-                  ["none", "0 %"],
-                  ["percent", "%"],
-                  ["fixed", "$ Fijo"],
-                ] as const
-              ).map(([t, lbl]) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => {
-                    setDiscountType(t);
-                    setDiscountInput(t === "none" ? "0" : t === "percent" ? "10" : "1.00");
-                  }}
-                  className="rounded-lg py-1.5 text-xs font-bold border cursor-pointer"
-                  style={{
-                    backgroundColor: discountType === t ? "var(--berry-soft)" : "transparent",
-                    borderColor: discountType === t ? "var(--brand-berry)" : "var(--border-subtle)",
-                    color: discountType === t ? "var(--brand-berry)" : "var(--text-main)",
-                  }}
-                >
-                  {lbl}
-                </button>
-              ))}
-            </div>
-            {discountType !== "none" && (
-              <input
-                type="number"
-                step={discountType === "percent" ? "1" : "0.25"}
-                min="0"
-                value={discountInput}
-                onChange={(e) => setDiscountInput(e.target.value)}
-                aria-label="Valor de descuento"
-                className="w-full rounded-xl border px-3 py-1.5 text-xs tabular-nums"
-                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
-              />
-            )}
-          </div>
-
-          {/* Totales exactos al centavo */}
-          <div className="space-y-1.5 pt-2 border-t text-xs" style={{ borderColor: "var(--border-subtle)" }}>
-            <div className="flex justify-between">
-              <span style={{ color: "var(--text-muted)" }}>Subtotal</span>
-              <span className="tabular-nums font-semibold">{formatUsd(totals.subtotalCents)}</span>
-            </div>
-            {totals.discountCents > 0 && (
-              <div className="flex justify-between" style={{ color: "var(--brand-berry)" }}>
-                <span>Descuento</span>
-                <span className="tabular-nums font-bold">-{formatUsd(totals.discountCents)}</span>
-              </div>
-            )}
-            <div className="flex justify-between">
-              <span style={{ color: "var(--text-muted)" }}>IVA ({(taxRateBps / 100).toFixed(0)} %)</span>
-              <span className="tabular-nums font-semibold">{formatUsd(totals.taxCents)}</span>
-            </div>
-            <div className="flex justify-between text-lg font-extrabold pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-              <span>Total</span>
-              <span className="tabular-nums" style={{ color: "var(--brand-royal)" }}>
-                {formatUsd(totals.totalCents)}
-              </span>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            disabled={cart.length === 0}
-            onClick={openCheckout}
-            className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-transform active:scale-99"
-            style={{ backgroundColor: "var(--brand-berry)" }}
-          >
-            Cobrar {formatUsd(totals.totalCents)}
-          </button>
-        </aside>
+        {mobileCartOpen ? (
+          <dialog ref={ticketRef} aria-labelledby="titulo-pedido" onClose={() => setMobileCartOpen(false)}
+            className="wr-mobile-ticket wr-cart space-y-4">
+            {ticket}
+          </dialog>
+        ) : (
+          <aside aria-labelledby="titulo-pedido" className="wr-cart hidden lg:block lg:w-80 xl:w-96 lg:shrink-0 lg:sticky lg:top-6 rounded-2xl border p-4 sm:p-5 space-y-4"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+            {ticket}
+          </aside>
+        )}
       </div>
 
       {/* Modal de Pago Simulado */}
@@ -694,6 +725,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
             ).map(([m, label, Icon]) => (
               <button
                 key={m}
+                aria-pressed={payMethod === m}
                 type="button"
                 onClick={() => {
                   setPayMethod(m);
@@ -703,7 +735,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                 style={{
                   backgroundColor: payMethod === m ? "var(--royal-soft)" : "transparent",
                   borderColor: payMethod === m ? "var(--brand-royal)" : "var(--border-subtle)",
-                  color: payMethod === m ? "var(--brand-royal)" : "var(--text-main)",
+                  color: payMethod === m ? "var(--brand-royal-ink)" : "var(--text-main)",
                 }}
               >
                 <Icon className="w-4 h-4" />
@@ -714,12 +746,13 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
           {payMethod === "cash" && (
             <div className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <label className="block text-xs font-bold">Monto recibido ($)</label>
+              <label htmlFor="efectivo-recibido" className="block text-xs font-bold">Monto recibido ($)</label>
               <input
                 type="number"
                 step="0.01"
                 min={(totals.totalCents / 100).toFixed(2)}
                 required
+                id="efectivo-recibido"
                 value={cashReceivedStr}
                 onChange={(e) => setCashReceivedStr(e.target.value)}
                 className="w-full rounded-xl border px-3 py-2 text-base font-extrabold tabular-nums"
@@ -748,7 +781,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
               </div>
               <div className="flex justify-between items-center pt-2 border-t text-sm font-extrabold" style={{ borderColor: "var(--border-subtle)" }}>
                 <span>Vuelto</span>
-                <span className="tabular-nums text-lg" style={{ color: "var(--brand-berry)" }}>
+                <span className="tabular-nums text-lg" style={{ color: "var(--brand-berry-ink)" }}>
                   {formatUsd(cashChangeCents)}
                 </span>
               </div>
@@ -756,71 +789,25 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
           )}
 
           {payMethod === "card" && (
-            <div className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                Simulación sin pasarela real: las tarjetas terminadas en <strong>0002</strong> o <strong>0000</strong> (o CVV <strong>000</strong>) se rechazan y quedan registradas sin facturar.
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCardNumber("4532 0190 0000 4242");
-                    setCardCvv("123");
-                  }}
-                  className="flex-1 rounded-xl py-1.5 text-[11px] font-bold border cursor-pointer"
-                  style={{ backgroundColor: "#dcfce7", color: "#166534", borderColor: "#86efac" }}
-                >
-                  Probar Aprobada (4242)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCardNumber("4532 0190 0000 0002");
-                    setCardCvv("123");
-                  }}
-                  className="flex-1 rounded-xl py-1.5 text-[11px] font-bold border cursor-pointer"
-                  style={{ backgroundColor: "#fee2e2", color: "#991b1b", borderColor: "#fca5a5" }}
-                >
-                  Probar Rechazo (0002)
-                </button>
-              </div>
-              <input
-                type="text"
-                required
-                value={cardNumber}
-                onChange={(e) => setCardNumber(e.target.value)}
-                placeholder="Número tarjeta de prueba"
-                className="w-full rounded-xl border px-3 py-2 text-xs font-mono"
-                style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-              />
-              <div className="grid grid-cols-3 gap-2">
-                <input
-                  type="text"
-                  value={cardHolder}
-                  onChange={(e) => setCardHolder(e.target.value)}
-                  placeholder="Titular demo"
-                  className="col-span-2 rounded-xl border px-3 py-2 text-xs"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                />
-                <input
-                  type="text"
-                  value={cardCvv}
-                  onChange={(e) => setCardCvv(e.target.value)}
-                  placeholder="CVV"
-                  maxLength={4}
-                  className="rounded-xl border px-3 py-2 text-xs font-mono"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                />
-              </div>
-            </div>
+            <fieldset className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
+              <legend className="text-sm font-bold">Resultado del pago simulado</legend>
+              {(["approved", "rejected"] as const).map((scenario) => (
+                <label key={scenario} className="flex items-center gap-2 text-sm">
+                  <input type="radio" name="card-scenario" value={scenario} checked={cardScenario === scenario}
+                    onChange={() => { setCardScenario(scenario); setPayError(""); }} />
+                  {scenario === "approved" ? "Tarjeta aprobada" : "Tarjeta rechazada"}
+                </label>
+              ))}
+            </fieldset>
           )}
 
           {payMethod === "transfer" && (
             <div className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <label className="block text-xs font-bold">Número de referencia de transferencia</label>
+              <label htmlFor="referencia-transferencia" className="block text-xs font-bold">Referencia de transferencia</label>
               <input
                 type="text"
                 required
+                id="referencia-transferencia"
                 value={transferRef}
                 onChange={(e) => setTransferRef(e.target.value)}
                 placeholder="Ej. TRF-884210"
@@ -828,7 +815,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
                 style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               />
               <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                Se guarda el comprobante y referencia en Turso.
+                Usa la referencia del comprobante de prueba.
               </p>
             </div>
           )}
@@ -850,7 +837,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
             style={{ backgroundColor: "var(--brand-royal)" }}
           >
             <CheckCircle2 className="w-4 h-4" />
-            {submitting ? "Procesando en Turso..." : "Confirmar Pago y Facturar"}
+            {submitting ? "Registrando cobro…" : "Confirmar pago y facturar"}
           </button>
         </form>
       </dialog>

@@ -1,56 +1,42 @@
-# La Rosinelda — Sistema de Gestión POS e Identidad Digital
+# La Rosinelda
 
-Aplicación web integral (sitio promocional público + punto de venta + facturación + inventario por recetas + panel gerencial) diseñada para **La Rosinelda**, heladería, frutería y cafetería tradicional de **Ibarra, Ecuador** (*desde 1988*), para el **VIBETHON 2026 · IEEE Computer Society UTN SBC**.
+Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de Ibarra desde 1988. La carta pública y la caja comparten el catálogo. Una venta aprobada genera la factura, descuenta los ingredientes de la receta y actualiza el panel de gestión.
 
-- **Repositorio:** `https://github.com/1Mejor2345/la-rosinelda-vibethon`
-- **Producción en Vercel:** https://la-rosinelda.vercel.app
+[Visitar la heladería](https://la-rosinelda.vercel.app/) · [Entrar a la caja de demostración](https://la-rosinelda.vercel.app/login) · [Repositorio de GitHub](https://github.com/1Mejor2345/la-rosinelda-vibethon)
 
----
+## Probar la aplicación
 
-## 1. Stack Técnico
+La portada es pública. Recorre la vitrina, consulta la carta por categorías y arma una combinación en el constructor. Las promociones, los precios y los datos del local provienen del backend de la aplicación. El cobro se realiza desde el área del personal.
 
-| Capa | Tecnología | Uso en el proyecto |
-|---|---|---|
-| **Framework Full-Stack** | Next.js 16 (App Router) + TypeScript | Vistas públicas e internas + API Routes serverless en un solo proyecto |
-| **Base de Datos** | **Turso (libSQL)** vía `@libsql/client` | Persistencia relacional transaccional en la nube y dinero entero en centavos |
-| **Imágenes** | **Vercel Blob** (`@vercel/blob`) | Almacenamiento público de fotografías HD de catálogo, hero y cargas desde admin |
-| **UI / Estilos** | Tailwind CSS v4 + CSS `light-dark()` + `lucide-react` | Diseño responsivo móvil/desktop, `<dialog>` nativos y tablas adaptativas `@container` |
-| **Comprobantes QR** | `qrcode` + `@media print` | Generación de código QR de demostración e impresión limpia |
-| **Hosting** | **Vercel** | Despliegue automático desde `main` y variables de entorno seguras |
+En `/login` puedes usar los botones de demostración o estas credenciales del jurado:
 
----
+| Rol | Correo | Contraseña | Acceso |
+| --- | --- | --- | --- |
+| Administrador | `admin@rosinelda.ec` | `Admin123!` | Gestión del catálogo, recetas, promociones, stock, IVA, facturas y ventas |
+| Cajero | `cajero@rosinelda.ec` | `Cajero123!` | Caja, consulta de facturas y cocina |
 
-## 2. Módulos Implementados
+### Recorrido de la venta
 
-| Módulo | Ruta | Qué incluye |
-|---|---|---|
-| **1. Catálogo** | `/admin/catalogo` | CRUD de sabores, conos, copas, toppings, bebidas y postres; subida de fotos a Vercel Blob, estado activo/inactivo y edición de recetas. |
-| **2. Punto de Venta** | `/pos` | Pantalla táctil responsiva, búsqueda y categorías, constructor **Arma un Helado**, descuentos (`%` o `$`), **IVA configurable (15 %)** y validación de stock por receta. |
-| **3. Pago Simulado** | `/pos` (Modal) | Efectivo (cálculo de vuelto al centavo), Tarjeta simulada (regla de prueba aprueba/rechaza) y Transferencia (# referencia). Todo intento queda registrado en `payments`. |
-| **4. Facturación** | `/facturacion` | Secuencial atómico (`001-001-XXXXXXXXX`), Consumidor final o CI/RUC ficticio, consulta con filtros, vista imprimible con QR y **anulación con motivo** devolviendo stock exacto. |
-| **5. Inventario** | `/admin/inventario` | 14 insumos reales (`g`, `ml`, `u`), alertas de stock bajo con sugerencia automática de reposición, ingresos/ajustes e historial completo de movimientos. |
-| **6. Panel de Gestión** | `/admin/panel` | Ventas netas del día, facturas emitidas/anuladas, ticket promedio, desglose exacto por forma de pago, top productos, «Helado del día», gráfico por hora e IVA editable. |
-| **7. Acceso por Rol** | `/login` + APIs RBAC | Sesiones firmadas HMAC en cookie `HttpOnly`. **Administrador** tiene control total; **Cajero** solo vende y consulta (bloqueado con HTTP `403` en edición/admin). |
-| **8. Sitio Promocional** | `/` | Página pública sin login con historia desde 1988, catálogo vivo desde Turso, promociones vigentes, **Arma tu Helado** interactivo y contacto en Ibarra. |
-| **Extra · Cocina** | `/cocina` | Tablero de pedidos del día (`En preparación` → `Listo` → `Entregado`). |
+1. Entra como administrador. En `/admin/catalogo`, elige un producto, ajusta su precio y guarda. Abre la carta pública de nuevo y revisa el precio en `/pos`.
+2. Entra como cajero. Añade dos unidades al pedido, aplica un descuento y comprueba el subtotal, el IVA y el total. El IVA inicial es del 15 % y puede ajustarse desde el panel.
+3. En la pantalla de pago, usa la tarjeta de prueba rechazada. El intento queda en el historial y puedes volver al pedido. Elige efectivo, introduce un monto mayor que el total y confirma el vuelto. También puedes probar una tarjeta aprobada o una transferencia con referencia ficticia.
+4. En `/facturacion` abre el comprobante e imprímelo. Comprueba el descuento de los insumos de la receta en `/admin/inventario` y el total del día por forma de pago en `/admin/panel`.
+5. Como administrador, anula la factura con un motivo. Comprueba la devolución de los ingredientes y el ajuste del total neto. En `/cocina` se gestionan los pedidos vigentes.
+6. Desde un celular, vuelve a la carta y comprueba que puedes consultar una promoción y encontrar la ubicación. Desde un computador, recorre la carta con el teclado.
 
----
+Los pagos y comprobantes son simulados. Para la demostración usa los datos ficticios disponibles o «Consumidor final».
 
-## 3. Identidad Visual y Vibe Pack
+## Arquitectura
 
-- **Logotipo Vectorial SVG (`src/components/RosineldaLogo.tsx`):** Emblema tradicional *"La Rosinelda · desde 1988"* con el espiral tricolor y tipografía *Fraunces* + *Plus Jakarta Sans*.
-- **Paleta oficial de 3 colores HEX (Branding Rosinelda):**
-  - `#E81F76` — Rosa Frambuesa (promociones, acentos principales, CTA de marca)
-  - `#2B5597` — Azul Ibarra (acciones primarias de caja y gestión)
-  - `#F5CE3E` — Amarillo Mango (distintivos de tradición 1988, estrella del día y alertas)
-- **Interacciones implementadas:**
-  1. **Modo Claro / Modo Oscuro nativo (`ThemeToggle`):** Basado en `<meta name="color-scheme">` y `light-dark()` con script mínimo anti-FOUC y sincronización entre pestañas.
-  2. **Menú Lateral Animado (`AppShell`):** Navigation Drawer móvil sobre `<dialog>` nativo con animaciones respetando `prefers-reduced-motion` y cierre por teclado (`Esc`) o clic externo.
-  3. **Parallax Sutil en Hero:** Desplazamiento reactivo en la fotografía principal del sitio público.
+| Parte | Implementación |
+| --- | --- |
+| Interfaz | HTML semántico y CSS con React, TypeScript, Next.js 16 App Router y Tailwind CSS 4 |
+| Backend y alojamiento | Rutas de API del mismo proyecto Next.js en Vercel |
+| Base de datos | Turso y libSQL con transacciones de escritura y valores monetarios en centavos enteros |
+| Imágenes | Vercel Blob para fotografías del catálogo y cargas del administrador. El repositorio incluye copias WebP de los productos de demostración |
+| Comprobantes | Número secuencial único, QR y estilos de impresión |
 
----
-
-## 4. Mapa de la Base de Datos (Turso / libSQL)
+### Mapa de la base de datos
 
 ```mermaid
 erDiagram
@@ -163,9 +149,16 @@ erDiagram
         INTEGER user_id FK
     }
 
+    support_tickets {
+        INTEGER id PK
+        TEXT subject
+        TEXT status
+        TEXT created_at
+    }
+
     products ||--o{ product_recipes : "consume"
     supplies ||--o{ product_recipes : "compone"
-    products ||--o{ promotions : "destaca"
+    products |o--o{ promotions : "destaca"
     users ||--o{ sales : "registra"
     sales ||--|{ sale_items : "detalla"
     products ||--o{ sale_items : "aparece_en"
@@ -176,60 +169,57 @@ erDiagram
     sales ||--|| invoices : "emite"
     supplies ||--o{ inventory_movements : "traza"
     invoices |o--o{ inventory_movements : "origina"
+    users |o--o{ inventory_movements : "registra"
+    users |o--o{ invoices : "anula"
 ```
 
-### Decisiones clave de diseño
-1. **Dinero en centavos enteros (`INTEGER`):** Todos los montos y cálculos fiscales (`subtotal_cents`, `tax_cents`, `total_cents`) se calculan con enteros en servidor para evitar errores de redondeo decimal.
-2. **Transacciones atómicas (`db.transaction("write")`):** Una venta aprobada inserta `sales`, `sale_items`, incrementa `sequences` (`invoice_seq`), crea `invoices`, registra `payments`, descuenta `supplies.current_stock` e inserta `inventory_movements` en una única transacción; si falta un insumo compartido por varios ítems del carrito, todo se revierte sin registros parciales.
-3. **Auditoría de rechazos (`payments.sale_id NULL`):** Un pago rechazado se persiste como intento `rejected` sin generar venta, factura ni avance en el secuencial.
-4. **Devolución exacta al anular (`sale_consumptions`):** Guardar el consumo exacto al momento de vender garantiza que anular una factura devuelva exactamente lo descontado, incluso si el administrador edita una receta después.
+El servidor calcula el IVA y los descuentos en centavos. En una sola transacción registra la venta, sus líneas, el pago aprobado, el siguiente número de factura y los movimientos de inventario. Un intento de tarjeta rechazado se conserva en `payments` con `sale_id` vacío. La anulación repone las cantidades guardadas en `sale_consumptions`, incluso si el administrador cambió la receta después de cobrar.
 
----
+`settings` guarda el IVA y los datos editables del local. `sequences` conserva el correlativo de facturación y `support_tickets` las consultas. El esquema completo está en [schema.ts](src/db/schema.ts).
 
-## 5. Uso de Inteligencia Artificial durante el Desarrollo
+## Identidad visual y uso de IA
 
-Durante el desarrollo se emplearon herramientas de IA para:
-- **Arquitectura y base de datos:** Diseño normalizado del esquema relacional en Turso/libSQL, cálculo entero en centavos y prevención de condiciones de carrera en recetas compartidas.
-- **Desarrollo acelerado:** Construcción de las API Routes transaccionales, control de acceso por rol (RBAC), vistas responsivas en Next.js 16 y generación de comprobantes imprimibles con QR.
-- **Activos visuales complementarios:** Generación de fotografías de estudio en alta resolución para categorías faltantes (conos, bolas de sabores, barra de toppings y mesa hero), integradas junto a las fotografías reales del catálogo de La Rosinelda almacenadas en Vercel Blob.
-- **Auditoría y pruebas automatizadas:** Creación del script E2E (`scripts/verify-all.ts`) e inspección visual en navegador (desktop y móvil, modo claro y oscuro, consola y red).
+La carta parte del logotipo vectorial del concurso, la tipografía Myriad Pro Bold y las fotografías entregadas por el local. La guía visual específica establece siete colores de marca.
 
----
+| Marrón | Marrón claro | Beige | Rojo | Amarillo | Celeste | Blanco |
+| --- | --- | --- | --- | --- | --- | --- |
+| `#61340E` | `#875C38` | `#D9C090` | `#BB1F34` | `#FBD356` | `#7DCBE3` | `#FFFFFF` |
 
-## 6. Credenciales y Guía de Pruebas para el Jurado
+La fotografía de producto, las interacciones de la vitrina y la selección de ingredientes trasladan la identidad de la heladería a la pantalla. Las imágenes complementarias de cono, sabores, toppings, portada de estudio y los sprites de Rosi se prepararon con IA. Las veinte fotografías originales del negocio incluyen las copas, los crepes, los waffles y las bebidas.
 
-En `/login` hay botones de acceso en 1 clic con las credenciales visibles:
+Antigravity participó en la primera implementación de la base, los módulos de gestión y los activos complementarios. Codex intervino en el rediseño, la revisión de accesibilidad y la comprobación de los recorridos del sitio. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron las decisiones de presentación y revisión.
 
-| Rol | Correo | Contraseña | Permisos |
-|---|---|---|---|
-| **Administrador** | `admin@rosinelda.ec` | `Admin123!` | Acceso total: POS, Facturación, Anulaciones, Catálogo, Promociones, Inventario, Panel e IVA. |
-| **Cajero** | `cajero@rosinelda.ec` | `Cajero123!` | Vender en POS, consultar/imprimir facturas, ver cocina y consultar inventario (bloqueado con `403` si intenta modificar catálogo/precios/stock/IVA). |
+## Ejecutar en local
 
-### Flujo recomendado de verificación
-1. **Sitio público (`/`):** Visitar sin iniciar sesión, filtrar categorías y probar **Arma tu Helado**.
-2. **Catálogo vivo (`/admin/catalogo`):** Como Admin, editar el precio de un producto o activar una promoción y recargar `/` o `/pos` para ver el cambio al instante.
-3. **Pago rechazado vs. aprobado (`/pos`):**
-   - **Tarjeta aprobada:** usar botón rápido `Probar Aprobada (4242)` (cualquier número distinto de `0000`/`0002` y CVV distinto de `000`). Emite factura con QR y descuenta insumos.
-   - **Tarjeta rechazada:** usar botón rápido `Probar Rechazada (0002)` o CVV `000`. Devuelve error, **no** crea factura ni descuenta stock, pero aparece registrado en **Facturación → Intentos de Pago**.
-   - **Efectivo:** ingresar monto recibido para comprobar cálculo exacto de vuelto.
-   - **Transferencia:** ingresar número de referencia.
-4. **Anulación con motivo (`/facturacion`):** En una factura `Emitida`, hacer clic en **Anular**, escribir motivo y confirmar; verificar en **Inventario → Movimientos** que regresó exactamente el stock descontado y en `/admin/panel` que el total del día coincide con las formas de pago vigentes.
+Instala las dependencias con `npm ci`. Para trabajar con una base local, configura `TURSO_DATABASE_URL=file:local-dev.db` en `.env.local`, en la raíz del proyecto. Para la sesión, genera una clave con `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"` y guárdala como `SESSION_SECRET` en el mismo archivo.
 
----
-
-## 7. Ejecución Local y Pruebas
-
-```bash
-npm install
-cp .env.example .env.local   # Configura TURSO_DATABASE_URL (o file:local-dev.db) y SESSION_SECRET
-npm run db:seed              # Crea esquema, usuarios, insumos, recetas, 23 productos y ventas demo
-npm run dev                  # Inicia servidor de desarrollo en http://localhost:3000
+```sh
+npm run db:seed
+npm run dev
 ```
 
-Para validar automáticamente todas las reglas del reto (con el servidor corriendo en `http://127.0.0.1:3099`):
+Abre [la web local](http://localhost:3000/). La carga inicial crea usuarios de demostración, catálogo, recetas, insumos y movimientos de ejemplo.
 
-```bash
+### Comprobar el flujo completo
+
+Usa una base de pruebas con los datos iniciales y el IVA al 15 %. La verificación cambia un precio, registra intentos de pago, emite y anula una factura y comprueba el IVA.
+
+```sh
+npm run lint
 npm run build
-npx next start -p 3099
+npm run start -- -p 3099
+```
+
+Con el servidor abierto, ejecuta en otra terminal:
+
+```sh
 npm run verify
 ```
+
+El script consulta por defecto `http://127.0.0.1:3099`. Puedes indicar otro servidor de pruebas con `VERIFY_URL`.
+
+## Infraestructura del concurso
+
+El proyecto de Vercel utiliza el repositorio de GitHub y la base remota de Turso. Configura `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN` en las variables de entorno del proyecto de Vercel. Para una base nueva, ejecuta la carga inicial con las variables de esa base. Las claves pertenecen al entorno del servidor.
+
+Las bases del VibeThon piden el repositorio público con historial, la URL de producción y un vídeo de YouTube de **2 a 4 minutos**, grabado en la URL de producción. En el vídeo se presenta la heladería, se muestran la vista móvil y la de escritorio, se explica el mapa de datos y se completa una venta hasta comprobar la factura, el inventario y los totales del panel. El cierre se cuenta desde el stream de inauguración, a las 72 horas.

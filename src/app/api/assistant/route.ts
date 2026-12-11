@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd } from "@/lib/money";
-import type { ProductDto } from "@/lib/catalog";
+type PublicProduct = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ function normalizeText(value: string): string {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-function toMatchedProduct(p: ProductDto): MatchedProduct {
+function toMatchedProduct(p: PublicProduct): MatchedProduct {
   return {
     id: p.id,
     name: p.name,
@@ -48,7 +48,8 @@ function buildDeterministicReply(
   const needsEmail = ESCALATION_REGEX.test(q);
 
   // Buscar coincidencias directas en productos por nombre o descripción
-  const words = q.split(/\s+/).filter((w) => w.length >= 3);
+  const ignored = new Set(["que", "con", "los", "las", "una", "del", "para", "por", "precio", "precios", "cuanto", "cuesta", "vale", "tienen"]);
+  const words = q.split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !ignored.has(w));
   const directMatches = data.products.filter((p) => {
     const haystack = normalizeText(`${p.name} ${p.description} ${p.category}`);
     return words.some((w) => haystack.includes(w));
@@ -57,7 +58,7 @@ function buildDeterministicReply(
   if (needsEmail) {
     return {
       reply:
-        "Para pedidos especiales, eventos, cotizaciones o atención personalizada de nuestro equipo en Ibarra, lo mejor es enviarnos tu consulta directa. Puedes completar el formulario aquí mismo y se registrará en administración con opción de correo.",
+        "Para pedidos especiales, eventos, cotizaciones o atención personalizada de nuestro equipo en Ibarra, lo mejor es enviarnos tu consulta directa. Puedes completar el formulario aquí mismo y se registrará en administración para que el equipo la revise.",
       suggestions: ["Ver promociones de hoy", "Horarios y dirección", "Armar helado"],
       matchedProducts: directMatches.slice(0, 3).map(toMatchedProduct),
       needsEmailEscalation: true,
@@ -89,7 +90,7 @@ function buildDeterministicReply(
 
   if (/(hora|abren|cierran|ubic|direc|donde|llegar|ibarra|telefon|whatsapp|contacto)/.test(q)) {
     return {
-      reply: `Estamos en ${data.store.address}. Atendemos ${data.store.hours}. Teléfono de referencia: ${data.store.phone}.`,
+      reply: `Estamos en ${data.store.address}. Atendemos ${data.store.hours}. ${data.store.phone && !data.store.phone.includes("(demo)") ? `Teléfono: ${data.store.phone}.` : ""}`,
       suggestions: ["¿Qué me recomiendas?", "Ver promociones de hoy", "Formas de pago"],
       matchedProducts: [],
       needsEmailEscalation: false,
@@ -107,7 +108,7 @@ function buildDeterministicReply(
     };
   }
 
-  if (/(recomiend|mejor|favorito|estrella|popular|barato|econom|precio)/.test(q)) {
+  if (/(recomiend|mejor|favorito|estrella|popular|barato|econom)/.test(q) || (/precio/.test(q) && !directMatches.length)) {
     const cheap = [...availableProducts].sort((a, b) => a.priceCents - b.priceCents).slice(0, 3);
     const star = data.iceCreamOfTheDay;
     const intro = star
@@ -117,7 +118,7 @@ function buildDeterministicReply(
       reply: `${intro} También te muestro opciones disponibles ahora mismo en tienda:`,
       suggestions: ["Ver promociones de hoy", "Sabores y toppings", "Horarios y dirección"],
       matchedProducts: (star
-        ? [data.products.find((p) => p.id === star.id), ...cheap].filter((x): x is ProductDto => Boolean(x))
+        ? [data.products.find((p) => p.id === star.id), ...cheap].filter((x): x is PublicProduct => Boolean(x))
         : cheap
       )
         .filter((v, idx, arr) => arr.findIndex((a) => a.id === v.id) === idx)
@@ -133,7 +134,7 @@ function buildDeterministicReply(
     const out = directMatches.filter((p) => p.maxProducible <= 0);
     let reply = `Encontré estas opciones en nuestra carta actual de La Rosinelda:`;
     if (inStock.length === 0 && out.length > 0) {
-      reply = `En este momento ${out.map((p) => p.name).join(", ")} aparece agotado por inventario de hoy. ¿Deseas dejar un aviso por correo para apartarlo o consultar cuándo vuelve?`;
+      reply = `En este momento ${out.map((p) => p.name).join(", ")} aparece agotado por inventario de hoy. ¿Deseas registrar una consulta para apartarlo o consultar cuándo vuelve?`;
     }
     return {
       reply,
@@ -147,7 +148,7 @@ function buildDeterministicReply(
   // Consulta no cubierta directamente -> invitar a correo si falta información
   return {
     reply:
-      "Puedo ayudarte con sabores, precios, promociones, horarios e ingredientes disponibles hoy en Ibarra. Si necesitas algo específico que no ves en la carta, envíanos un correo directo desde el botón de abajo y te respondemos rápido.",
+      "Puedo ayudarte con sabores, precios, promociones, horarios e ingredientes disponibles hoy en Ibarra. Si necesitas algo específico que no ves en la carta, registra una consulta con el formulario para que el equipo la revise.",
     suggestions: ["Ver promociones de hoy", "¿Qué me recomiendas?", "Horarios y dirección"],
     matchedProducts: availableProducts.slice(0, 3).map(toMatchedProduct),
     needsEmailEscalation: true,
@@ -155,79 +156,10 @@ function buildDeterministicReply(
   };
 }
 
-async function tryExternalAiReply(
-  message: string,
-  history: Array<{ role: "user" | "assistant"; text: string }>,
-  data: Awaited<ReturnType<typeof getPublicCatalogData>>,
-  fallback: ReturnType<typeof buildDeterministicReply>
-): Promise<string | null> {
-  const gatewayKey = process.env.AI_GATEWAY_API_KEY;
-  const openAiKey = process.env.OPENAI_API_KEY;
-  const apiKey = gatewayKey || openAiKey;
-  if (!apiKey) return null;
-
-  const endpoint = gatewayKey
-    ? "https://ai-gateway.vercel.sh/v1/chat/completions"
-    : "https://api.openai.com/v1/chat/completions";
-  const model = gatewayKey ? "openai/gpt-4o-mini" : "gpt-4o-mini";
-
-  const catalogSummary = data.products
-    .map(
-      (p) =>
-        `${p.name} (${p.category}): ${formatUsd(p.priceCents)} [${p.maxProducible > 0 ? "Disponible" : "Agotado"}]`
-    )
-    .join("; ");
-  const promoSummary = data.promotions
-    .map((pr) => `${pr.title} (${pr.badge} ${pr.discountPercent}% OFF): ${pr.subtitle}`)
-    .join("; ");
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        temperature: 0.3,
-        max_tokens: 220,
-        messages: [
-          {
-            role: "system",
-            content:
-              `Eres Rosi, asistente breve, amable y clara de Heladería La Rosinelda en Ibarra, Ecuador (desde 1988). ` +
-              `Responde en español en máximo 3 líneas, sin inventar precios ni productos. ` +
-              `Dirección: ${data.store.address}. Horario: ${data.store.hours}. Teléfono: ${data.store.phone}. ` +
-              `Promociones: ${promoSummary || "Ninguna"}. Catálogo real: ${catalogSummary}. ` +
-              `Si falta información o piden reservas/eventos/reclamos, sugiere usar el formulario de correo en este chat.`,
-          },
-          ...history.slice(-4).map((h) => ({ role: h.role, content: h.text })),
-          { role: "user", content: message },
-        ],
-      }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const text = json.choices?.[0]?.message?.content?.trim();
-    return text || fallback.reply;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as {
       message?: string;
-      history?: Array<{ role: "user" | "assistant"; text: string }>;
     };
     const message = String(body.message || "").trim();
     if (!message || message.length > 500) {
@@ -238,16 +170,9 @@ export async function POST(req: NextRequest) {
     }
 
     const data = await getPublicCatalogData();
-    const deterministic = buildDeterministicReply(message, data);
-    const aiText = await tryExternalAiReply(message, body.history || [], data, deterministic);
-
     return NextResponse.json({
-      reply: aiText || deterministic.reply,
-      suggestions: deterministic.suggestions,
-      matchedProducts: deterministic.matchedProducts,
-      needsEmailEscalation: deterministic.needsEmailEscalation,
-      suggestedSubject: deterministic.suggestedSubject,
-      poweredBy: aiText ? "ai+turso" : "turso-catalog",
+      ...buildDeterministicReply(message, data),
+      poweredBy: "turso-catalog",
     });
   } catch (err) {
     console.error("POST /api/assistant error:", err);

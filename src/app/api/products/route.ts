@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { ensureDb } from "@/db/client";
-import { requireAdmin } from "@/lib/auth";
+import { requireAdmin, requireAuth } from "@/lib/auth";
 import { loadProductsWithRecipes } from "@/lib/catalog";
 import { nowIso } from "@/lib/time";
 
@@ -23,6 +23,8 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get("activeOnly") === "1";
+    const auth = activeOnly ? await requireAuth() : await requireAdmin();
+    if ("response" in auth) return auth.response;
     const products = await loadProductsWithRecipes(activeOnly);
     return NextResponse.json({ products });
   } catch (err) {

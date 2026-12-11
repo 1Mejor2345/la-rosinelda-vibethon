@@ -67,9 +67,7 @@ export async function POST(req: Request) {
       payment?: {
         method?: "cash" | "card" | "transfer";
         receivedCents?: number;
-        cardNumber?: string;
-        cardHolder?: string;
-        cardCvv?: string;
+        cardScenario?: "approved" | "rejected";
         reference?: string;
       };
     };
@@ -82,7 +80,7 @@ export async function POST(req: Request) {
     const cleanItems: Array<{ productId: number; quantity: number; notes: string }> = [];
     for (const it of rawItems) {
       const pid = Number(it.productId);
-      const qty = Math.trunc(Number(it.quantity));
+      const qty = Number(it.quantity);
       if (!Number.isInteger(pid) || pid <= 0 || !Number.isInteger(qty) || qty <= 0) {
         return NextResponse.json({ error: "Producto o cantidad inválida en el pedido." }, { status: 400 });
       }
@@ -121,6 +119,7 @@ export async function POST(req: Request) {
       name: string;
       quantity: number;
       unitPriceCents: number;
+      lineTotalCents: number;
       notes: string;
     }> = [];
 
@@ -140,6 +139,7 @@ export async function POST(req: Request) {
         name: p.name,
         quantity: it.quantity,
         unitPriceCents: p.priceCents,
+        lineTotalCents: p.priceCents * it.quantity,
         notes: it.notes,
       });
     }
@@ -220,22 +220,13 @@ export async function POST(req: Request) {
         );
       }
     } else if (method === "card") {
-      const digits = (body.payment?.cardNumber || "").replace(/\D/g, "");
-      const cvv = (body.payment?.cardCvv || "").trim();
-      if (digits.length < 12) {
-        return NextResponse.json(
-          { error: "Ingresa los últimos 12 a 16 dígitos de la tarjeta de prueba." },
-          { status: 400 }
-        );
+      const scenario = body.payment?.cardScenario;
+      if (scenario !== "approved" && scenario !== "rejected") {
+        return NextResponse.json({ error: "Elige un escenario de tarjeta de prueba." }, { status: 400 });
       }
-      cardLast4 = digits.slice(-4);
-      const isRejected = cardLast4 === "0002" || cardLast4 === "0000" || cvv === "000";
-
-      if (isRejected) {
-        const rejectionReason =
-          cvv === "000"
-            ? "Tarjeta rechazada por regla de prueba (CVV 000 inválido)"
-            : `Tarjeta terminada en ${cardLast4} rechazada por regla de prueba (fondos insuficientes)`;
+      cardLast4 = scenario === "approved" ? "4242" : "0002";
+      if (scenario === "rejected") {
+        const rejectionReason = "Tarjeta de prueba rechazada por el simulador.";
         const attemptRef = `REJ-${Date.now().toString().slice(-6)}`;
         const payRes = await db.execute({
           sql: `INSERT INTO payments (sale_id, cashier_id, method, amount_cents, received_cents, change_cents, reference, card_last4, status, rejection_reason, created_at)
@@ -312,7 +303,7 @@ export async function POST(req: Request) {
             l.name,
             l.quantity,
             l.unitPriceCents,
-            l.unitPriceCents * l.quantity,
+            l.lineTotalCents,
             l.notes,
           ],
         });
@@ -415,6 +406,7 @@ export async function POST(req: Request) {
             invoiceNumber,
             customerName,
             customerIdNumber,
+            cashierName: auth.session.name,
             subtotalCents: totals.subtotalCents,
             discountCents: totals.discountCents,
             taxRateBps,

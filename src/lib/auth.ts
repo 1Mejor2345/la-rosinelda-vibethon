@@ -15,11 +15,15 @@ export interface SessionUser {
 export const SESSION_COOKIE_NAME = "rosinelda_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
+const developmentKey = crypto.randomBytes(32).toString("hex");
+
 function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET?.trim() ||
-    "rosinelda-ibarra-1988-vibethon-dev-fallback-secret"
-  );
+  const configured = process.env.SESSION_SECRET?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("Configura SESSION_SECRET antes de iniciar sesiones en producción.");
+  }
+  return developmentKey;
 }
 
 export function hashPassword(password: string): string {

@@ -126,22 +126,31 @@ export function InventoryManager({
 
   const submitNewSupply = async (e: React.FormEvent) => {
     e.preventDefault();
-    await fetch("/api/inventory", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        action: "create",
-        name: newName,
-        code: newCode,
-        unit: newUnit,
-        qty: Number(newQty) || 0,
-        minStock: Number(newMin) || 0,
-      }),
-    });
-    newSupplyRef.current?.close();
-    setNewName("");
-    setNewCode("");
-    await reload();
+    setSaving(true);
+    setError("");
+    try {
+      const res = await fetch("/api/inventory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create", name: newName, code: newCode, unit: newUnit,
+          qty: Number(newQty), minStock: Number(newMin),
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        setError(data.error || "Revisa el nombre, código y cantidades.");
+        return;
+      }
+      newSupplyRef.current?.close();
+      setNewName("");
+      setNewCode("");
+      await reload();
+    } catch {
+      setError("Revisa tu conexión e intenta otra vez.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const lowCount = supplies.filter((s) => s.isLowStock).length;
@@ -151,17 +160,18 @@ export function InventoryManager({
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold">Inventario e Insumos</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Inventario</h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
               {isAdmin
-                ? "Control por receta, ingresos de mercadería y trazabilidad completa."
-                : "Modo consulta (rol Cajero): puedes revisar existencias sin modificar stock."}
+                ? "Revisa las existencias y registra ingresos o ajustes."
+                : "Consulta las existencias y los movimientos de cada insumo."}
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              aria-pressed={tab === "supplies"}
               onClick={() => setTab("supplies")}
               className="rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -174,6 +184,7 @@ export function InventoryManager({
             </button>
             <button
               type="button"
+              aria-pressed={tab === "movements"}
               onClick={() => setTab("movements")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -188,7 +199,7 @@ export function InventoryManager({
             {isAdmin && (
               <button
                 type="button"
-                onClick={() => newSupplyRef.current?.showModal()}
+                onClick={() => { setError(""); newSupplyRef.current?.showModal(); }}
                 className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--brand-berry)" }}
               >
@@ -321,7 +332,7 @@ export function InventoryManager({
                       <td data-label="Detalle">
                         <span>{m.note}</span>
                         {m.invoiceNumber && (
-                          <span className="block font-mono text-[10px]" style={{ color: "var(--brand-royal)" }}>
+                          <span className="block font-mono text-[10px]" style={{ color: "var(--brand-royal-ink)" }}>
                             {m.invoiceNumber}
                           </span>
                         )}
@@ -352,6 +363,7 @@ export function InventoryManager({
             </h1>
             <button
               type="button"
+              aria-label="Cerrar movimiento"
               onClick={() => restockRef.current?.close()}
               className="rounded-xl p-1.5 border cursor-pointer"
               style={{ borderColor: "var(--border-subtle)" }}
@@ -387,8 +399,9 @@ export function InventoryManager({
             </button>
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Cantidad ({targetSupply?.unit})</label>
+            <label htmlFor="field-qtyStr" className="block text-xs font-bold mb-1">Cantidad ({targetSupply?.unit})</label>
             <input
+              id="field-qtyStr"
               type="number"
               step="0.5"
               required
@@ -399,8 +412,9 @@ export function InventoryManager({
             />
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Nota</label>
+            <label htmlFor="field-note" className="block text-xs font-bold mb-1">Nota</label>
             <input
+              id="field-note"
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -408,7 +422,7 @@ export function InventoryManager({
               style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
             />
           </div>
-          {error && <p className="text-xs font-bold text-red-600">{error}</p>}
+          {error && <p role="alert" className="wr-error">{error}</p>}
           <button
             type="submit"
             disabled={saving}
@@ -437,6 +451,7 @@ export function InventoryManager({
             </h1>
             <button
               type="button"
+              aria-label="Cerrar nuevo insumo"
               onClick={() => newSupplyRef.current?.close()}
               className="rounded-xl p-1.5 border cursor-pointer"
               style={{ borderColor: "var(--border-subtle)" }}
@@ -448,7 +463,8 @@ export function InventoryManager({
             type="text"
             required
             placeholder="Nombre (ej. Pulpa de Taxo)"
-            value={newName}
+            aria-label="Nombre del insumo"
+              value={newName}
             onChange={(e) => setNewName(e.target.value)}
             className="w-full rounded-xl border px-3 py-2 text-xs"
             style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
@@ -457,12 +473,14 @@ export function InventoryManager({
             <input
               type="text"
               placeholder="Código (ej. PULPA-TAXO)"
+              aria-label="Código del insumo"
               value={newCode}
               onChange={(e) => setNewCode(e.target.value)}
               className="rounded-xl border px-3 py-2 text-xs font-mono"
               style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
             />
             <select
+              aria-label="Unidad de medida"
               value={newUnit}
               onChange={(e) => setNewUnit(e.target.value as "g" | "ml" | "u")}
               className="rounded-xl border px-3 py-2 text-xs font-bold"
@@ -475,8 +493,10 @@ export function InventoryManager({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-[11px] font-bold mb-1">Stock inicial</label>
+              <label htmlFor="field-newQty" className="block text-[11px] font-bold mb-1">Stock inicial</label>
               <input
+                id="field-newQty"
+                min="0" step="any"
                 type="number"
                 value={newQty}
                 onChange={(e) => setNewQty(e.target.value)}
@@ -485,8 +505,10 @@ export function InventoryManager({
               />
             </div>
             <div>
-              <label className="block text-[11px] font-bold mb-1">Stock mínimo</label>
+              <label htmlFor="field-newMin" className="block text-[11px] font-bold mb-1">Stock mínimo</label>
               <input
+                id="field-newMin"
+                min="0" step="any"
                 type="number"
                 value={newMin}
                 onChange={(e) => setNewMin(e.target.value)}
@@ -495,8 +517,9 @@ export function InventoryManager({
               />
             </div>
           </div>
+          {error && <p role="alert" className="wr-error">{error}</p>}
           <button
-            type="submit"
+            type="submit" disabled={saving}
             className="w-full rounded-xl py-2.5 text-xs font-bold text-white cursor-pointer"
             style={{ backgroundColor: "var(--brand-berry)" }}
           >

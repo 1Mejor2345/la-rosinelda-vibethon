@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import React, { useRef, useState } from "react";
 import {
   Edit3,
@@ -52,6 +54,7 @@ export function CatalogManager({
 }: CatalogManagerProps) {
   const [tab, setTab] = useState<"products" | "promotions">("products");
   const [products, setProducts] = useState<ProductDto[]>(initialProducts);
+  const [catalogError, setCatalogError] = useState("");
   const [promotions, setPromotions] = useState<PromoDto[]>(initialPromotions);
 
   // Modal producto
@@ -177,15 +180,25 @@ export function CatalogManager({
   };
 
   const toggleProductActive = async (p: ProductDto) => {
-    await fetch(`/api/products/${p.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ active: !p.active }),
-    });
-    await reloadAll();
+    setCatalogError("");
+    try {
+      const response = await fetch(`/api/products/${p.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !p.active }),
+      });
+      if (!response.ok) {
+        setCatalogError("No se pudo cambiar la disponibilidad del producto.");
+        return;
+      }
+      await reloadAll();
+    } catch {
+      setCatalogError("Revisa tu conexión e intenta otra vez.");
+    }
   };
 
   const openPromoModal = (pr?: PromoDto) => {
+    setFormError("");
     if (pr) {
       setEditingPromoId(pr.id);
       setPromoTitle(pr.title);
@@ -210,22 +223,35 @@ export function CatalogManager({
 
   const savePromo = async (e: React.FormEvent) => {
     e.preventDefault();
-    await fetch("/api/promotions", {
-      method: editingPromoId ? "PATCH" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        id: editingPromoId,
-        title: promoTitle,
-        subtitle: promoSubtitle,
-        badge: promoBadge,
-        discountPercent: Number(promoDiscount) || 0,
-        productId: promoProductId ? Number(promoProductId) : null,
-        imageUrl: promoImage,
-        active: promoActive,
-      }),
-    });
-    promoDialogRef.current?.close();
-    await reloadAll();
+    setFormError("");
+    setSaving(true);
+    try {
+      const response = await fetch("/api/promotions", {
+        method: editingPromoId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingPromoId,
+          title: promoTitle,
+          subtitle: promoSubtitle,
+          badge: promoBadge,
+          discountPercent: Number(promoDiscount) || 0,
+          productId: promoProductId ? Number(promoProductId) : null,
+          imageUrl: promoImage,
+          active: promoActive,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json();
+        setFormError(data.error || "Revisa los datos de la promoción.");
+        return;
+      }
+      promoDialogRef.current?.close();
+      await reloadAll();
+    } catch {
+      setFormError("Revisa tu conexión e intenta otra vez.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -233,15 +259,16 @@ export function CatalogManager({
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold">Catálogo y Promociones</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Carta y promociones</h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Cada cambio de precio, estado o promoción se refleja al instante en el POS y en el sitio público.
+              Edita los productos, sus recetas y las promociones de la carta.
             </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              aria-pressed={tab === "products"}
               onClick={() => setTab("products")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -255,6 +282,7 @@ export function CatalogManager({
             </button>
             <button
               type="button"
+              aria-pressed={tab === "promotions"}
               onClick={() => setTab("promotions")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -290,6 +318,7 @@ export function CatalogManager({
           </div>
         </div>
 
+        {catalogError && <p role="alert" className="wr-error">{catalogError}</p>}
         {tab === "products" ? (
           <div
             className="rounded-2xl border table-wrapper"
@@ -314,7 +343,7 @@ export function CatalogManager({
                   <tr key={p.id}>
                     <th className="text-left">
                       <div className="flex items-center gap-3">
-                        <img
+                        <Image unoptimized width={96} height={72}
                           src={p.imageUrl}
                           alt={p.name}
                           className="w-12 h-9 rounded-lg object-cover shrink-0 border"
@@ -331,7 +360,7 @@ export function CatalogManager({
                     <td data-label="Categoría" className="capitalize font-semibold">
                       {p.category}
                     </td>
-                    <td data-label="Precio" className="font-extrabold tabular-nums text-sm" style={{ color: "var(--brand-royal)" }}>
+                    <td data-label="Precio" className="font-extrabold tabular-nums text-sm" style={{ color: "var(--brand-royal-ink)" }}>
                       {formatUsd(p.priceCents)}
                     </td>
                     <td data-label="Receta">
@@ -385,7 +414,7 @@ export function CatalogManager({
                 style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               >
                 <div>
-                  <img src={pr.imageUrl} alt={pr.title} className="w-full h-36 object-cover" />
+                  <Image unoptimized width={480} height={280} src={pr.imageUrl || DEFAULT_PRODUCT_IMAGE} alt={pr.title} className="w-full h-36 object-cover" />
                   <div className="p-4 space-y-1.5">
                     <div className="flex items-center justify-between">
                       <span
@@ -448,8 +477,9 @@ export function CatalogManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold mb-1">Nombre *</label>
+              <label htmlFor="field-name" className="block text-xs font-bold mb-1">Nombre *</label>
               <input
+                id="field-name"
                 type="text"
                 required
                 value={name}
@@ -459,8 +489,9 @@ export function CatalogManager({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Categoría *</label>
+              <label htmlFor="field-category" className="block text-xs font-bold mb-1">Categoría *</label>
               <select
+                id="field-category"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className="w-full rounded-xl border px-3 py-2 text-xs font-semibold"
@@ -477,10 +508,11 @@ export function CatalogManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold mb-1">Precio USD ($)</label>
+              <label htmlFor="field-priceStr" className="block text-xs font-bold mb-1">Precio USD ($)</label>
               <input
+                id="field-priceStr"
                 type="number"
-                step="0.05"
+                step="0.01"
                 min="0"
                 required
                 value={priceStr}
@@ -502,8 +534,9 @@ export function CatalogManager({
           </div>
 
           <div>
-            <label className="block text-xs font-bold mb-1">Descripción breve</label>
+            <label htmlFor="field-description" className="block text-xs font-bold mb-1">Descripción breve</label>
             <input
+              id="field-description"
               type="text"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
@@ -521,15 +554,16 @@ export function CatalogManager({
                 <input
                   type="file"
                   accept="image/*"
-                  className="hidden"
+                  className="sr-only"
                   onChange={(e) => handleImageUpload(e.target.files?.[0])}
                 />
               </label>
             </div>
             <div className="flex items-center gap-3">
-              <img src={imageUrl} alt="Vista previa" className="w-16 h-11 rounded-lg object-cover shrink-0 border" style={{ borderColor: "var(--border-subtle)" }} />
+              <Image unoptimized width={128} height={88} src={imageUrl || DEFAULT_PRODUCT_IMAGE} alt="Vista previa" className="w-16 h-11 rounded-lg object-cover shrink-0 border" style={{ borderColor: "var(--border-subtle)" }} />
               <input
                 type="text"
+                aria-label="Ruta de imagen del producto"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
                 className="flex-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-mono"
@@ -550,7 +584,7 @@ export function CatalogManager({
                   ])
                 }
                 className="text-xs font-bold cursor-pointer"
-                style={{ color: "var(--brand-berry)" }}
+                style={{ color: "var(--brand-berry-ink)" }}
               >
                 + Agregar insumo
               </button>
@@ -559,6 +593,7 @@ export function CatalogManager({
             {recipes.map((rc, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 <select
+                  aria-label={`Insumo de receta ${idx + 1}`}
                   value={rc.supplyId}
                   onChange={(e) =>
                     setRecipes((prev) =>
@@ -576,8 +611,9 @@ export function CatalogManager({
                 </select>
                 <input
                   type="number"
-                  step="0.5"
-                  min="0.1"
+                  step="any"
+                  min="0.01"
+                  aria-label={`Cantidad del insumo ${idx + 1}`}
                   value={rc.qtyRequired}
                   onChange={(e) =>
                     setRecipes((prev) =>
@@ -641,6 +677,7 @@ export function CatalogManager({
             </h1>
             <button
               type="button"
+              aria-label="Cerrar promoción"
               onClick={() => promoDialogRef.current?.close()}
               className="rounded-xl p-1.5 border cursor-pointer"
               style={{ borderColor: "var(--border-subtle)" }}
@@ -650,8 +687,9 @@ export function CatalogManager({
           </div>
 
           <div>
-            <label className="block text-xs font-bold mb-1">Título *</label>
+            <label htmlFor="field-promoTitle" className="block text-xs font-bold mb-1">Título *</label>
             <input
+              id="field-promoTitle"
               type="text"
               required
               value={promoTitle}
@@ -661,8 +699,9 @@ export function CatalogManager({
             />
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Descripción breve</label>
+            <label htmlFor="field-promoSubtitle" className="block text-xs font-bold mb-1">Descripción breve</label>
             <input
+              id="field-promoSubtitle"
               type="text"
               value={promoSubtitle}
               onChange={(e) => setPromoSubtitle(e.target.value)}
@@ -672,8 +711,9 @@ export function CatalogManager({
           </div>
           <div className="grid grid-cols-2 gap-2">
             <div>
-              <label className="block text-xs font-bold mb-1">Etiqueta</label>
+              <label htmlFor="field-promoBadge" className="block text-xs font-bold mb-1">Etiqueta</label>
               <input
+                id="field-promoBadge"
                 type="text"
                 value={promoBadge}
                 onChange={(e) => setPromoBadge(e.target.value)}
@@ -682,8 +722,9 @@ export function CatalogManager({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold mb-1">Descuento (%)</label>
+              <label htmlFor="field-promoDiscount" className="block text-xs font-bold mb-1">Descuento (%)</label>
               <input
+                id="field-promoDiscount"
                 type="number"
                 min="0"
                 max="100"
@@ -695,8 +736,9 @@ export function CatalogManager({
             </div>
           </div>
           <div>
-            <label className="block text-xs font-bold mb-1">Producto vinculado</label>
+            <label htmlFor="field-promoProductId" className="block text-xs font-bold mb-1">Producto vinculado</label>
             <select
+              id="field-promoProductId"
               value={promoProductId}
               onChange={(e) => setPromoProductId(e.target.value)}
               className="w-full rounded-xl border px-3 py-2 text-xs"
@@ -714,9 +756,10 @@ export function CatalogManager({
             <input type="checkbox" checked={promoActive} onChange={(e) => setPromoActive(e.target.checked)} />
             Visible en el sitio público
           </label>
+          {formError && <p role="alert" className="wr-error">{formError}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <button
-              type="submit"
+              type="submit" disabled={saving}
               className="rounded-xl px-5 py-2 text-xs font-bold text-white cursor-pointer"
               style={{ backgroundColor: "var(--brand-royal)" }}
             >

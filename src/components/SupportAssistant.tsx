@@ -1,518 +1,179 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import {
-  CheckCircle2,
-  Mail,
-  Maximize2,
-  MessageSquare,
-  Minimize2,
-  Send,
-  X,
-} from "lucide-react";
+import Image from "next/image";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ArrowLeft, CheckCircle2, MessageCircle, Send, X } from "lucide-react";
 
-interface ChatMessage {
-  id: string;
+type ChatMessage = {
   role: "user" | "assistant";
   text: string;
-  matchedProducts?: Array<{
-    id: number;
-    name: string;
-    priceFormatted: string;
-    available: boolean;
-  }>;
-  needsEmailEscalation?: boolean;
-  suggestedSubject?: string;
-}
+  products?: { id: number; name: string; priceFormatted: string; available: boolean }[];
+  ticketSubject?: string;
+};
 
-const QUICK_PROMPTS = ["Promociones", "Horarios", "Escribir correo"];
+const pill = "cursor-pointer rounded-full border border-[var(--border-subtle)] px-3 py-2 text-sm hover:bg-[var(--bg-subtle)] disabled:opacity-60";
+const iconButton = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15";
+const inputStyle = "w-full rounded-xl border border-[var(--text-muted)] bg-[var(--bg-surface)] p-3 text-base";
 
-export function SupportAssistant({
-  avatarSrc = "/brand/rosinelda_logo_Color.svg",
-}: {
-  avatarSrc?: string;
-}) {
-  const msgSeq = useRef(1);
-  const [open, setOpen] = useState(false);
-  const [expanded, setExpanded] = useState(false);
-  const [teaserDismissed, setTeaserDismissed] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: "w1",
-      role: "assistant",
-      text: "¿Tienes alguna pregunta? Estamos encantados de ayudarte.",
-    },
-    {
-      id: "w2",
-      role: "assistant",
-      text: "Bienvenido a La Rosinelda. Déjanos tu consulta aquí.",
-    },
-  ]);
+export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg" }: { avatarSrc?: string }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const log = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLInputElement>(null);
+  const ticketField = useRef<HTMLTextAreaElement>(null);
+  const confirmation = useRef<HTMLParagraphElement>(null);
+
+  const [view, setView] = useState<"chat" | "ticket" | "saved">("chat");
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [ticketBody, setTicketBody] = useState("");
+  const [subject, setSubject] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [ticketCode, setTicketCode] = useState("");
+  const [error, setError] = useState("");
 
-  // Formulario simple de correo/ticket si falta información
-  const [emailMode, setEmailMode] = useState(false);
-  const [customerName, setCustomerName] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [subject, setSubject] = useState("Consulta desde La Rosinelda Web");
-  const [emailBody, setEmailBody] = useState("");
-  const [sendingTicket, setSendingTicket] = useState(false);
-  const [ticketDone, setTicketDone] = useState<{
-    ticketCode: string;
-    emailSent: boolean;
-    mailtoUrl: string;
-  } | null>(null);
-  const [ticketError, setTicketError] = useState("");
+  useEffect(() => {
+    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+  }, [messages, pending, view]);
 
-  const sendQuestion = async (rawText: string) => {
-    const trimmed = rawText.trim();
-    if (!trimmed || loading) return;
+  useEffect(() => {
+    if (!dialog.current?.open) return;
+    if (view === "ticket") ticketField.current?.focus();
+    if (view === "saved") confirmation.current?.focus();
+    if (view === "chat") question.current?.focus();
+  }, [view]);
 
-    if (trimmed.toLowerCase() === "escribir correo") {
-      setEmailMode(true);
-      setTicketDone(null);
+  async function ask(text: string) {
+    const message = text.trim();
+    if (!message || pending) return;
+    setMessages(previous => [...previous, { role: "user", text: message }]);
+    setInput("");
+    setPending(true);
+    try {
+      const response = await fetch("/api/assistant", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.reply) throw new Error();
+      setMessages(previous => [...previous, {
+        role: "assistant",
+        text: result.reply,
+        products: result.matchedProducts,
+        ticketSubject: result.needsEmailEscalation ? (result.suggestedSubject || message) : undefined,
+      }]);
+    } catch {
+      setMessages(previous => [...previous, { role: "assistant", text: "No pude consultar la carta. Inténtalo de nuevo en un momento." }]);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function openTicket(suggestedSubject = "") {
+    setSubject(suggestedSubject);
+    setError("");
+    if (suggestedSubject) setTicketBody(suggestedSubject);
+    setView("ticket");
+  }
+
+  async function saveTicket(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const message = ticketBody.trim();
+    if (message.length < 6) {
+      setError("Escribe una consulta de al menos seis caracteres.");
+      ticketField.current?.focus();
       return;
     }
-
-    const userMsg: ChatMessage = {
-      id: `u-${msgSeq.current++}`,
-      role: "user",
-      text: trimmed,
-    };
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setInput("");
-    setEmailMode(false);
-    setLoading(true);
-
+    setSaving(true);
+    setError("");
     try {
-      const res = await fetch("/api/assistant", {
+      const response = await fetch("/api/support", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: trimmed,
-          history: nextHistory.slice(-4).map((m) => ({ role: m.role, text: m.text })),
+          subject: subject || "Consulta desde la carta",
+          message,
         }),
       });
-      const data = (await res.json()) as {
-        reply?: string;
-        matchedProducts?: ChatMessage["matchedProducts"];
-        needsEmailEscalation?: boolean;
-        suggestedSubject?: string;
-        error?: string;
-      };
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `a-${msgSeq.current++}`,
-          role: "assistant",
-          text: data.reply || data.error || "No pudimos responder en este momento.",
-          matchedProducts: data.matchedProducts,
-          needsEmailEscalation: data.needsEmailEscalation,
-          suggestedSubject: data.suggestedSubject,
-        },
-      ]);
-
-      if (data.needsEmailEscalation) {
-        setSubject(data.suggestedSubject || "Consulta · La Rosinelda");
-        setEmailBody(trimmed);
-      }
-    } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `e-${msgSeq.current++}`,
-          role: "assistant",
-          text: "Sin conexión ahora. Puedes enviarnos un correo directo abajo.",
-          needsEmailEscalation: true,
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSendEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setTicketError("");
-    setSendingTicket(true);
-
-    try {
-      const lastUser = [...messages].reverse().find((m) => m.role === "user")?.text || "";
-      const res = await fetch("/api/support", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          customerName,
-          customerEmail,
-          subject,
-          message: emailBody,
-          aiContext: lastUser,
-        }),
-      });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        ticketCode?: string;
-        emailSent?: boolean;
-        mailtoUrl?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.ok) {
-        setTicketError(data.error || "No se pudo enviar tu consulta.");
+      const result = await response.json();
+      if (!response.ok || !result.ok || !result.ticketCode) {
+        setError(result.error || "No se pudo registrar la consulta. Vuelve a intentarlo.");
         return;
       }
-      setTicketDone({
-        ticketCode: data.ticketCode || "TKT-0001",
-        emailSent: Boolean(data.emailSent),
-        mailtoUrl: data.mailtoUrl || "mailto:atencion@rosinelda.ec",
-      });
-      setCustomerName("");
-      setCustomerEmail("");
-      setEmailBody("");
+      setTicketCode(result.ticketCode);
+      setTicketBody("");
+      setView("saved");
     } catch {
-      setTicketError("Error de red al guardar tu correo.");
+      setError("Revisa la conexión y vuelve a registrar la consulta.");
     } finally {
-      setSendingTicket(false);
+      setSaving(false);
     }
-  };
+  }
 
   return (
     <div className="no-print">
-      {/* Tarjetita compacta de bienvenida estilo TradeBot encima del botón */}
-      {!open && !teaserDismissed && (
-        <div
-          className="fixed bottom-[148px] md:bottom-24 right-4 sm:right-6 z-40 w-[265px] rounded-2xl border bg-white p-4 pt-6 shadow-xl"
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-            color: "var(--text-main)",
-          }}
-        >
-          <div
-            className="absolute -top-6 left-1/2 -translate-x-1/2 w-12 h-12 rounded-full border bg-white overflow-hidden shadow-sm flex items-center justify-center p-1"
-            style={{ borderColor: "var(--border-subtle)" }}
-          >
-            <img src={avatarSrc} alt="Asistente Rosinelda" className="w-full h-full object-contain" />
+      <button ref={launcher} type="button" title="Pregúntale a Rosi" aria-label="Abrir ayuda de Rosi" aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid size-12 cursor-pointer place-items-center rounded-full border-2 border-white bg-[#61340e] text-white shadow-md hover:bg-[#875c38] sm:right-6">
+        <MessageCircle size={23} aria-hidden="true" />
+      </button>
+      <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => launcher.current?.focus({ preventScroll: true })}
+        className="fixed top-auto right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] left-auto m-0 w-[min(24rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl sm:right-6 sm:bottom-6">
+        <div className="flex h-[min(33rem,calc(100dvh-2rem))] min-h-0 flex-col">
+          <div className="flex shrink-0 items-center gap-3 bg-[#61340e] px-4 py-2 text-white">
+            <Image src={avatarSrc} alt="" width={36} height={36} unoptimized className="size-9 rounded-full bg-white object-contain" />
+            <h2 id="rosi-chat-title" className="grow font-display text-xl">Rosi</h2>
+            <button type="button" aria-label="Cerrar ayuda" onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setTeaserDismissed(true)}
-            aria-label="Cerrar saludo de ayuda"
-            className="absolute top-2.5 right-2.5 rounded-full p-1 hover:opacity-70 cursor-pointer"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setTeaserDismissed(true);
-              setOpen(true);
-            }}
-            className="w-full text-center text-sm font-medium leading-snug cursor-pointer"
-          >
-            ¿Tienes alguna pregunta? Estamos encantados de ayudarte.
-          </button>
-        </div>
-      )}
-
-      {/* Ventana flotante de chat limpia en esquina inferior derecha */}
-      {open && (
-        <section
-          aria-label="Asistente La Rosinelda"
-          className={`fixed right-4 sm:right-6 z-40 rounded-3xl border shadow-2xl overflow-hidden flex flex-col ${
-            expanded
-              ? "bottom-[148px] md:bottom-24 w-[min(92vw,440px)] h-[min(70dvh,540px)]"
-              : "bottom-[148px] md:bottom-24 w-[min(92vw,360px)] h-[440px]"
-          }`}
-          style={{
-            backgroundColor: "var(--bg-surface)",
-            borderColor: "var(--border-subtle)",
-            color: "var(--text-main)",
-          }}
-        >
-          {/* Cabecera roja limpia */}
-          <div
-            className="flex items-center justify-between px-4 py-3 text-white shrink-0"
-            style={{ backgroundColor: "#BB1F34" }}
-          >
-            <div className="flex items-center gap-2.5">
-              <div className="relative w-8 h-8 rounded-full bg-white p-0.5 overflow-hidden shrink-0">
-                <img src={avatarSrc} alt="Asistente Rosinelda" className="w-full h-full object-contain" />
-                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-400 border-2 border-white" />
-              </div>
-              <span className="font-display text-sm font-bold tracking-tight">RosiBot</span>
-            </div>
-
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                aria-label={expanded ? "Compactar chat" : "Ampliar chat"}
-                className="rounded-full p-1.5 hover:bg-white/15 cursor-pointer"
-              >
-                {expanded ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Cerrar chat"
-                className="rounded-full p-1.5 hover:bg-white/15 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
-
-          {/* Cuerpo aireado */}
-          <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
-            {!emailMode ? (
-              <>
-                {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`flex flex-col ${msg.role === "user" ? "items-end" : "items-start"}`}
-                  >
-                    <div
-                      className="max-w-[86%] rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-line"
-                      style={{
-                        backgroundColor: msg.role === "user" ? "#61340E" : "var(--bg-subtle)",
-                        color: msg.role === "user" ? "#FFFFFF" : "var(--text-main)",
-                      }}
-                    >
-                      {msg.text}
-                    </div>
-
-                    {msg.matchedProducts && msg.matchedProducts.length > 0 && (
-                      <div className="mt-1.5 flex flex-wrap gap-1.5 max-w-[92%]">
-                        {msg.matchedProducts.map((p) => (
-                          <span
-                            key={p.id}
-                            className="rounded-xl px-2.5 py-1 text-xs font-semibold border"
-                            style={{
-                              backgroundColor: "var(--bg-page)",
-                              borderColor: "var(--border-subtle)",
-                              color: "var(--text-main)",
-                            }}
-                          >
-                            {p.name} · <span className="font-bold">{p.priceFormatted}</span>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
-                    {msg.needsEmailEscalation && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEmailMode(true);
-                          setTicketDone(null);
-                        }}
-                        className="mt-1.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold border cursor-pointer"
-                        style={{
-                          borderColor: "var(--border-subtle)",
-                          color: "var(--text-main)",
-                        }}
-                      >
-                        <Mail className="w-3.5 h-3.5" />
-                        Enviar correo
-                      </button>
-                    )}
+          {view === "chat" ? (
+            <>
+              <div ref={log} role="log" aria-label="Conversación con Rosi" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+                <p className="text-base">¿Qué te gustaría saber de la heladería?</p>
+                {messages.map((message, index) => (
+                  <div key={index} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[#61340e] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-[96%] rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
+                    <span className="sr-only">{message.role === "user" ? "Tú" : "Rosi"}. </span>
+                    <p className="whitespace-pre-line wrap-anywhere text-sm leading-relaxed">{message.text}</p>
+                    {!!message.products?.length && <ul className="mt-2 space-y-1 text-sm">
+                      {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && " · Agotado"}</li>)}
+                    </ul>}
+                    {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject)} className={pill + " mt-2"}>Dejar esta consulta</button>}
                   </div>
                 ))}
-
-                {loading && (
-                  <p className="text-xs px-1" style={{ color: "var(--text-muted)" }}>
-                    Escribiendo...
-                  </p>
-                )}
-
-                <div className="flex flex-wrap gap-1.5 pt-2">
-                  {QUICK_PROMPTS.map((chip) => (
-                    <button
-                      key={chip}
-                      type="button"
-                      onClick={() => sendQuestion(chip)}
-                      className="rounded-full px-3 py-1 text-xs font-semibold border cursor-pointer transition-colors"
-                      style={{
-                        borderColor: "var(--border-subtle)",
-                        backgroundColor: "var(--bg-page)",
-                      }}
-                    >
-                      {chip}
-                    </button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <form onSubmit={handleSendEmail} className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <p className="text-xs font-bold">Enviar correo al local</p>
-                  <button
-                    type="button"
-                    onClick={() => setEmailMode(false)}
-                    className="text-xs underline cursor-pointer"
-                    style={{ color: "var(--text-muted)" }}
-                  >
-                    Volver al chat
-                  </button>
-                </div>
-
-                {ticketDone ? (
-                  <div
-                    className="rounded-2xl border p-3.5 space-y-2 text-xs"
-                    style={{ backgroundColor: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
-                  >
-                    <p className="font-bold flex items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4" style={{ color: "#15803d" }} />
-                      Registrado ({ticketDone.ticketCode})
-                    </p>
-                    <p style={{ color: "var(--text-muted)" }}>
-                      {ticketDone.emailSent
-                        ? "Copia enviada al equipo de La Rosinelda."
-                        : "Guardado en Administración. También puedes abrir tu correo:"}
-                    </p>
-                    <a
-                      href={ticketDone.mailtoUrl}
-                      className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold text-white"
-                      style={{ backgroundColor: "#61340E" }}
-                    >
-                      <Mail className="w-3.5 h-3.5" />
-                      Abrir correo
-                    </a>
-                  </div>
-                ) : (
-                  <>
-                    <input
-                      id="support-name"
-                      name="customerName"
-                      type="text"
-                      required
-                      placeholder="Tu nombre"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-xs"
-                      style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}
-                    />
-                    <input
-                      id="support-email"
-                      name="customerEmail"
-                      type="email"
-                      required
-                      placeholder="tu@correo.com"
-                      value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-xs"
-                      style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}
-                    />
-                    <input
-                      id="support-subject"
-                      name="subject"
-                      type="text"
-                      required
-                      placeholder="Asunto"
-                      value={subject}
-                      onChange={(e) => setSubject(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-xs"
-                      style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}
-                    />
-                    <textarea
-                      id="support-message"
-                      name="message"
-                      required
-                      rows={3}
-                      placeholder="Escribe tu consulta o pedido especial..."
-                      value={emailBody}
-                      onChange={(e) => setEmailBody(e.target.value)}
-                      className="w-full rounded-xl border px-3 py-2 text-xs resize-none"
-                      style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}
-                    />
-                    {ticketError && (
-                      <p className="text-xs font-semibold" style={{ color: "#BB1F34" }}>
-                        {ticketError}
-                      </p>
-                    )}
-                    <button
-                      type="submit"
-                      disabled={sendingTicket}
-                      className="w-full rounded-full py-2 text-xs font-bold text-white cursor-pointer"
-                      style={{ backgroundColor: "#BB1F34" }}
-                    >
-                      {sendingTicket ? "Enviando..." : "Enviar correo"}
-                    </button>
-                  </>
-                )}
+                {pending && <p className="text-sm">Consultando la carta…</p>}
+              </div>
+              <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+                {["Promociones", "Horarios"].map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
+                <button type="button" className={pill} onClick={() => openTicket()}>Dejar consulta</button>
+              </div>
+              <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>
+                <label className="sr-only" htmlFor="rosi-question">Tu pregunta para Rosi</label>
+                <input ref={question} id="rosi-question" name="question" autoComplete="off" required maxLength={500} value={input} onChange={event => setInput(event.target.value)} placeholder="Escribe una pregunta…" className={inputStyle + " min-w-0 flex-1"} />
+                <button type="submit" disabled={pending} aria-label="Enviar pregunta" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#bb1f34] text-white hover:bg-[#92172a] disabled:opacity-60"><Send size={18} aria-hidden="true" /></button>
               </form>
-            )}
-          </div>
-
-          {/* Barra inferior limpia estilo píldora */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              sendQuestion(input);
-            }}
-            className="p-3 border-t shrink-0"
-            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
-          >
-            <div
-              className="flex items-center gap-1.5 rounded-full border px-3.5 py-1.5"
-              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
-            >
-              <input
-                id="assistant-input"
-                name="assistant-input"
-                type="text"
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                placeholder="Pregúntame lo que quieras..."
-                aria-label="Pregúntame lo que quieras"
-                className="flex-1 bg-transparent text-[13px] outline-none"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setTicketDone(null);
-                  setEmailMode((v) => !v);
-                }}
-                aria-label="Enviar correo al local"
-                title="Enviar correo al local"
-                className="p-1.5 rounded-full hover:opacity-75 cursor-pointer"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <Mail className="w-4 h-4" />
-              </button>
-              <button
-                type="submit"
-                disabled={loading || !input.trim()}
-                aria-label="Enviar"
-                className="p-1.5 rounded-full hover:opacity-75 cursor-pointer disabled:opacity-40"
-                style={{ color: "var(--text-main)" }}
-              >
-                <Send className="w-4 h-4" />
-              </button>
+            </>
+          ) : (
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+              <button type="button" disabled={saving} onClick={() => setView("chat")} className={pill + " mb-4 inline-flex items-center gap-2"}><ArrowLeft size={16} aria-hidden="true" /> Volver al chat</button>
+              {view === "saved" ? (
+                <p ref={confirmation} tabIndex={-1} role="status" className="rounded-2xl bg-[var(--bg-subtle)] p-4">
+                  <CheckCircle2 aria-hidden="true" size={24} className="mb-2" />Consulta registrada. Tu referencia es <strong>{ticketCode}</strong>.
+                </p>
+              ) : (
+                <form onSubmit={saveTicket} className="space-y-3">
+                  <label htmlFor="rosi-ticket" className="block font-display text-xl">Consulta para el equipo</label>
+                  <p id="rosi-ticket-hint" className="text-sm">Esta es una demostración. Escribe un ejemplo sin datos personales.</p>
+                  <textarea ref={ticketField} id="rosi-ticket" name="message" required minLength={6} maxLength={1200} rows={4} autoComplete="off" aria-describedby="rosi-ticket-hint" value={ticketBody} onChange={event => setTicketBody(event.target.value)} className={inputStyle} />
+                  {error && <p role="alert" className="text-sm font-medium">{error}</p>}
+                  <button type="submit" disabled={saving} className="min-h-11 cursor-pointer rounded-full bg-[#bb1f34] px-5 py-2 font-bold text-white hover:bg-[#92172a] disabled:opacity-60">{saving ? "Registrando…" : "Registrar consulta"}</button>
+                </form>
+              )}
             </div>
-          </form>
-        </section>
-      )}
-
-      {/* Botón flotante redondo #BB1F34 */}
-      <button
-        type="button"
-        onClick={() => {
-          setTeaserDismissed(true);
-          setOpen((v) => !v);
-        }}
-        aria-label={open ? "Cerrar asistente" : "Abrir asistente de ayuda"}
-        className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-40 w-13 h-13 rounded-full text-white shadow-lg flex items-center justify-center transition-transform active:scale-95 cursor-pointer"
-        style={{ backgroundColor: "#BB1F34" }}
-      >
-        {open ? <X className="w-6 h-6" /> : <MessageSquare className="w-6 h-6" />}
-      </button>
+          )}
+        </div>
+      </dialog>
     </div>
   );
 }

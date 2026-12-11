@@ -6,8 +6,8 @@ import blobUrls from "@/db/blob-urls.json";
 export const dynamic = "force-dynamic";
 
 const HERO_IMAGE =
-  (blobUrls as Record<string, string>)["hero_rosinelda.webp"] ||
-  "https://la-rosinelda.vercel.app/images/products/hero_rosinelda.webp";
+  (blobUrls as Record<string, string>)["copa_rosinelda.webp"] ||
+  "https://la-rosinelda.vercel.app/images/products/copa_rosinelda.webp";
 
 export default async function HomePage() {
   const data = await getPublicCatalogData();

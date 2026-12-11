@@ -1,3 +1,4 @@
+import { getCatalogImageUrl } from "@/lib/catalog-image";
 import React from "react";
 import { redirect } from "next/navigation";
 import { ensureDb } from "@/db/client";
@@ -38,7 +39,7 @@ export default async function AdminCatalogoPage() {
         badge: String(p.badge),
         discountPercent: Number(p.discount_percent),
         productId: p.product_id ? Number(p.product_id) : null,
-        imageUrl: String(p.image_url || ""),
+        imageUrl: getCatalogImageUrl(p.image_url),
         active: Number(p.active) === 1,
       }))}
     />

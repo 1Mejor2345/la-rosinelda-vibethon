@@ -1,0 +1,10 @@
+/primer contexto.txt
+/.git/
+/.next/
+/node_modules/
+/tsconfig.tsbuildinfo
+/recursos_oficiales_concurso/
+/.env*
+/*.db
+/*.db-wal
+/*.db-shm

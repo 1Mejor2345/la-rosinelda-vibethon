@@ -1,24 +1,13 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  BarChart3,
-  ChefHat,
-  FileText,
-  IceCreamCone,
-  LogOut,
-  Menu,
-  PackageCheck,
-  ShoppingBag,
-  Store,
-  UserCheck,
-  X,
-} from "lucide-react";
-import { RosineldaLogo } from "./RosineldaLogo";
+import { ArrowUpRight, BarChart3, ChefHat, FileText, IceCreamCone, LogOut, Menu, PackageCheck, ShoppingBag, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import type { UserRole } from "@/lib/auth";
+import "./workroom.css";
 
 export interface NavUser {
   id: number;
@@ -27,224 +16,96 @@ export interface NavUser {
   role: UserRole;
 }
 
-interface AppShellProps {
-  user: NavUser;
-  children: React.ReactNode;
-}
-
-const NAV_ITEMS = [
-  { href: "/pos", label: "Punto de Venta", icon: ShoppingBag, adminOnly: false },
-  { href: "/facturacion", label: "Facturación", icon: FileText, adminOnly: false },
-  { href: "/cocina", label: "Cocina", icon: ChefHat, adminOnly: false },
-  { href: "/admin/panel", label: "Panel de Gestión", icon: BarChart3, adminOnly: false },
-  { href: "/admin/catalogo", label: "Catálogo y Promos", icon: IceCreamCone, adminOnly: true },
-  { href: "/admin/inventario", label: "Inventario y Recetas", icon: PackageCheck, adminOnly: false },
+const destinations = [
+  { href: "/pos", label: "Punto de venta", icon: ShoppingBag },
+  { href: "/cocina", label: "Cocina", icon: ChefHat },
+  { href: "/facturacion", label: "Facturación", icon: FileText },
+  { href: "/admin/panel", label: "Resumen de ventas", icon: BarChart3, admin: true },
+  { href: "/admin/catalogo", label: "Carta y promociones", icon: IceCreamCone, admin: true },
+  { href: "/admin/inventario", label: "Inventario", icon: PackageCheck },
 ];
 
-export function AppShell({ user, children }: AppShellProps) {
-  const pathname = usePathname();
+export function AppShell({ user, children }: { user: NavUser; children: ReactNode }) {
+  const path = usePathname();
   const router = useRouter();
-  const drawerRef = useRef<HTMLDialogElement>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const role = user.role === "admin" ? "Administración" : "Caja";
+  const closeDrawer = () => drawer.current?.close();
 
-  const openDrawer = () => drawerRef.current?.showModal();
-  const closeDrawer = () => drawerRef.current?.close();
+  async function logout() {
+    setBusy(true);
+    setError("");
+    try {
+      const response = await fetch("/api/auth/logout", { method: "POST" });
+      if (!response.ok) throw new Error();
+      router.replace("/login");
+      router.refresh();
+    } catch {
+      setError("No pudimos cerrar la sesión. Intenta otra vez.");
+      setBusy(false);
+    }
+  }
 
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
-    router.refresh();
-  };
-
-  const renderLinks = (closeOnClick: boolean) => (
-    <nav className="flex flex-col gap-1.5 px-3 py-4" aria-label="Menú interno">
-      {NAV_ITEMS.map((item) => {
-        const locked = item.adminOnly && user.role !== "admin";
-        const active = pathname === item.href || pathname.startsWith(item.href + "/");
-        const Icon = item.icon;
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            onClick={closeOnClick ? () => drawerRef.current?.close() : undefined}
-            className="flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors"
-            style={{
-              backgroundColor: active ? "var(--brand-royal)" : "transparent",
-              color: active ? "#ffffff" : locked ? "var(--text-muted)" : "var(--text-main)",
-              opacity: locked ? 0.65 : 1,
-            }}
-          >
-            <span className="flex items-center gap-2.5">
-              <Icon className="w-4 h-4 shrink-0" />
-              <span>{item.label}</span>
-            </span>
-            {locked && (
-              <span
-                className="rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                style={{ backgroundColor: "var(--bg-muted)", color: "var(--text-muted)" }}
-              >
-                Admin
-              </span>
-            )}
-          </Link>
-        );
-      })}
-
-      <div className="my-2 border-t" style={{ borderColor: "var(--border-subtle)" }} />
-
-      <Link
-        href="/"
-        onClick={closeOnClick ? () => drawerRef.current?.close() : undefined}
-        className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors"
-        style={{
-          backgroundColor: "var(--berry-soft)",
-          color: "var(--brand-berry)",
-        }}
-      >
-        <Store className="w-4 h-4 shrink-0" />
-        <span>Ver Sitio Público</span>
-      </Link>
-    </nav>
-  );
-
-  return (
-    <div className="min-h-screen flex flex-col lg:flex-row" style={{ backgroundColor: "var(--bg-page)" }}>
-      {/* Header móvil */}
-      <header
-        className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 border-b no-print"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-      >
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={openDrawer}
-            aria-label="Abrir menú lateral"
-            className="inline-flex items-center justify-center rounded-xl p-2 border cursor-pointer"
-            style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-subtle)" }}
-          >
-            <Menu className="w-5 h-5" />
+  function navigation() {
+    return (
+      <>
+        <nav aria-label="Herramientas del equipo" className="wr-nav">
+          {destinations.filter((item) => !item.admin || user.role === "admin").map(({ href, label, icon: Icon }) => (
+            <Link href={href} key={href} onClick={closeDrawer} aria-current={path === href ? "page" : undefined}>
+              <Icon size={18} aria-hidden="true" />{label}
+            </Link>
+          ))}
+          <Link href="/" className="wr-to-shop">Ver la heladería <ArrowUpRight size={17} aria-hidden="true" /></Link>
+        </nav>
+        <div className="wr-session">
+          <div className="wr-person">
+            <span aria-hidden="true">{user.name.trim().charAt(0)}</span>
+            <div><strong>{user.name}</strong><small>{role}</small></div>
+          </div>
+          <button type="button" className="wr-logout" onClick={logout} disabled={busy}>
+            <LogOut size={16} aria-hidden="true" />{busy ? "Cerrando sesión…" : "Cerrar sesión"}
           </button>
-          <RosineldaLogo size="sm" showSubtitle={false} />
+          {error && <p role="alert">{error}</p>}
         </div>
-        <div className="flex items-center gap-2">
-          <span
-            className="rounded-full px-2.5 py-1 text-[11px] font-bold"
-            style={{
-              backgroundColor: user.role === "admin" ? "var(--berry-soft)" : "var(--royal-soft)",
-              color: user.role === "admin" ? "var(--brand-berry)" : "var(--brand-royal)",
-            }}
-          >
-            {user.role === "admin" ? "Admin" : "Cajero"}
-          </span>
-          <ThemeToggle />
-        </div>
-      </header>
+      </>
+    );
+  }
 
-      {/* Sidebar fijo Desktop */}
-      <aside
-        className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between border-r sticky top-0 h-screen no-print"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-      >
-        <div>
-          <div className="px-4 py-5 border-b" style={{ borderColor: "var(--border-subtle)" }}>
-            <RosineldaLogo size="sm" />
-          </div>
-          {renderLinks(false)}
-        </div>
-
-        <div className="p-3 border-t space-y-2.5" style={{ borderColor: "var(--border-subtle)" }}>
-          <div
-            className="rounded-xl p-3 flex items-center gap-2.5"
-            style={{ backgroundColor: "var(--bg-subtle)" }}
-          >
-            <div
-              className="w-8 h-8 rounded-full flex items-center justify-center shrink-0"
-              style={{
-                backgroundColor: user.role === "admin" ? "var(--brand-berry)" : "var(--brand-royal)",
-                color: "#fff",
-              }}
-            >
-              <UserCheck className="w-4 h-4" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-bold truncate">{user.name}</p>
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                Rol: {user.role === "admin" ? "Administrador" : "Cajero"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between gap-2">
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border cursor-pointer"
-              style={{ borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{loggingOut ? "Saliendo..." : "Salir"}</span>
-            </button>
-          </div>
-        </div>
+  const logo = <Image src="/brand/rosinelda_logo_Color.svg" width={90} height={90} alt="La Rosinelda" unoptimized />;
+  return (
+    <div className="workroom">
+      <a className="wr-skip" href="#contenido-interno">Saltar al contenido</a>
+      <aside className="wr-sidebar no-print">
+        <div className="wr-brand">{logo}<span>Equipo de la casa</span></div>
+        {navigation()}
       </aside>
-
-      {/* Drawer animado móvil nativo (<dialog>) */}
-      <dialog
-        ref={drawerRef}
-        aria-label="Menú de navegación"
-        className="drawer-dialog no-print"
-        onClick={(e) => {
-          if (e.target === drawerRef.current) closeDrawer();
-        }}
-      >
-        <div className="drawer-panel flex flex-col justify-between">
-          <div>
-            <div
-              className="flex items-center justify-between px-4 py-4 border-b"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <RosineldaLogo size="sm" />
-              <button
-                type="button"
-                onClick={closeDrawer}
-                aria-label="Cerrar menú"
-                autoFocus
-                className="rounded-xl p-2 border cursor-pointer"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            {renderLinks(true)}
-          </div>
-
-          <div className="p-4 border-t flex items-center justify-between" style={{ borderColor: "var(--border-subtle)" }}>
-            <div>
-              <p className="text-xs font-bold">{user.name}</p>
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                {user.role === "admin" ? "Administrador" : "Cajero"}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold border cursor-pointer"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              Salir
-            </button>
-          </div>
+      <div className="wr-column">
+        <header className="wr-top no-print">
+          <button type="button" className="wr-mobile-open" aria-label="Abrir menú del equipo" onClick={() => drawer.current?.showModal()}>
+            <Menu size={22} aria-hidden="true" />
+          </button>
+          <span className="wr-desktop-label">Heladería, frutería y cafetería</span>
+          <span className="wr-mobile-label">Equipo de la casa</span>
+          <ThemeToggle />
+        </header>
+        <main key={path} id="contenido-interno" tabIndex={-1} className="wr-main">
+          {children}
+        </main>
+      </div>
+      <dialog className="wr-drawer no-print" ref={drawer} aria-label="Menú del equipo" onClick={(event) => {
+        if (event.target === drawer.current) {
+          const rect = drawer.current.getBoundingClientRect();
+          if (event.clientX > rect.right || event.clientY > rect.bottom) closeDrawer();
+        }
+      }}>
+        <div className="wr-brand">
+          {logo}<span>Equipo de la casa</span>
+          <button type="button" aria-label="Cerrar menú" onClick={closeDrawer}><X size={18} /></button>
         </div>
+        {navigation()}
       </dialog>
-
-      {/* Contenido principal */}
-      <main key={pathname} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 page-enter">
-        {children}
-      </main>
     </div>
   );
 }

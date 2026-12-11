@@ -117,15 +117,16 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
       <div className="space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h1 className="font-display text-2xl sm:text-3xl font-bold">Facturación y Pagos</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Facturación</h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Comprobantes secuenciales en Turso, impresión con QR y devolución automática de stock al anular.
+              Consulta, imprime y revisa los movimientos de cada comprobante.
             </p>
           </div>
 
           <div className="flex gap-2">
             <button
               type="button"
+              aria-pressed={tab === "invoices"}
               onClick={() => setTab("invoices")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -139,6 +140,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
             </button>
             <button
               type="button"
+              aria-pressed={tab === "payments"}
               onClick={() => setTab("payments")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
@@ -162,7 +164,8 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
                   type="search"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Buscar N.º factura o cliente..."
+                  aria-label="Buscar por número de factura o cliente"
+                  placeholder="Buscar factura o cliente…"
                   className="w-full rounded-xl border pl-9 pr-3 py-2 text-xs"
                   style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
                 />
@@ -253,7 +256,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
                               type="button"
                               onClick={() => openVoidDialog(inv)}
                               className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold border text-red-600 cursor-pointer"
-                              style={{ borderColor: "#fecaca", backgroundColor: "#fef2f2" }}
+                              style={{ color: "#9b182b", borderColor: "#efb7bf", backgroundColor: "#fef2f2" }}
                             >
                               <Ban className="w-3.5 h-3.5" />
                               Anular
@@ -320,7 +323,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
                     </td>
                     <td data-label="Detalle">
                       {p.status === "approved" ? (
-                        <span className="font-mono font-bold" style={{ color: "var(--brand-royal)" }}>
+                        <span className="font-mono font-bold" style={{ color: "var(--brand-royal-ink)" }}>
                           {p.invoiceNumber}
                         </span>
                       ) : (
@@ -380,7 +383,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
             />
           </div>
           {voidError && (
-            <p className="text-xs font-bold text-red-600">{voidError}</p>
+            <p role="alert" className="wr-error">{voidError}</p>
           )}
           <div className="flex justify-end gap-2">
             <button

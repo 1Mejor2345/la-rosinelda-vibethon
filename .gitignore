@@ -44,3 +44,9 @@ next-env.d.ts
 *.db
 *.db-wal
 *.db-shm
+
+# Conversación privada de referencia, solo para uso local
+/primer contexto.txt
+
+.vercel
+.env*

@@ -138,14 +138,15 @@ export function RosiMascot() {
             <button
               key={st.id}
               type="button"
+              aria-pressed={active}
               onClick={() => {
                 setStyleKey(st.id);
                 setFrame(0);
               }}
-              className="rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer transition-colors"
+              className="rounded-full px-2.5 py-1 text-[11px] font-semibold border cursor-pointer"
               style={{
                 backgroundColor: active ? "var(--brand-brown)" : "transparent",
-                color: active ? "#FFFFFF" : "var(--text-muted)",
+                color: active ? "#FFFFFF" : "var(--text-main)",
                 borderColor: active ? "var(--brand-brown)" : "var(--border-subtle)",
               }}
             >

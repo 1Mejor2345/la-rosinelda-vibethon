@@ -46,6 +46,7 @@ export async function getTaxRateBps(client: Client): Promise<number> {
     args: [],
   });
   const raw = res.rows[0]?.value;
+  if (raw == null) return 1500;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 3000) return 1500;
   return Math.round(parsed);

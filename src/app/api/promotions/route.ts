@@ -1,3 +1,4 @@
+import { getCatalogImageUrl } from "@/lib/catalog-image";
 import { NextResponse } from "next/server";
 import { ensureDb } from "@/db/client";
 import { requireAdmin } from "@/lib/auth";
@@ -9,12 +10,16 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const activeOnly = searchParams.get("activeOnly") === "1";
+    if (!activeOnly) {
+      const auth = await requireAdmin();
+      if ("response" in auth) return auth.response;
+    }
     const db = await ensureDb();
     const res = await db.execute({
       sql: `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
             FROM promotions pr
             LEFT JOIN products p ON p.id = pr.product_id
-            ${activeOnly ? "WHERE pr.active = 1" : ""}
+            ${activeOnly ? "WHERE pr.active = 1 AND (pr.product_id IS NULL OR p.active = 1)" : ""}
             ORDER BY pr.id DESC`,
       args: [],
     });
@@ -27,8 +32,8 @@ export async function GET(req: Request) {
         discountPercent: Number(r.discount_percent),
         productId: r.product_id ? Number(r.product_id) : null,
         productName: r.product_name ? String(r.product_name) : null,
-        productPriceCents: r.product_price_cents ? Number(r.product_price_cents) : null,
-        imageUrl: String(r.image_url || ""),
+        productPriceCents: r.product_price_cents !== null ? Number(r.product_price_cents) : null,
+        imageUrl: getCatalogImageUrl(r.image_url),
         active: Number(r.active) === 1,
         updatedAt: String(r.updated_at),
       })),

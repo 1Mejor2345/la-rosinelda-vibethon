@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { ChefHat, CheckCircle2, Clock, RefreshCw } from "lucide-react";
+import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import { AppShell, type NavUser } from "./AppShell";
-import { formatEcuadorDateTime } from "@/lib/time";
+
 
 export interface KitchenOrder {
   saleId: number;
@@ -24,26 +24,40 @@ export function KitchenClient({
   const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [error, setError] = useState("");
+  const [updating, setUpdating] = useState<number | null>(null);
+
   const reload = async () => {
+    setError("");
     setRefreshing(true);
     try {
       const res = await fetch("/api/kitchen");
-      if (res.ok) {
-        const d = await res.json();
-        setOrders(d.orders);
-      }
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      setOrders(data.orders);
+    } catch {
+      setError("No pudimos cargar los pedidos. Pulsa Actualizar para reintentar.");
     } finally {
       setRefreshing(false);
     }
   };
 
   const advance = async (saleId: number, kitchenStatus: "preparing" | "ready" | "delivered") => {
-    await fetch("/api/kitchen", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ saleId, kitchenStatus }),
-    });
-    await reload();
+    setUpdating(saleId);
+    setError("");
+    try {
+      const response = await fetch("/api/kitchen", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ saleId, kitchenStatus }),
+      });
+      if (!response.ok) throw new Error();
+      await reload();
+    } catch {
+      setError("No pudimos actualizar el pedido. Revisa su estado e intenta otra vez.");
+    } finally {
+      setUpdating(null);
+    }
   };
 
   const columns: Array<{
@@ -53,8 +67,8 @@ export function KitchenClient({
     nextLabel?: string;
     color: string;
   }> = [
-    { key: "preparing", title: "En preparación", next: "ready", nextLabel: "Marcar Listo", color: "var(--brand-berry)" },
-    { key: "ready", title: "Listo para entregar", next: "delivered", nextLabel: "Entregado", color: "var(--brand-royal)" },
+    { key: "preparing", title: "En preparación", next: "ready", nextLabel: "Marcar listo", color: "var(--brand-berry)" },
+    { key: "ready", title: "Listo para entregar", next: "delivered", nextLabel: "Marcar entregado", color: "var(--brand-royal)" },
     { key: "delivered", title: "Entregado", color: "#15803d" },
   ];
 
@@ -64,8 +78,7 @@ export function KitchenClient({
         <div className="flex items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2">
-              <ChefHat className="w-6 h-6" style={{ color: "var(--brand-berry)" }} />
-              Pantalla de Cocina y Despacho
+              Cocina y despacho
             </h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
               Pedidos cobrados del día organizados por estado de entrega.
@@ -83,17 +96,19 @@ export function KitchenClient({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {error && <p role="alert" className="wr-error">{error}</p>}
+        <div className="wr-kitchen grid grid-cols-1 md:grid-cols-3 gap-4">
           {columns.map((col) => {
             const list = orders.filter((o) => o.kitchenStatus === col.key);
             return (
               <section
                 key={col.key}
+                data-stage={col.key}
                 className="rounded-2xl border p-4 space-y-3"
                 style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
               >
                 <div className="flex items-center justify-between pb-2 border-b" style={{ borderColor: "var(--border-subtle)" }}>
-                  <h2 className="font-bold text-sm" style={{ color: col.color }}>
+                  <h2 className="font-bold text-sm" style={{ color: "var(--text-main)" }}>
                     {col.title}
                   </h2>
                   <span
@@ -105,8 +120,8 @@ export function KitchenClient({
                 </div>
 
                 {list.length === 0 ? (
-                  <p className="text-xs py-6 text-center" style={{ color: "var(--text-muted)" }}>
-                    Sin pedidos en esta columna.
+                  <p className="text-xs py-8 text-center" style={{ color: "var(--text-muted)" }}>
+                    Sin pedidos.
                   </p>
                 ) : (
                   <div className="space-y-3">
@@ -120,7 +135,7 @@ export function KitchenClient({
                           <span className="font-mono font-bold">{order.invoiceNumber}</span>
                           <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
                             <Clock className="w-3 h-3" />
-                            {formatEcuadorDateTime(order.createdAt).split(",")[1]}
+                            {new Intl.DateTimeFormat("es-EC", { timeStyle: "short", timeZone: "America/Guayaquil" }).format(new Date(order.createdAt))}
                           </span>
                         </div>
                         <p className="text-xs font-semibold">{order.customerName}</p>
@@ -136,6 +151,7 @@ export function KitchenClient({
                         {col.next && col.nextLabel && (
                           <button
                             type="button"
+                            disabled={updating !== null || refreshing}
                             onClick={() => advance(order.saleId, col.next!)}
                             className="w-full rounded-xl py-2 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
                             style={{ backgroundColor: col.color }}

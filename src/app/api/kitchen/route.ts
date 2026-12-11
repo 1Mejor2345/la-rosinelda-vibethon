@@ -21,9 +21,13 @@ export async function GET() {
       args: [startIso, endIso],
     });
 
-    const itemsRes = await db.execute(
-      `SELECT sale_id, product_name, quantity, notes FROM sale_items ORDER BY id ASC`
-    );
+    const itemsRes = await db.execute({
+      sql: `SELECT si.sale_id, si.product_name, si.quantity, si.notes FROM sale_items si
+            JOIN sales s ON s.id = si.sale_id
+            WHERE s.status = 'completed' AND s.created_at >= ? AND s.created_at < ?
+            ORDER BY si.id`,
+      args: [startIso, endIso],
+    });
     const itemsMap = new Map<number, Array<{ name: string; quantity: number; notes: string }>>();
     for (const r of itemsRes.rows) {
       const sid = Number(r.sale_id);
@@ -68,10 +72,13 @@ export async function PATCH(req: Request) {
     }
 
     const db = await ensureDb();
-    await db.execute({
-      sql: "UPDATE sales SET kitchen_status = ? WHERE id = ?",
+    const update = await db.execute({
+      sql: "UPDATE sales SET kitchen_status = ? WHERE id = ? AND status = 'completed'",
       args: [status, saleId],
     });
+    if (!update.rowsAffected) {
+      return NextResponse.json({ error: "El pedido ya no está disponible en cocina." }, { status: 404 });
+    }
     return NextResponse.json({ ok: true });
   } catch (err) {
     console.error("PATCH /api/kitchen error:", err);
