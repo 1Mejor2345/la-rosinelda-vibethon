@@ -356,6 +356,7 @@
   --menu-columns: 4;
   --menu-row: 12rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   gap: clamp(.55rem, 1.5svh, 1.1rem);
   height: clamp(12rem, calc(100svh - var(--menu-inset) - var(--dock-offset, 0px) - .5rem), 50rem);
@@ -1037,14 +1038,16 @@
 @media (max-width: 380px) {
   .parlor .menu-heading h2 { font-size: 2.2rem; }
   .menu-pick { flex: none; gap: .2rem; padding-inline: .55rem; white-space: nowrap; }
+}
+@media (max-width: 430px) {
   .menu-pages {
-    justify-content: flex-start;
-    gap: .35rem;
+    gap: .25rem;
+    font-size: .81rem;
     padding-inline-end: max(0px, calc(var(--help-clearance, 70px) - 5vw));
   }
   .menu-pages > span { white-space: nowrap; }
   .menu-previous { width: 36px; height: 36px; flex: none; }
-  .menu-pages .more-menu { padding-inline: .6rem; white-space: nowrap; }
+  .menu-pages .more-menu { gap: .25rem; padding-inline: .5rem; font-size: .81rem; white-space: nowrap; }
 }
 @media (max-width: 760px) and (min-height: 481px), (max-width: 1024px) and (orientation: portrait) {
   .menu-section {
