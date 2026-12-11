@@ -57,13 +57,13 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(74%, calc(var(--base-height) + 1rem));
+  width: min(74%, 355px);
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  background: color-mix(in srgb, var(--brand-cream) 90%, var(--brand-yellow));
-  border: 3px solid var(--brand-yellow);
+  background: radial-gradient(ellipse, #fff2bf, #f9e9bb 44%, #e9e4c0 63%, #cee1c3 78%, transparent 80%);
   border-radius: 50%;
   z-index: -1;
+  pointer-events: none;
 }
 .studio-center {
   position: relative;

@@ -113,8 +113,8 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         />
       )}
       <span className="year-seal">
-        <small>{english ? "Since" : "Desde"}</small>
-        <b>1988</b>
+        <Image src="/brand/rosinelda_logo_Color.svg" width={90} height={94} unoptimized
+          alt={english ? "La Rosinelda, since 1988" : "La Rosinelda, desde 1988"} />
       </span>
       {!failed && (
         <button

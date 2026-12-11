@@ -201,7 +201,7 @@ El servidor calcula el IVA y los descuentos en centavos. En una sola transacció
 
 El material del concurso se conserva en la carpeta local `recursos_oficiales_concurso/`. Contiene las bases, el documento de branding, la guía visual, el logo vectorial, Myriad Pro Bold, piezas gráficas y veinte fotografías de producto. [Material original de La Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
-Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vibe Pack pide aplicar la identidad suministrada y mostrar una interacción en la aplicación y en el pitch (p. 3). La guía específica de la heladería detalla los siete tonos de su logo, Myriad Pro y Open Sans como respaldo (pp. 1–2). El nombre dibujado de la marca se reproduce con el SVG oficial.
+Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vibe Pack pide aplicar la identidad suministrada y mostrar una interacción en la aplicación y en el pitch (p. 3). La guía específica de la heladería detalla los siete tonos de su logo, Myriad Pro y Open Sans como respaldo (pp. 1–2). La firma horizontal procede de la sección 05 del manual de marca. En la cabecera y el pie se usa la variante con letras blancas que aparece sobre fucsia en la portada del manual.
 
 | Marrón | Marrón claro | Beige | Rojo | Amarillo | Celeste | Blanco |
 | --- | --- | --- | --- | --- | --- | --- |

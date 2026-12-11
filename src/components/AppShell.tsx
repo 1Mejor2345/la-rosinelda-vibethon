@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
-import Image from "next/image";
+import { RosineldaLogo } from "./RosineldaLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, BarChart3, ChefHat, FileText, IceCreamCone, LogOut, Menu, PackageCheck, ShoppingBag, X } from "lucide-react";
@@ -74,12 +74,12 @@ export function AppShell({ user, children }: { user: NavUser; children: ReactNod
     );
   }
 
-  const logo = <Image src="/brand/rosinelda_logo_Color.svg" width={90} height={90} alt="La Rosinelda" unoptimized />;
+  const logo = <RosineldaLogo variant="reverse" />;
   return (
     <div className="workroom">
       <a className="wr-skip" href="#contenido-interno">Saltar al contenido</a>
       <aside className="wr-sidebar no-print">
-        <div className="wr-brand">{logo}<span>Equipo de la casa</span></div>
+        <div className="wr-brand">{logo}</div>
         {navigation()}
       </aside>
       <div className="wr-column">
@@ -103,7 +103,7 @@ export function AppShell({ user, children }: { user: NavUser; children: ReactNod
         }
       }}>
         <div className="wr-brand">
-          {logo}<span>Equipo de la casa</span>
+          {logo}
           <button type="button" aria-label="Cerrar menú" onClick={closeDrawer}><X size={18} /></button>
         </div>
         {navigation()}

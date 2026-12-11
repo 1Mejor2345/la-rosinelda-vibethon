@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, MapPin, Ticket } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { RosineldaLogo } from "./RosineldaLogo";
 
 export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
@@ -45,8 +45,7 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
     <header className="parlor-header">
       <div className="parlor-width parlor-nav">
         <a href="#inicio" className="parlor-brand" aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}>
-          <Image src="/brand/rosinelda_logo_Color.svg" alt="" width={66} height={68} unoptimized />
-          <span>{english ? <>Artisan<br />ice cream</> : <>Heladería<br />artesanal</>}</span>
+          <RosineldaLogo variant="reverse" alt="" />
         </a>
         <nav aria-label={english ? "Main navigation" : "Navegación principal"} id="parlor-main-nav">
           {items.map(({ id, name, Icon }) => (

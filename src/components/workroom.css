@@ -42,17 +42,6 @@
   display: flex; align-items: center; gap: 12px;
   padding: 0 4px 20px; border-bottom: 1px solid #d977a4;
 }
-.wr-brand img, .wr-logo {
-  display: block;
-  width: 64px; height: 64px;
-  object-fit: contain;
-  background: #fff; border-radius: 50%; padding: 4px;
-}
-.wr-brand span {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 700; font-size: 1.32rem; line-height: 1.05;
-  max-width: 100px;
-}
 .wr-nav { display: grid; gap: 3px; padding: 22px 0; }
 .wr-nav a, .wr-logout {
   display: flex; align-items: center; gap: 11px;
@@ -105,24 +94,24 @@
 .wr-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; height: 100dvh; max-height: none; width: min(300px, 88vw); border: 0; padding: 18px; }
 .wr-drawer[open] { display: flex; flex-direction: column; }
 .wr-drawer .wr-brand button { margin-left: auto; align-self: flex-start; padding: 8px; }
-.wr-login { display: grid; grid-template-columns: 1fr 1fr; }
-.wr-photo { position: relative; overflow: hidden; min-height: 100%; background: #875c38; }
+.wr-login { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100dvh; }
+.wr-photo { position: relative; overflow: hidden; min-height: 0; background: #875c38; }
 .wr-photo img { object-fit: cover; }
 .wr-photo-caption { position: absolute; bottom: 0; inset-inline: 0; padding: 18px 28px; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--wr-rail); color: #fff7e7; font-size: .8rem; }
 .wr-photo-caption span:first-child { font-family: var(--font-display), sans-serif; font-size: 1.3rem; }
-.wr-entry { display: flex; flex-direction: column; padding: 22px clamp(22px, 4vw, 66px) 44px; }
+.wr-entry { display: flex; flex-direction: column; min-width: 0; padding: clamp(14px, 2.2dvh, 24px) clamp(22px, 4vw, 66px); }
 .wr-entry header { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
 .wr-entry header a { display: inline-flex; align-items: center; gap: 7px; font-size: .83rem; font-weight: 600; }
 .wr-entry header a:hover { text-decoration: underline; }
-.wr-form { width: min(100%, 385px); margin: auto; padding: 35px 0; }
-.wr-form .wr-logo { width: 83px; height: 83px; padding: 0; margin-bottom: 22px; }
-.wr-form h1 { font: 700 clamp(2.5rem, 4vw, 3.8rem)/1 var(--font-display), sans-serif; letter-spacing: -.045em; margin-bottom: 28px; }
-.wr-form label { display: block; font-size: .88rem; font-weight: 700; margin: 16px 0 5px; }
+.wr-form { width: min(100%, 27rem); margin: auto; padding-block: clamp(12px, 2.4dvh, 28px); }
+.wr-form .wr-login-logo { width: clamp(145px, 17vw, 200px); margin-bottom: clamp(12px, 2.2dvh, 24px); }
+.wr-form h1 { font: 700 clamp(2rem, 3.25vw, 3.25rem)/1.04 var(--font-display), sans-serif; letter-spacing: -.045em; margin-bottom: clamp(14px, 2.2dvh, 24px); }
+.wr-form label { display: block; font-size: .88rem; font-weight: 700; margin: 12px 0 5px; }
 .wr-form input { border: 1px solid light-dark(#a48b74, #a98a70); padding: 10px 13px; width: 100%; min-height: 46px; border-radius: 8px; background: var(--bg-surface); color: var(--wr-ink); }
 .wr-submit, .wr-demo button { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; font-weight: 700; border-radius: 8px; }
-.wr-submit { width: 100%; margin-top: 22px; padding: 10px 16px; background: var(--wr-red); color: white; }
+.wr-submit { width: 100%; margin-top: 16px; padding: 10px 16px; background: var(--wr-red); color: white; }
 .wr-submit:hover { background: #9b182b; }
-.wr-demo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 28px; padding-top: 12px; border-top: 1px solid var(--wr-line); }
+.wr-demo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: clamp(14px, 2.4dvh, 24px); padding-top: 8px; border-top: 1px solid var(--wr-line); }
 .wr-demo legend { font-size: .8rem; font-weight: 600; color: var(--text-muted); padding-right: 10px; }
 .wr-demo button { border: 1px solid var(--wr-line); background: var(--bg-surface); font-size: .85rem; }
 .wr-demo button:hover { background: var(--bg-subtle); }
@@ -138,15 +127,27 @@
   .wr-kpis > div:nth-child(-n+2) { border-top: 0; }
 }
 @media (max-width: 799px) {
-  .wr-login { display: flex; flex-direction: column; }
-  .wr-photo { min-height: clamp(140px, 25svh, 230px); }
+  .wr-login { grid-template-columns: minmax(0, 1fr); grid-template-rows: clamp(72px, calc(100dvh - 485px), 230px) 1fr; }
   .wr-photo img { object-position: 50% 42%; }
   .wr-photo-caption { padding: 5px 16px; font-size: .7rem; }
   .wr-photo-caption span:first-child { font-size: 1rem; }
-  .wr-entry { padding: 14px 22px 30px; }
-  .wr-form { padding: 24px 0 0; }
-  .wr-form .wr-logo { width: 55px; height: 55px; margin-bottom: 12px; }
-  .wr-form h1 { margin-bottom: 20px; }
+  .wr-entry { padding: 12px clamp(16px, 5vw, 36px) 18px; }
+  .wr-form { padding: clamp(8px, 2dvh, 18px) 0 0; }
+  .wr-form .wr-login-logo { width: 150px; margin-bottom: 10px; }
+  .wr-form h1 { margin-bottom: 12px; }
+}
+@media (min-width: 640px) and (max-height: 520px) {
+  .wr-login { grid-template-columns: minmax(0, 1fr) minmax(26rem, 1.5fr); grid-template-rows: 1fr; }
+  .wr-entry { padding: 8px clamp(16px, 3vw, 36px) 12px; }
+  .wr-form { padding-block: 6px; }
+  .wr-form .wr-login-logo { width: 126px; margin-bottom: 4px; }
+  .wr-form h1 { font-size: 1.9rem; margin-bottom: 8px; }
+  .wr-form form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 12px; }
+  .wr-form label { grid-row: 1; margin-block: 0 4px; }
+  .wr-form input { grid-row: 2; }
+  .wr-form :is(.wr-error, .wr-submit) { grid-column: 1 / -1; }
+  .wr-submit, .wr-demo { margin-top: 10px; }
+  .wr-photo-caption { align-items: flex-start; flex-direction: column; gap: 0; padding: 5px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .workroom *, .wr-login * { animation-duration: .01ms !important; transition-duration: .01ms !important; }

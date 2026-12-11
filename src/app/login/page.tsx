@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Store, UserRound } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { RosineldaLogo } from "@/components/RosineldaLogo";
 import "@/components/workroom.css";
 
 export default function LoginPage() {
@@ -54,7 +55,7 @@ export default function LoginPage() {
           <ThemeToggle />
         </header>
         <div className="wr-form">
-          <Image className="wr-logo" src="/brand/rosinelda_logo_Color.svg" width={80} height={80} alt="La Rosinelda" unoptimized />
+          <RosineldaLogo variant="auto" className="wr-login-logo" />
           <h1>Acceso del equipo</h1>
           <form onSubmit={submit}>
             <label htmlFor="email">Correo electrónico</label>
