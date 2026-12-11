@@ -102,18 +102,21 @@ async function run() {
   const invListBefore = invBeforeRej.json.supplies as Array<{ id: number; currentStock: number }>;
   const countBeforeRej = (invoicesBeforeRej.json.invoices as unknown[]).length;
 
-  const rejRes = await cashier.req("/api/sales", {
+  const declinedAttempt = {
     method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
     body: JSON.stringify({
       items: [{ productId: targetProd.id, quantity: 1 }],
       discountType: "none",
       discountValue: 0,
       customer: { name: "Consumidor final", idNumber: "9999999999999" },
-      payment: { method: "card", cardScenario: "rejected" },
+      payment: { method: "card", testCard: "0002" },
     }),
-  });
+  };
+  const rejRes = await cashier.req("/api/sales", declinedAttempt);
   assert.equal(rejRes.status, 402, "El escenario de rechazo debe fallar (402)");
   assert.equal(rejRes.json.status, "rejected");
+  assert.equal((await cashier.req("/api/sales", declinedAttempt)).json.paymentId, rejRes.json.paymentId);
 
   const invoicesAfterRej = await admin.req("/api/invoices");
   assert.equal(
@@ -233,15 +236,19 @@ async function run() {
 
   // Completar los otros dos cobros y recorrer el pedido hasta su entrega.
   for (const payment of [
-    {method: "card", cardScenario: "approved"},
+    {method: "card", testCard: "4242"},
     {method: "transfer", reference: "DEMO-VERIFICACION"},
   ]) {
-    const result = await cashier.req("/api/sales", {
+    const attempt = {
       method: "POST",
+      headers: { "Idempotency-Key": crypto.randomUUID() },
       body: JSON.stringify({items: [{productId: targetProd.id, quantity: 1}], payment,
         discountType: "percent", discountValue: 10}),
-    });
+    };
+    const result = await cashier.req("/api/sales", attempt);
     assert.equal(result.status, 201);
+    const replay = await cashier.req("/api/sales", attempt);
+    assert.equal(replay.json.saleId, result.json.saleId, "Reintentar el mismo cobro conserva la venta");
     const invoice = result.json.invoice as { id: number; totalCents: number };
     const taxable = origPrice - Math.round(origPrice * 0.1);
     assert.equal(invoice.totalCents, taxable + Math.round(taxable * taxRate / 10000));

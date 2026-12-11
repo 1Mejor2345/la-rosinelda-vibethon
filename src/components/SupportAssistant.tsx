@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, MessageCircle, Send, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Send, X } from "lucide-react";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -117,8 +117,8 @@ export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg"
     <div className="no-print">
       <button ref={launcher} type="button" title="Pregúntale a Rosi" aria-label="Abrir ayuda de Rosi" aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-30 grid size-12 cursor-pointer place-items-center rounded-full border-2 border-white bg-[#61340e] text-white shadow-md hover:bg-[#875c38] sm:right-6">
-        <MessageCircle size={23} aria-hidden="true" />
+        className="help-launcher">
+        <Image src={avatarSrc} alt="" width={32} height={32} unoptimized /> Pregúntale a Rosi
       </button>
       <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => launcher.current?.focus({ preventScroll: true })}
         className="fixed top-auto right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] left-auto m-0 w-[min(24rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl sm:right-6 sm:bottom-6">

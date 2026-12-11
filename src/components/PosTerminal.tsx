@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import "./checkout.css";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -8,6 +9,8 @@ import {
   Banknote,
   CheckCircle2,
   CreditCard,
+  Wifi,
+  LoaderCircle,
   IceCreamCone,
   Landmark,
   Minus,
@@ -35,7 +38,8 @@ interface PosTerminalProps {
   taxRateBps: number;
 }
 
-export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalProps) {
+export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: PosTerminalProps) {
+  const [taxRateBps, setTaxRate] = useState(initialRate);
   const [products, setProducts] = useState<ProductDto[]>(initialProducts);
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
@@ -52,7 +56,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
   const payDialogRef = useRef<HTMLDialogElement>(null);
   const [payMethod, setPayMethod] = useState<"cash" | "card" | "transfer">("cash");
   const [cashReceivedStr, setCashReceivedStr] = useState("");
-  const [cardScenario, setCardScenario] = useState<"approved" | "rejected">("approved");
+  const [testCard, setTestCard] = useState<"4242" | "0002">("4242");
+  const [declined, setDeclined] = useState(false);
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const [reviewOrder, setReviewOrder] = useState(false);
+  const attempt = useRef<{ key: string; body: string } | null>(null);
+  const busyRef = useRef(false);
   const [transferRef, setTransferRef] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [payError, setPayError] = useState("");
@@ -91,7 +100,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
     const res = await fetch("/api/products?activeOnly=1");
     if (res.ok) {
       const data = await res.json();
-      setProducts(data.products);
+      const updated: ProductDto[] = data.products;
+      setProducts(updated);
+      setCart(lines => lines.flatMap(line => {
+        const live = updated.find(p => p.id === line.product.id);
+        return live && live.maxProducible > 0 ? [{ ...line, product: live, quantity: Math.min(line.quantity, live.maxProducible) }] : [];
+      }));
     }
   };
 
@@ -168,21 +182,24 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
   const openCheckout = () => {
     setPayError("");
-    setCardScenario("approved");
+    setDeclined(false);
+    setReviewOrder(false);
+    setPayMethod("cash");
+    setTestCard("4242");
     setCashReceivedStr((totals.totalCents / 100).toFixed(2));
     payDialogRef.current?.showModal();
   };
 
   const submitSale = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busyRef.current || declined || reviewOrder) return;
+    busyRef.current = true;
     setPayError("");
     setSubmitting(true);
-
     try {
-      const res = await fetch("/api/sales", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      if (!attempt.current) {
+        const body = JSON.stringify({
+          expectedTotalCents: totals.totalCents,
           items: cart.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
@@ -197,15 +214,33 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
             payMethod === "cash"
               ? { method: "cash", receivedCents: cashReceivedCents }
               : payMethod === "card"
-                ? { method: "card", cardScenario }
+                ? { method: "card", testCard }
                 : { method: "transfer", reference: transferRef },
-        }),
+        });
+        attempt.current = { key: crypto.randomUUID(), body };
+      }
+      const res = await fetch("/api/sales", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        body: attempt.current.body,
+        signal: AbortSignal.timeout(18000),
       });
 
+      if (res.status >= 500) throw new Error("No se recibió confirmación");
       const data = await res.json();
+      attempt.current = null;
+      setUnconfirmed(false);
       if (!res.ok) {
-        setPayError(data.error || "No se pudo procesar el cobro.");
-        setSubmitting(false);
+        if (res.status === 402) {
+          setDeclined(true);
+        } else {
+          setPayError(data.error || "No se pudo procesar el cobro.");
+          if ([409, 404].includes(res.status)) {
+            setReviewOrder(true);
+            if (typeof data.taxRateBps === "number") setTaxRate(data.taxRateBps);
+            await reloadProducts().catch(() => {});
+          }
+        }
         return;
       }
 
@@ -226,10 +261,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
         cardLast4: data.payment.cardLast4,
         status: "issued",
       });
-      await reloadProducts();
+      void reloadProducts().catch(() => {});
     } catch {
-      setPayError("Error de conexión al procesar la venta.");
+      setUnconfirmed(true);
+      setPayError("Falta la respuesta de caja. Comprueba el mismo intento para recuperar su resultado.");
     } finally {
+      busyRef.current = false;
       setSubmitting(false);
     }
   };
@@ -439,7 +476,13 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
 
   return (
     <AppShell user={user}>
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
+      {unconfirmed && (
+        <div className="checkout-recover" role="status">
+          <span>Hay un cobro pendiente de confirmación.</span>
+          <button type="button" onClick={() => payDialogRef.current?.showModal()}>Consultar el cobro</button>
+        </div>
+      )}
+      <div inert={unconfirmed} className="flex flex-col lg:flex-row gap-6 items-start">
         {/* Columna izquierda: Catálogo POS */}
         <section className="flex-1 min-w-0 w-full space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -689,156 +732,61 @@ export function PosTerminal({ user, initialProducts, taxRateBps }: PosTerminalPr
         )}
       </div>
 
-      {/* Modal de Pago Simulado */}
-      <dialog
-        ref={payDialogRef}
-        aria-labelledby="pay-modal-title"
-        onClick={(e) => {
-          if (e.target === payDialogRef.current) payDialogRef.current?.close();
-        }}
-        className="m-auto w-[min(95vw,30rem)] rounded-3xl border p-0 shadow-2xl"
-        style={{ borderColor: "var(--border-subtle)" }}
-      >
-        <form onSubmit={submitSale} className="p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between">
-            <h1 id="pay-modal-title" className="font-display text-xl font-bold">
-              Cobro Simulado · {formatUsd(totals.totalCents)}
-            </h1>
-            <button
-              type="button"
-              onClick={() => payDialogRef.current?.close()}
-              aria-label="Cerrar cobro"
-              className="rounded-xl p-1.5 border cursor-pointer"
-              style={{ borderColor: "var(--border-subtle)" }}
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2">
-            {(
-              [
-                ["cash", "Efectivo", Banknote],
-                ["card", "Tarjeta", CreditCard],
-                ["transfer", "Transferencia", Landmark],
-              ] as const
-            ).map(([m, label, Icon]) => (
-              <button
-                key={m}
-                aria-pressed={payMethod === m}
-                type="button"
-                onClick={() => {
-                  setPayMethod(m);
-                  setPayError("");
-                }}
-                className="rounded-xl py-2.5 px-2 border flex flex-col items-center gap-1 text-xs font-bold cursor-pointer"
-                style={{
-                  backgroundColor: payMethod === m ? "var(--royal-soft)" : "transparent",
-                  borderColor: payMethod === m ? "var(--brand-royal)" : "var(--border-subtle)",
-                  color: payMethod === m ? "var(--brand-royal-ink)" : "var(--text-main)",
-                }}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {payMethod === "cash" && (
-            <div className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <label htmlFor="efectivo-recibido" className="block text-xs font-bold">Monto recibido ($)</label>
-              <input
-                type="number"
-                step="0.01"
-                min={(totals.totalCents / 100).toFixed(2)}
-                required
-                id="efectivo-recibido"
-                value={cashReceivedStr}
-                onChange={(e) => setCashReceivedStr(e.target.value)}
-                className="w-full rounded-xl border px-3 py-2 text-base font-extrabold tabular-nums"
-                style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-              />
-              <div className="flex flex-wrap gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setCashReceivedStr((totals.totalCents / 100).toFixed(2))}
-                  className="rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                >
-                  Exacto
-                </button>
-                {[5, 10, 20].map((bill) => (
-                  <button
-                    key={bill}
-                    type="button"
-                    onClick={() => setCashReceivedStr(String(bill))}
-                    className="rounded-lg px-2.5 py-1 text-xs font-bold border cursor-pointer"
-                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                  >
-                    ${bill}
-                  </button>
-                ))}
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t text-sm font-extrabold" style={{ borderColor: "var(--border-subtle)" }}>
-                <span>Vuelto</span>
-                <span className="tabular-nums text-lg" style={{ color: "var(--brand-berry-ink)" }}>
-                  {formatUsd(cashChangeCents)}
-                </span>
-              </div>
-            </div>
-          )}
-
-          {payMethod === "card" && (
-            <fieldset className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <legend className="text-sm font-bold">Resultado del pago simulado</legend>
-              {(["approved", "rejected"] as const).map((scenario) => (
-                <label key={scenario} className="flex items-center gap-2 text-sm">
-                  <input type="radio" name="card-scenario" value={scenario} checked={cardScenario === scenario}
-                    onChange={() => { setCardScenario(scenario); setPayError(""); }} />
-                  {scenario === "approved" ? "Tarjeta aprobada" : "Tarjeta rechazada"}
-                </label>
-              ))}
+      <dialog ref={payDialogRef} aria-labelledby="pay-modal-title" className="checkout-dialog"
+        onCancel={e => { if (busyRef.current) e.preventDefault(); }}
+        onClick={e => { if (e.target === payDialogRef.current && !busyRef.current) payDialogRef.current?.close(); }}
+        onClose={() => { if (unconfirmed) setMobileCartOpen(false); }}>
+        <form onSubmit={submitSale}>
+          <header className="checkout-header">
+            <div><h2 id="pay-modal-title">Cobrar pedido</h2><p>{cartItemsCount} {cartItemsCount === 1 ? "producto" : "productos"} · IVA incluido</p></div>
+            <strong>{formatUsd(totals.totalCents)}</strong>
+            <button type="button" disabled={submitting} aria-label="Cerrar cobro" onClick={() => payDialogRef.current?.close()}><X size={18}/></button>
+          </header>
+          <div className="checkout-body">
+            <fieldset className="checkout-methods" disabled={submitting || unconfirmed}>
+              <legend>Forma de pago</legend>
+              <div>{([
+                ["cash", "Efectivo", Banknote], ["card", "Tarjeta", CreditCard], ["transfer", "Transferencia", Landmark]
+              ] as const).map(([method,label,Icon]) => <button key={method} type="button" aria-pressed={method === payMethod}
+                onClick={() => { setPayMethod(method); setDeclined(false); if (!reviewOrder) setPayError(""); }}>
+                <Icon size={19} aria-hidden="true"/>{label}
+              </button>)}</div>
             </fieldset>
-          )}
-
-          {payMethod === "transfer" && (
-            <div className="space-y-3 rounded-2xl p-4" style={{ backgroundColor: "var(--bg-subtle)" }}>
-              <label htmlFor="referencia-transferencia" className="block text-xs font-bold">Referencia de transferencia</label>
-              <input
-                type="text"
-                required
-                id="referencia-transferencia"
-                value={transferRef}
-                onChange={(e) => setTransferRef(e.target.value)}
-                placeholder="Ej. TRF-884210"
-                className="w-full rounded-xl border px-3 py-2 text-sm font-mono"
-                style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-              />
-              <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                Usa la referencia del comprobante de prueba.
-              </p>
-            </div>
-          )}
-
-          {payError && (
-            <div
-              role="alert"
-              className="rounded-xl p-3 text-xs font-semibold bg-red-50 text-red-700 border border-red-200 flex items-start gap-2"
-            >
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{payError}</span>
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow cursor-pointer inline-flex items-center justify-center gap-2"
-            style={{ backgroundColor: "var(--brand-royal)" }}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            {submitting ? "Registrando cobro…" : "Confirmar pago y facturar"}
-          </button>
+            <fieldset className="checkout-fields" disabled={submitting || unconfirmed} aria-label="Datos del pago">
+              {payMethod === "cash" && <>
+                <label htmlFor="efectivo-recibido">Efectivo recibido (USD)</label>
+                <input id="efectivo-recibido" type="number" step="0.01" min={(totals.totalCents/100).toFixed(2)} inputMode="decimal" required
+                  value={cashReceivedStr} onChange={e => setCashReceivedStr(e.target.value)}/>
+                <div className="checkout-cash-options"><button type="button" onClick={() => setCashReceivedStr((totals.totalCents/100).toFixed(2))}>Importe exacto</button>
+                  {[5,10,20,50].filter(bill => bill*100 > totals.totalCents).slice(0,3).map(bill =>
+                    <button type="button" key={bill} onClick={() => setCashReceivedStr(String(bill))}>${bill}</button>)}</div>
+                <p className="checkout-change"><span>Vuelto</span><strong>{formatUsd(cashChangeCents)}</strong></p>
+              </>}
+              {payMethod === "transfer" && <>
+                <label htmlFor="transfer-ref">Referencia de prueba</label>
+                <input id="transfer-ref" required minLength={4} maxLength={80} value={transferRef}
+                  onChange={e=>setTransferRef(e.target.value)} placeholder="Ej. TRF-884210" />
+              </>}
+              {payMethod === "card" && !declined && <fieldset className="checkout-wallet">
+                <legend>Elige una tarjeta de prueba</legend>
+                <div>{(["4242","0002"] as const).map(last4 => <label key={last4} className={last4 === "4242" ? "demo-card demo-card-credit" : "demo-card demo-card-empty"}>
+                  <input type="radio" name="test-card" value={last4} checked={testCard===last4} onChange={()=>{setTestCard(last4); setPayError("");}}/>
+                  <span className="card-face" aria-hidden="true"><Wifi size={21}/><span>•••• {last4}</span></span>
+                  <span className="card-description"><strong>{last4==="4242"?"Con saldo":"Sin fondos"}</strong><span className="sr-only"> · {last4}</span><span className="card-choice" aria-hidden="true"/></span>
+                </label>)}</div>
+              </fieldset>}
+            </fieldset>
+            {declined && <div className="checkout-declined" role="alert"><AlertTriangle size={22}/><div>
+              <strong>Pago rechazado</strong><p>La tarjeta •••• 0002 tiene saldo insuficiente. El pedido sigue abierto.</p></div></div>}
+            {payError && <p role="alert" className="checkout-error">{payError}</p>}
+            {declined ? <button key="retry-card" type="button" className="checkout-primary" onClick={()=>{setTestCard("4242");setDeclined(false);}}>Probar otra tarjeta</button>
+              : reviewOrder ? <button type="button" className="checkout-primary" onClick={()=>payDialogRef.current?.close()}>Revisar pedido</button>
+              : <button key="confirm-payment" type="submit" className="checkout-primary" disabled={submitting}>
+                {submitting ? <LoaderCircle size={18} className="checkout-spinner" aria-hidden="true"/> : <CheckCircle2 size={18} aria-hidden="true"/>}
+                {submitting ? "Consultando caja…" : unconfirmed ? "Comprobar el intento" : "Cobrar " + formatUsd(totals.totalCents)}
+              </button>}
+            <button type="button" className="checkout-back" disabled={submitting} onClick={()=>payDialogRef.current?.close()}>{unconfirmed ? "Cerrar consulta" : "Volver al pedido"}</button>
+          </div>
         </form>
       </dialog>
 

@@ -6,7 +6,7 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-La portada es pública. Recorre la vitrina, consulta la carta por categorías y arma una combinación en el constructor. Las promociones, los precios y los datos del local provienen del backend de la aplicación. El cobro se realiza desde el área del personal.
+La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y abre tu ficha de mostrador. La vista previa y el precio se actualizan con cada elección. El personal registra el pedido en la caja. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
 
 En `/login` puedes usar los botones de demostración o estas credenciales del jurado:
 
@@ -19,7 +19,7 @@ En `/login` puedes usar los botones de demostración o estas credenciales del ju
 
 1. Entra como administrador. En `/admin/catalogo`, elige un producto, ajusta su precio y guarda. Abre la carta pública de nuevo y revisa el precio en `/pos`.
 2. Entra como cajero. Añade dos unidades al pedido, aplica un descuento y comprueba el subtotal, el IVA y el total. El IVA inicial es del 15 % y puede ajustarse desde el panel.
-3. En la pantalla de pago, usa la tarjeta de prueba rechazada. El intento queda en el historial y puedes volver al pedido. Elige efectivo, introduce un monto mayor que el total y confirma el vuelto. También puedes probar una tarjeta aprobada o una transferencia con referencia ficticia.
+3. En «Cobrar», elige «Tarjeta». Selecciona la tarjeta de prueba sin fondos (terminada en 0002) y confirma el importe. El intento queda registrado y el pedido permanece abierto. Pulsa «Probar otra tarjeta» para preparar la tarjeta de prueba con saldo (4242) y confirma otra vez. Revisa la referencia del pago en la factura. También puedes volver al pedido o elegir efectivo para probar el vuelto.
 4. En `/facturacion` abre el comprobante e imprímelo. Comprueba el descuento de los insumos de la receta en `/admin/inventario` y el total del día por forma de pago en `/admin/panel`.
 5. Como administrador, anula la factura con un motivo. Comprueba la devolución de los ingredientes y el ajuste del total neto. En `/cocina` se gestionan los pedidos vigentes.
 6. Desde un celular, vuelve a la carta y comprueba que puedes consultar una promoción y encontrar la ubicación. Desde un computador, recorre la carta con el teclado.
@@ -33,7 +33,7 @@ Los pagos y comprobantes son simulados. Para la demostración usa los datos fict
 | Interfaz | HTML semántico y CSS con React, TypeScript, Next.js 16 App Router y Tailwind CSS 4 |
 | Backend y alojamiento | Rutas de API del mismo proyecto Next.js en Vercel |
 | Base de datos | Turso y libSQL con transacciones de escritura y valores monetarios en centavos enteros |
-| Imágenes | Vercel Blob para fotografías del catálogo y cargas del administrador. El repositorio incluye copias WebP de los productos de demostración |
+| Medios | Vercel Blob aloja las fotografías del catálogo, el vídeo de portada y su póster. Las copias locales de la vitrina están en `public/escenas/` |
 | Comprobantes | Número secuencial único, QR y estilos de impresión |
 
 ### Mapa de la base de datos
@@ -129,6 +129,13 @@ erDiagram
         TEXT status
         TEXT rejection_reason
     }
+    checkout_attempts {
+        INTEGER cashier_id PK, FK
+        TEXT attempt_key PK
+        TEXT signature
+        INTEGER http_status
+        TEXT result
+    }
     invoices {
         INTEGER id PK
         TEXT invoice_number UK
@@ -166,6 +173,7 @@ erDiagram
     supplies ||--o{ sale_consumptions : "descontado"
     sales |o--o{ payments : "cierra"
     users ||--o{ payments : "intenta"
+    users ||--o{ checkout_attempts : "confirma"
     sales ||--|| invoices : "emite"
     supplies ||--o{ inventory_movements : "traza"
     invoices |o--o{ inventory_movements : "origina"
@@ -175,19 +183,21 @@ erDiagram
 
 El servidor calcula el IVA y los descuentos en centavos. En una sola transacción registra la venta, sus líneas, el pago aprobado, el siguiente número de factura y los movimientos de inventario. Un intento de tarjeta rechazado se conserva en `payments` con `sale_id` vacío. La anulación repone las cantidades guardadas en `sale_consumptions`, incluso si el administrador cambió la receta después de cobrar.
 
-`settings` guarda el IVA y los datos editables del local. `sequences` conserva el correlativo de facturación y `support_tickets` las consultas. El esquema completo está en [schema.ts](src/db/schema.ts).
+`checkout_attempts` conserva el resultado de cada solicitud de cobro por cajero y clave de intento. Si la red falla después de procesarla, repetir la misma solicitud recupera su resultado sin cobrar dos veces. `settings` guarda el IVA y los datos editables del local. `sequences` conserva el correlativo de facturación y `support_tickets` las consultas. [Esquema completo](src/db/schema.ts)
 
 ## Identidad visual y uso de IA
 
-La carta parte del logotipo vectorial del concurso, la tipografía Myriad Pro Bold y las fotografías entregadas por el local. La guía visual específica establece siete colores de marca.
+El material del concurso se conserva en la carpeta local `recursos_oficiales_concurso/`. Contiene las bases, el documento de branding, la guía visual, el logo vectorial, Myriad Pro Bold, piezas gráficas y veinte fotografías de producto. [Material original de La Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
+
+Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vibe Pack pide aplicar la identidad suministrada y mostrar una interacción en la aplicación y en el pitch (p. 3). La guía específica de la heladería detalla los siete tonos de su logo, Myriad Pro y Open Sans como respaldo (pp. 1–2). El nombre dibujado de la marca se reproduce con el SVG oficial.
 
 | Marrón | Marrón claro | Beige | Rojo | Amarillo | Celeste | Blanco |
 | --- | --- | --- | --- | --- | --- | --- |
 | `#61340E` | `#875C38` | `#D9C090` | `#BB1F34` | `#FBD356` | `#7DCBE3` | `#FFFFFF` |
 
-La fotografía de producto, las interacciones de la vitrina y la selección de ingredientes trasladan la identidad de la heladería a la pantalla. Las imágenes complementarias de cono, sabores, toppings, portada de estudio y los sprites de Rosi se prepararon con IA. Las veinte fotografías originales del negocio incluyen las copas, los crepes, los waffles y las bebidas.
+La película de portada es un montaje de cuatro fotografías oficiales. Empieza y termina en la Copa Rosinelda y recorre el banana split, el waffle y las fresas con crema. Dura 8,75 segundos, se reproduce sin sonido y dispone de un póster estático para el ajuste de movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
-Antigravity participó en la primera implementación de la base, los módulos de gestión y los activos complementarios. Codex intervino en el rediseño, la revisión de accesibilidad y la comprobación de los recorridos del sitio. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron las decisiones de presentación y revisión.
+La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía, una portada anterior y las propuestas de mascota. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
 ## Ejecutar en local
 

@@ -115,6 +115,15 @@ CREATE TABLE IF NOT EXISTS payments (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS checkout_attempts (
+  cashier_id INTEGER NOT NULL REFERENCES users(id),
+  attempt_key TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  http_status INTEGER NOT NULL,
+  result TEXT NOT NULL,
+  PRIMARY KEY (cashier_id, attempt_key)
+);
+
 CREATE TABLE IF NOT EXISTS invoices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   invoice_number TEXT NOT NULL UNIQUE,

@@ -40,7 +40,7 @@ export async function ensureDb(): Promise<Client> {
   return client;
 }
 
-export async function getTaxRateBps(client: Client): Promise<number> {
+export async function getTaxRateBps(client: Pick<Client, "execute">): Promise<number> {
   const res = await client.execute({
     sql: "SELECT value FROM settings WHERE key = 'iva_rate_bps'",
     args: [],
