@@ -85,34 +85,36 @@ export function RosiMascot() {
       className="mt-6 pt-5 border-t flex flex-col sm:flex-row sm:items-center justify-between gap-4"
       style={{ borderColor: "var(--border-subtle)" }}
     >
-      {/* Carril reservado donde descansa y camina brevemente la mascota */}
-      <div className="flex items-end gap-3 min-h-[78px]">
-        <div
-          className="transition-transform duration-150 ease-linear shrink-0"
-          style={{
-            transform: `translate3d(${offsetX}px, 0, 0)`,
-          }}
-        >
-          <button
-            type="button"
-            onClick={triggerPlay}
-            className="block cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ outlineColor: "var(--brand-red)" }}
-            aria-label="Mascota de La Rosinelda. Haz clic para verla saltar y caminar."
-            title="Haz clic para interactuar"
+      {/* Carril reservado donde descansa y camina brevemente la mascota sin tocar el texto */}
+      <div className="flex items-center gap-3 min-h-[78px]">
+        <div className="w-[136px] h-[72px] flex items-end shrink-0">
+          <div
+            className="transition-transform duration-150 ease-linear shrink-0"
+            style={{
+              transform: `translate3d(${offsetX}px, 0, 0)`,
+            }}
           >
-            <img
-              src={`/mascot/${styleKey}-${frame}.webp`}
-              alt="Mascota La Rosinelda"
-              width={64}
-              height={64}
-              className="w-16 h-16 object-contain select-none"
-              style={{
-                transform: facingLeft ? "scaleX(-1)" : "none",
-                imageRendering: styleKey === "pixel" ? "pixelated" : "auto",
-              }}
-            />
-          </button>
+            <button
+              type="button"
+              onClick={triggerPlay}
+              className="block cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2"
+              style={{ outlineColor: "var(--brand-red)" }}
+              aria-label="Mascota de La Rosinelda. Haz clic para verla saltar y caminar."
+              title="Haz clic para interactuar"
+            >
+              <img
+                src={`/mascot/${styleKey}-${frame}.webp`}
+                alt="Mascota La Rosinelda"
+                width={64}
+                height={64}
+                className="w-16 h-16 object-contain select-none"
+                style={{
+                  transform: facingLeft ? "scaleX(-1)" : "none",
+                  imageRendering: styleKey === "pixel" ? "pixelated" : "auto",
+                }}
+              />
+            </button>
+          </div>
         </div>
 
         {/* Comentario compacto, más pequeño y proporcionado que la mascota */}
