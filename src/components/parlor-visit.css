@@ -1,6 +1,6 @@
 .parlor-visit {
-  color: #fff2d4;
-  background: #56311e;
+  color: light-dark(var(--brand-brown), var(--brand-cream));
+  background: light-dark(var(--brand-sky), #243847);
   padding-block: clamp(3rem, 6vw, 6rem);
 }
 .parlor-visit-layout {
@@ -11,7 +11,7 @@
 }
 .parlor-visit-copy h2 {
   margin: 0 0 1.4rem;
-  color: #fff2d4;
+  color: inherit;
 }
 .parlor-visit-details {
   display: grid;
@@ -29,7 +29,7 @@
 .parlor-visit-details svg {
   flex: none;
   margin-top: 0.18rem;
-  color: #fbd356;
+  color: light-dark(var(--brand-brown), var(--brand-sky));
 }
 .parlor-visit-link {
   display: inline-flex;
@@ -38,24 +38,24 @@
   margin-top: 1.35rem;
   padding: 0.72rem 1rem;
   border-radius: 2rem;
-  background: #fbd356;
-  color: #392117;
+  background: var(--brand-red);
+  color: var(--brand-cream);
   font-weight: 700;
 }
 .parlor-visit-link:hover {
-  background: #fff2d4;
+  background: #92172a;
 }
 .parlor .parlor-visit-link:focus-visible {
-  outline-color: #fff2d4;
+  outline-color: light-dark(var(--brand-brown), var(--brand-sky));
 }
 .parlor-location-map {
   position: relative;
   overflow: hidden;
   margin: 0;
-  border: 5px solid #fff2d4;
+  border: 5px solid var(--brand-cream);
   border-radius: 1.3rem;
   background: #efdec0;
-  box-shadow: 0 7px 0 #392117;
+  box-shadow: 0 7px 0 #16465638;
 }
 .parlor-location-art,
 .parlor-location-art > svg {

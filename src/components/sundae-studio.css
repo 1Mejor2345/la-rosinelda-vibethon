@@ -1,9 +1,9 @@
 .sundae-studio {
-  --studio-ink: light-dark(#372111, #fff2e0);
-  --studio-paper: light-dark(#fffaf1, #302118);
-  --studio-edge: light-dark(#cfbda9, #967b65);
+  --studio-ink: light-dark(var(--brand-brown), var(--brand-cream));
+  --studio-paper: light-dark(var(--brand-cream), #251b24);
+  --studio-edge: light-dark(var(--brand-brown-light), var(--brand-beige));
   color: var(--studio-ink);
-  background: light-dark(#e1f2f0, #193338);
+  background: light-dark(#e9f7fc, #192c36);
   padding: clamp(2.5rem, 6vw, 6rem) 0;
 }
 .studio-wrap {
@@ -31,8 +31,9 @@
   justify-content: center;
   position: relative;
   isolation: isolate;
-  background-color: #7dcbe3;
-  color: #312918;
+  overflow: clip;
+  background-color: var(--brand-sky);
+  color: var(--brand-brown);
   background-image:
     linear-gradient(#ffffff38 1px, transparent 1px),
     linear-gradient(90deg, #ffffff38 1px, transparent 1px);
@@ -56,17 +57,11 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: min(74%, 355px);
+  width: min(74%, calc(var(--base-height) + 1rem));
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse,
-    #fff2bf 0%,
-    #f9e9bb 44%,
-    #e9e4c0 63%,
-    #cee1c3 78%,
-    transparent 80%
-  );
+  background: color-mix(in srgb, var(--brand-cream) 90%, var(--brand-yellow));
+  border: 3px solid var(--brand-yellow);
   border-radius: 50%;
   z-index: -1;
 }
@@ -290,10 +285,10 @@
 }
 .studio-extras label:has(input:checked) {
   border-color: var(--studio-ink);
-  background: light-dark(#fff1cf, #453222);
+  background: light-dark(#fff1cf, #42303b);
 }
 .studio-extras input {
-  accent-color: #a51d2c;
+  accent-color: var(--brand-red);
   height: 17px;
   width: 17px;
   flex: none;
@@ -348,7 +343,7 @@
   gap: 0.45rem;
   border-radius: 99px;
   color: white;
-  background: #bb1f34;
+  background: var(--brand-red);
   min-height: 44px;
   padding: 0.6rem 1.15rem;
   font-size: 0.87rem;

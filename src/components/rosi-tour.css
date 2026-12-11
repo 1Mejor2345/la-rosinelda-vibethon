@@ -36,6 +36,7 @@
 html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 .rosi-tour-spot {
   position: absolute;
+  inset: 0 auto auto 0;
   display: block;
   margin: 0;
   padding: 0;
@@ -56,6 +57,7 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 }
 .rosi-tour-card {
   position: absolute;
+  inset: 0 auto auto 0;
   box-sizing: border-box;
   width: min(342px, calc(100% - 16px));
   max-height: 55%;
@@ -99,10 +101,11 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 .rosi-tour-dialog button:focus-visible { outline: 3px solid #a41935; outline-offset: 2px; }
 .rosi-tour-dialog .rosi-tour-spot:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 @media (prefers-reduced-motion: no-preference) {
+  .rosi-tour-card { transition: transform .44s cubic-bezier(.38, 0, .24, 1); }
+  .rosi-tour-dialog[data-traveling] .rosi-tour-pointer { transform: translate(4px, 5px) rotate(-9deg); }
   .rosi-tour-caption img { animation: rosi-hello .28s ease-out; }
-  .rosi-tour-pointer { animation: rosi-point 1.4s ease-in-out 2; }
+  .rosi-tour-pointer { transition: transform .3s ease; }
   @keyframes rosi-hello { from { transform: translateY(5px); } to { transform: none; } }
-  @keyframes rosi-point { 50% { transform: translate(3px, 3px); } }
 }
 @media (max-width: 420px) { .wr-top .wr-mobile-label { display: none; } }
 @media (max-height: 460px) {

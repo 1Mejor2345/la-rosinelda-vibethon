@@ -207,6 +207,8 @@ Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vi
 | --- | --- | --- | --- | --- | --- | --- |
 | `#61340E` | `#875C38` | `#D9C090` | `#BB1F34` | `#FBD356` | `#7DCBE3` | `#FFFFFF` |
 
+La portada retoma el fondo rosa pálido de la lámina de branding y el cacao de sus títulos. El fucsia de las camisetas y el delantal inspira la navegación, en un tono más oscuro para que se lean las etiquetas blancas. La carta usa fondo blanco, las acciones principales usan el rojo del logo y la sección de visita usa el celeste.
+
 La película de portada es un montaje de cuatro fotografías oficiales. Empieza y termina en la Copa Rosinelda y recorre el banana split, el waffle y las fresas con crema. Dura 8,75 segundos, se reproduce sin sonido y dispone de un póster estático para el ajuste de movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
 La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.

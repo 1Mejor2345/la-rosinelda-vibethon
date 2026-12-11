@@ -16,6 +16,30 @@ function findTarget(selector: string) {
   );
 }
 
+function measureSpot(rect: DOMRect, width: number, height: number): Spot {
+  const left = Math.max(5, Math.min(width - 25, rect.left - 4));
+  const top = Math.max(5, Math.min(height - 25, rect.top - 4));
+  const right = Math.min(width - 5, Math.max(left + 20, rect.right + 4));
+  const bottom = Math.min(height - 5, Math.max(top + 20, rect.bottom + 4));
+  return { left, top, width: right - left, height: bottom - top };
+}
+
+function renderSpot(element: HTMLElement, spot: Spot) {
+  element.style.transform = `translate3d(${spot.left}px, ${spot.top}px, 0)`;
+  element.style.width = `${spot.width}px`;
+  element.style.height = `${spot.height}px`;
+}
+
+function scrollContainers(target: HTMLElement) {
+  const containers = [];
+  for (let el: HTMLElement | null = target.parentElement; el; el = el.parentElement) {
+    if (el === document.scrollingElement || el.scrollWidth > el.clientWidth || el.scrollHeight > el.clientHeight) {
+      containers.push({ el, x: el.scrollLeft, y: el.scrollTop });
+    }
+  }
+  return containers;
+}
+
 export function RosiTour({ area, english = false, path = "" }: Props) {
   const descriptionId = useId();
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
@@ -27,8 +51,7 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
   const [steps, setSteps] = useState<TourStep[]>([]);
   const [index, setIndex] = useState(0);
   const [automatic, setAutomatic] = useState(false);
-  const [spot, setSpot] = useState<Spot | null>(null);
-  const [placement, setPlacement] = useState({ left: 12, top: 12 });
+  const halo = useRef<HTMLButtonElement>(null);
   const step = steps[index];
   const last = index === steps.length - 1;
   const label = english ? "Rosi’s guide" : "Guía de Rosi";
@@ -53,41 +76,90 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
   }, [area, start]);
 
   useLayoutEffect(() => {
-    if (!step || !card.current) return;
+    const highlight = halo.current;
+    const panel = card.current;
+    const dialog = modal.current;
+    if (!step || !highlight || !panel || !dialog) return;
     const target = findTarget(step.target);
     if (!target) return;
-    // Keep fixed controls in place. Center the others so the guide can sit beside them.
-    if (!target.closest(".wr-sidebar, .help-launcher, [data-tour-fixed]"))
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const viewport = () => ({ width: dialog.clientWidth, height: dialog.clientHeight });
+    const getSpot = () => {
+      const { width, height } = viewport();
+      return measureSpot(target.getBoundingClientRect(), width, height);
+    };
+    const placePanel = (at: Spot) => {
+      const { width, height } = viewport();
+      const left = width < 761 ? (width - panel.offsetWidth) / 2 : width - panel.offsetWidth - 20;
+      const low = height - panel.offsetHeight - 12;
+      const overlaps = left < at.left + at.width + 10 && left + panel.offsetWidth > at.left - 10;
+      const above = overlaps && low < at.top + at.height + 10 && at.top > height - at.top - at.height;
+      panel.style.transform = `translate3d(${left}px, ${above ? 12 : low}px, 0)`;
+    };
+
+    // Measure the browser's destination, including nested scroll panes, before paint.
+    // Moving the page and aperture on the same clock keeps the pointer on course.
+    const scrollers = scrollContainers(target);
+    const start = highlight.style.width ? highlight.getBoundingClientRect() : origin.current.focus?.getBoundingClientRect();
+    const fixed = target.closest(".wr-sidebar, .help-launcher, [data-tour-fixed]");
+    const rect = target.getBoundingClientRect();
+    if (!fixed && (rect.top < 90 || rect.bottom > dialog.clientHeight * .66 || rect.left < 0 || rect.right > dialog.clientWidth)) {
       target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
-    function track() {
-      const element = findTarget(step.target);
-      if (!element || !card.current) return;
-      const rect = element.getBoundingClientRect();
-      const width = document.documentElement.clientWidth;
-      const height = modal.current?.clientHeight ?? window.innerHeight;
-      const left = Math.max(5, Math.min(width - 25, rect.left - 4));
-      const top = Math.max(5, Math.min(height - 25, rect.top - 4));
-      const right = Math.min(width - 5, Math.max(left + 20, rect.right + 4));
-      const bottom = Math.min(height - 5, Math.max(top + 20, rect.bottom + 4));
-      setSpot({ left, top, width: right - left, height: bottom - top });
-      const panel = card.current.getBoundingClientRect();
-      const fitsBelow = height - bottom >= panel.height + 24;
-      const alignBelow = fitsBelow || top < height - bottom;
-      setPlacement({
-        left: Math.max(8, Math.min(width - panel.width - 8, left + (right - left - panel.width) / 2)),
-        top: Math.max(8, Math.min(height - panel.height - 8, alignBelow ? bottom + 16 : top - panel.height - 16)),
-      });
     }
-    track();
+    const destination = getSpot();
+    const scrolls = scrollers.map(({ el, x, y }) => ({ el, x, y, dx: el.scrollLeft - x, dy: el.scrollTop - y }))
+      .filter(({ dx, dy }) => dx || dy);
+    const from = start?.width && start.height < dialog.clientHeight ? start : destination;
+    const distance = Math.max(Math.hypot(destination.top - from.top, destination.left - from.left),
+      ...scrolls.map(({ dx, dy }) => Math.hypot(dx, dy)));
+    const duration = motion.matches ? 0 : Math.min(920, 320 + Math.sqrt(distance) * 12);
+    placePanel(destination);
+    let traveling = duration > 0;
+    let frame = 0;
+    const settle = () => {
+      traveling = false;
+      delete dialog.dataset.traveling;
+      const at = getSpot();
+      renderSpot(highlight, at);
+      placePanel(at);
+    };
+    const move = (progress: number) => {
+      for (const { el, x, y, dx, dy } of scrolls) {
+        el.scrollTo({ left: x + dx * progress, top: y + dy * progress, behavior: "instant" });
+      }
+      renderSpot(highlight, {
+        left: from.left + (destination.left - from.left) * progress,
+        top: from.top + (destination.top - from.top) * progress,
+        width: from.width + (destination.width - from.width) * progress,
+        height: from.height + (destination.height - from.height) * progress,
+      });
+    };
+    if (traveling) {
+      dialog.dataset.traveling = "true";
+      move(0);
+      const began = performance.now();
+      const animate = (now: number) => {
+        if (!dialog.open) return;
+        const t = motion.matches ? 1 : Math.min(1, (now - began) / duration);
+        move(t * t * (3 - 2 * t));
+        if (t < 1) frame = requestAnimationFrame(animate);
+        else settle();
+      };
+      frame = requestAnimationFrame(animate);
+    } else settle();
+    const track = () => { if (!traveling && dialog.open) settle(); };
     const observer = new ResizeObserver(track);
     observer.observe(target);
-    observer.observe(card.current);
+    observer.observe(panel);
+    observer.observe(document.body);
     window.addEventListener("resize", track);
     window.addEventListener("scroll", track, true);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("resize", track);
       window.removeEventListener("scroll", track, true);
+      delete dialog.dataset.traveling;
     };
   }, [step]);
 
@@ -113,12 +185,11 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
   function restore() {
     setSteps([]);
     setAutomatic(false);
-    setSpot(null);
     const previous = origin.current;
     const focus = previous.focus?.getClientRects().length && previous.focus !== document.body
       ? previous.focus : launch.current;
     focus?.focus({ preventScroll: true });
-    window.scrollTo({ left: previous.x, top: previous.y, behavior: "instant" });
+    window.scrollTo({ left: previous.x, top: previous.y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   }
 
   function advance() {
@@ -140,12 +211,12 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
         }}>
         {step && (
           <>
-            {spot && <button type="button" className="rosi-tour-spot" style={spot}
+            <button ref={halo} type="button" className="rosi-tour-spot"
               aria-label={english ? "Advance at the highlighted spot" : "Avanzar desde la zona iluminada"}
               onClick={advance}>
               <MousePointer2 className="rosi-tour-pointer" size={27} aria-hidden="true" />
-            </button>}
-            <div ref={card} className="rosi-tour-card" style={placement}>
+            </button>
+            <div ref={card} className="rosi-tour-card">
               <div className="rosi-tour-top">
                 <span>{label} <b aria-hidden="true">·</b> {index + 1}/{steps.length}</span>
                 <button type="button" onClick={() => modal.current?.close()}>

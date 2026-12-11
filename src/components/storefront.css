@@ -1,13 +1,16 @@
-/* A cherry-painted counter, cream menu paper and the house's mango-yellow accents. */
 .parlor {
-  --paper: light-dark(#fff8e9, #291a14);
-  --ink: light-dark(#432519, #fff1d6);
-  --line: light-dark(#d9c5aa, #70513f);
-  --red: light-dark(#aa192f, #ff9fa9);
-  --jam: #bb1f34;
-  --cocoa: #392117;
-  --vanilla: #fff2d4;
-  --mango: #fbd356;
+  --paper: light-dark(var(--brand-cream), #251b24);
+  --ink: light-dark(var(--brand-brown), #fff1f5);
+  --line: light-dark(var(--brand-beige), #876573);
+  --red: light-dark(var(--brand-red), #ffa2b4);
+  --cocoa: var(--brand-brown);
+  --vanilla: var(--brand-cream);
+  --mango: var(--brand-yellow);
+  /* The aprons and shirts introduce fuchsia alongside the seven web colors. */
+  --fuchsia: #e81f76;
+  --raspberry: #a60c54;
+  --hero-paper: light-dark(#ffebee, #512135);
+  --hero-ring: light-dark(#e81f7626, #f78bb82b);
   background: var(--paper);
   color: var(--ink);
 }
@@ -53,10 +56,10 @@
   position: sticky;
   z-index: 35;
   top: 0;
-  background: var(--cocoa);
+  background: var(--raspberry);
   color: var(--vanilla);
-  border-bottom: 1px solid #754a37;
-  box-shadow: 0 2px 0 #341b1619;
+  border-bottom: 1px solid #7b0c41;
+  box-shadow: 0 2px 0 #67133222;
 }
 .parlor-nav,
 .parlor-brand,
@@ -90,11 +93,11 @@
   object-fit: contain;
   padding: 3px;
   border-radius: 50%;
-  background: #fff9ed;
+  background: var(--vanilla);
 }
 .parlor-nav nav {
   gap: 0.25rem;
-  border: 1px solid #866b59;
+  border: 1px solid #e999b9;
   border-radius: 99px;
   padding: 4px;
 }
@@ -110,7 +113,7 @@
 }
 .parlor-nav nav a:is(:hover, [aria-current]) {
   background: var(--vanilla);
-  color: var(--cocoa);
+  color: var(--raspberry);
 }
 .nav-tools {
   gap: 0.8rem;
@@ -131,7 +134,7 @@
   justify-content: center;
   padding: 0;
   background: transparent !important;
-  border-color: #947660 !important;
+  border-color: #e999b9 !important;
 }
 .nav-tools > button span {
   display: none;
@@ -150,12 +153,10 @@
   padding: 0.62rem 0.9rem;
   border-radius: 99px;
 }
-.nav-visit:hover,
-.scoop-button:hover {
+.nav-visit:hover {
   background: white;
 }
 .parlor-header :focus-visible,
-.parlor-hero :focus-visible,
 .parlor-footer :focus-visible {
   outline-color: #fff4bf;
   outline-offset: 3px;
@@ -165,8 +166,8 @@
   isolation: isolate;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--jam);
-  color: var(--vanilla);
+  background: var(--hero-paper);
+  color: var(--ink);
   overflow: hidden;
 }
 .hero-copy {
@@ -189,13 +190,13 @@
   bottom: -107%;
   border-radius: 50%;
   box-shadow:
-    0 0 0 2px #ef8b9633,
-    0 0 0 23px var(--jam),
-    0 0 0 25px #ef8b9633,
-    0 0 0 47px var(--jam),
-    0 0 0 49px #ef8b9633,
-    0 0 0 71px var(--jam),
-    0 0 0 73px #ef8b9633;
+    0 0 0 2px var(--hero-ring),
+    0 0 0 23px var(--hero-paper),
+    0 0 0 25px var(--hero-ring),
+    0 0 0 47px var(--hero-paper),
+    0 0 0 49px var(--hero-ring),
+    0 0 0 71px var(--hero-paper),
+    0 0 0 73px var(--hero-ring);
 }
 .hero-origin {
   display: flex;
@@ -207,7 +208,7 @@
 .hero-origin span {
   height: 2px;
   width: 33px;
-  background: var(--mango);
+  background: var(--fuchsia);
 }
 .hero-copy h1 {
   font-size: clamp(4.4rem, 8.1vw, 8.8rem);
@@ -228,13 +229,14 @@
   margin-top: 2rem;
 }
 .scoop-button {
-  background: var(--mango);
-  color: var(--cocoa);
+  background: var(--brand-red);
+  color: var(--vanilla);
   font-weight: 750;
   gap: 0.8rem;
   border-radius: 99px;
   padding: 0.9rem 1.4rem;
 }
+.scoop-button:hover { background: #92172a; }
 .hero-secondary {
   gap: 0.4rem;
   font-weight: 650;
@@ -263,7 +265,7 @@
   width: 17px;
   background: radial-gradient(
       circle at 0 50%,
-      var(--jam) 0 15px,
+      var(--hero-paper) 0 15px,
       transparent 16px
     )
     left top / 17px 32px repeat-y;
@@ -279,7 +281,7 @@
   width: clamp(64px, 7.2vw, 106px);
   aspect-ratio: 1;
   background: var(--mango);
-  color: #4b2816;
+  color: var(--cocoa);
   transform: rotate(11deg);
   clip-path: polygon(
     50% 0,
@@ -364,7 +366,7 @@
   content: "✦";
   position: absolute;
   left: -0.45em;
-  color: #8f401d;
+  color: var(--raspberry);
   font-size: 0.8em;
 }
 .counter-strip a:hover {
@@ -416,9 +418,9 @@
 }
 .menu-filters button[aria-pressed="true"],
 .more-menu:hover {
-  background: var(--ink);
-  color: var(--paper);
-  border-color: var(--ink);
+  background: var(--raspberry);
+  color: var(--vanilla);
+  border-color: var(--raspberry);
 }
 .menu-filters button:hover {
   border-color: var(--ink);
@@ -562,18 +564,18 @@
 }
 .promo-list article {
   position: relative;
-  background: #f6d48a;
-  color: #492818;
+  background: var(--mango);
+  color: var(--cocoa);
   display: grid;
   grid-template-columns: 30% 1fr;
   border-radius: 0.85rem;
   overflow: hidden;
 }
 .promo-list article:nth-child(3n + 2) {
-  background: #c3e7eb;
+  background: var(--brand-sky);
 }
 .promo-list article:nth-child(3n) {
-  background: #f7c1b9;
+  background: #ffdbe9;
 }
 .promo-list img {
   width: 100%;
@@ -599,8 +601,8 @@
 }
 .parlor-footer {
   padding: clamp(2.25rem, 4.5vw, 4.25rem) 0;
-  background: var(--cocoa);
-  color: #fff1d7;
+  background: var(--raspberry);
+  color: var(--vanilla);
 }
 .footer-layout {
   display: flex;
@@ -644,7 +646,7 @@
   font-weight: 650;
 }
 .footer-channels a {
-  border: 1px solid #947660;
+  border: 1px solid #e999b9;
   border-radius: 2rem;
   padding: .5rem .85rem;
 }
@@ -656,11 +658,11 @@
   flex-direction: column;
   align-items: flex-start;
   gap: .2rem;
-  border-left: 1px solid #83634d;
+  border-left: 1px solid #da85a9;
   padding-left: clamp(2rem, 5vw, 5rem);
 }
 .staff-entry {
-  color: #e0cdb4;
+  color: #ffe8f1;
   font-size: .85rem;
 }
 .staff-entry:hover {
@@ -686,8 +688,27 @@
   font-weight: 650;
 }
 .help-launcher[data-compact="true"] .help-verb { display:none; }
-.rosi-panel { display:flex; flex-direction:column; max-height:min(31rem,calc(100dvh - 2rem)); }
-.rosi-panel[data-expanded="true"] { height:min(29rem,calc(100dvh - 2rem)); }
+.rosi-chat {
+  --chat-gap: clamp(.5rem, 2vw, 1.25rem);
+  --chat-bottom: max(var(--chat-gap), env(safe-area-inset-bottom));
+  position: fixed;
+  inset: auto max(var(--chat-gap), env(safe-area-inset-right)) calc(var(--chat-bottom) + var(--rosi-keyboard, 0px)) auto;
+  margin: 0;
+  width: min(32rem, calc(100% - 2 * var(--chat-gap)));
+  max-width: none;
+  max-height: none;
+  --bg-surface: light-dark(#fff, #291e28);
+  --bg-subtle: light-dark(#fff2f5, #3a2a38);
+  --border-subtle: light-dark(#d9c090, #916e81);
+  --text-main: light-dark(#61340e, #fff);
+  --text-muted: light-dark(#875c38, #dfcbd5);
+}
+.rosi-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--rosi-visible-height, 100dvh) - var(--chat-bottom) - max(var(--chat-gap), env(safe-area-inset-top)) - 2px);
+}
+.rosi-panel[data-expanded="true"] { height: min(48rem, 88dvh); }
 .parlor #rosi-chat-title { font-size:1.2rem; line-height:1.22; letter-spacing:-.02em; margin:0; }
 @media(prefers-reduced-motion:no-preference) {
   .help-launcher img {transition:transform .28s ease-out;}
@@ -703,7 +724,7 @@
   background: #fff8e9;
   border-radius: 50%;
 }
-@media (max-width: 760px) {
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .parlor { --dock-offset: calc(4.2rem + env(safe-area-inset-bottom, 0px)); }
   .help-launcher { bottom: calc(var(--dock-offset) + .5rem); }
   .parlor-footer { padding-bottom: calc(var(--dock-offset) + 2rem); }
@@ -892,19 +913,21 @@
     width: 40px;
     height: 40px;
   }
+}
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .parlor-nav nav {
     position: fixed;
-    bottom: max(.4rem, env(safe-area-inset-bottom));
-    right: max(.4rem, env(safe-area-inset-right));
-    left: auto;
+    inset-inline: 0;
+    bottom: 0;
     display: grid;
-    grid-template-columns: 1fr 1.15fr 1fr;
-    width: min(26rem, calc(100% - max(.4rem, env(safe-area-inset-left)) - max(.4rem, env(safe-area-inset-right))));
-    padding: .25rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding: .25rem max(.4rem, env(safe-area-inset-right))
+      max(.25rem, env(safe-area-inset-bottom)) max(.4rem, env(safe-area-inset-left));
     gap: .15rem;
-    background: var(--cocoa);
-    border: 1px solid #936e57;
-    border-radius: 1.1rem;
+    background: var(--raspberry);
+    border: 1px solid #bd507e;
+    border-width: 1px 0 0;
+    border-radius: 0;
     box-shadow: 0 3px 18px #29150e55;
   }
   .parlor-nav nav a {
@@ -967,7 +990,7 @@
     height: 12px;
     background: radial-gradient(
         circle at 50% 0,
-        var(--jam) 0 10px,
+        var(--hero-paper) 0 10px,
         transparent 11px
       )
       top left / 22px 12px repeat-x;
@@ -1038,7 +1061,7 @@
   .footer-service {
     border-left: 0;
     padding: 1rem 0 0;
-    border-top: 1px solid #83634d;
+    border-top: 1px solid #da85a9;
   }
   .parlor :is(section[id], footer[id]) {
     scroll-margin-top: 68px;
