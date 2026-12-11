@@ -19,9 +19,9 @@ export async function GET() {
         storeName: map.store_name ?? "La Rosinelda",
         storeTagline: map.store_tagline ?? "Heladería · Frutería · Cafetería · Desde 1988",
         storeRuc: map.store_ruc ?? "1091748800001",
-        storeAddress: map.store_address ?? "Av. Mariano Acosta y Teodoro Gómez, Ibarra",
-        storePhone: map.store_phone ?? "(06) 295-1988 (demo)",
-        storeHours: map.store_hours ?? "Lunes a Domingo · 10:00 – 21:00",
+        storeAddress: map.store_address ?? "Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Imbabura",
+        storePhone: map.store_phone ?? "",
+        storeHours: map.store_hours ?? "Lunes a Domingo · 09:30 – 19:30",
       },
     });
   } catch (err) {

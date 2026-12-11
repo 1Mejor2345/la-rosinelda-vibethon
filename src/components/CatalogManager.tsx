@@ -383,7 +383,7 @@ export function CatalogManager({
                         className="rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer"
                         style={{
                           backgroundColor: p.active ? "#dcfce7" : "#f3f4f6",
-                          color: p.active ? "#166534" : "#6b7280",
+                          color: p.active ? "#166534" : "#424852",
                         }}
                       >
                         {p.active ? "Activo" : "Inactivo"}

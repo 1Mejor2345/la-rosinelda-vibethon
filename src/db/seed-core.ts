@@ -347,8 +347,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
             ON CONFLICT(slug) DO UPDATE SET
               image_url = excluded.image_url
-              WHERE products.image_url = ''`,
-      args: [p.slug, p.name, p.category, p.description, p.priceCents, url, p.featured, now, now],
+              WHERE products.image_url = '' OR products.image_url = ?`,
+      args: [p.slug, p.name, p.category, p.description, p.priceCents, url, p.featured, now, now, `/images/products/${p.file}`],
     });
   }
 

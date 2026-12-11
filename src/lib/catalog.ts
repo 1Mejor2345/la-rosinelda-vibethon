@@ -119,9 +119,9 @@ export async function getPublicCatalogData() {
     store: {
       name: settingsMap.store_name || "La Rosinelda",
       tagline: settingsMap.store_tagline || "Heladería · Frutería · Cafetería · Desde 1988",
-      address: settingsMap.store_address || "Av. Mariano Acosta y Teodoro Gómez, Ibarra",
-      phone: settingsMap.store_phone || "(06) 295-1988 (demo)",
-      hours: settingsMap.store_hours || "Lunes a Domingo · 10:00 – 21:00",
+      address: settingsMap.store_address || "Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Imbabura",
+      phone: settingsMap.store_phone || "",
+      hours: settingsMap.store_hours || "Lunes a Domingo · 09:30 – 19:30",
       ivaRateBps: Number(settingsMap.iva_rate_bps || 1500),
     },
     products: products.map(product => ({
