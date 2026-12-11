@@ -171,6 +171,7 @@ export function InventoryManager({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              data-tour="supplies"
               aria-pressed={tab === "supplies"}
               onClick={() => setTab("supplies")}
               className="rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
@@ -184,6 +185,7 @@ export function InventoryManager({
             </button>
             <button
               type="button"
+              data-tour="movements"
               aria-pressed={tab === "movements"}
               onClick={() => setTab("movements")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"

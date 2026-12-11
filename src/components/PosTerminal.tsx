@@ -465,6 +465,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
       <button
         type="button"
         disabled={cart.length === 0 || (!consumerFinal && (!customerName.trim() || !customerIdNumber.trim()))}
+        data-tour="checkout"
         onClick={openCheckout}
         className="w-full rounded-2xl py-3.5 text-sm font-extrabold text-white shadow-md disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-transform active:scale-99"
         style={{ backgroundColor: "var(--brand-berry)" }}
@@ -496,6 +497,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
             <button
               type="button"
               onClick={() => setBuilderMode((v) => !v)}
+              data-tour="builder"
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
               style={{
                 backgroundColor: builderMode ? "var(--brand-berry)" : "var(--berry-soft)",
@@ -701,10 +703,10 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
         </section>
 
         {/* Botón flotante móvil para abrir el ticket */}
-        {cart.length > 0 && (
-          <div className="lg:hidden fixed bottom-4 inset-x-4 z-20">
+          <div data-tour-fixed="" data-empty={cart.length === 0} className="wr-mobile-order lg:hidden fixed bottom-4 inset-x-4 z-20">
             <button
               type="button"
+              data-tour="checkout"
               onClick={() => setMobileCartOpen(true)}
               className="w-full rounded-2xl px-4 py-3.5 text-sm font-extrabold text-white shadow-xl flex items-center justify-between cursor-pointer"
               style={{ backgroundColor: "var(--brand-royal)" }}
@@ -716,7 +718,6 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
               <span className="tabular-nums">Cobrar {formatUsd(totals.totalCents)}</span>
             </button>
           </div>
-        )}
 
         {/* Columna derecha: Ticket / Orden actual */}
         {mobileCartOpen ? (

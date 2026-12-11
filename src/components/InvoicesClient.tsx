@@ -126,6 +126,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
           <div className="flex gap-2">
             <button
               type="button"
+              data-tour="invoices"
               aria-pressed={tab === "invoices"}
               onClick={() => setTab("invoices")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
@@ -140,6 +141,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
             </button>
             <button
               type="button"
+              data-tour="attempts"
               aria-pressed={tab === "payments"}
               onClick={() => setTab("payments")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"

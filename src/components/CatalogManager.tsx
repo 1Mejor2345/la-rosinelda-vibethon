@@ -268,6 +268,7 @@ export function CatalogManager({
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
+              data-tour="products"
               aria-pressed={tab === "products"}
               onClick={() => setTab("products")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
@@ -282,6 +283,7 @@ export function CatalogManager({
             </button>
             <button
               type="button"
+              data-tour="offers"
               aria-pressed={tab === "promotions"}
               onClick={() => setTab("promotions")}
               className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"

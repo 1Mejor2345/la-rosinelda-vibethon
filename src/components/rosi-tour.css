@@ -1,0 +1,113 @@
+.rosi-guide-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: 3px .8rem 3px 4px;
+  border: 1px solid #ae8c71;
+  border-radius: 99px;
+  background: #fff5e5;
+  color: #492817;
+  font: 700 .85rem/1.1 var(--font-display), sans-serif;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rosi-guide-launch img { width: 32px; height: 32px; border-radius: 50%; }
+.rosi-guide-launch:hover { background: #ffe7ae; }
+.wr-top .rosi-guide-launch { margin-left: auto; }
+.rosi-tour-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  overscroll-behavior: contain;
+  color: #492817;
+}
+.rosi-tour-dialog:modal { background: transparent; }
+.rosi-tour-dialog::backdrop { background: transparent; backdrop-filter: none; }
+html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
+.rosi-tour-spot {
+  position: absolute;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 3px solid #ffd456;
+  border-radius: 12px;
+  background: transparent;
+  box-shadow: 0 0 0 2px #63361e, 0 0 0 200vmax #28190fc4;
+  cursor: pointer;
+}
+.rosi-tour-pointer {
+  position: absolute;
+  bottom: -9px;
+  right: 5px;
+  color: #502913;
+  fill: #ffdc70;
+  stroke-width: 2px;
+  filter: drop-shadow(0 1px 2px #fff);
+}
+.rosi-tour-card {
+  position: absolute;
+  box-sizing: border-box;
+  width: min(342px, calc(100% - 16px));
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 9px 14px 13px;
+  border-radius: 20px;
+  border: 1px solid #d7bda0;
+  background: #fff9ef;
+  box-shadow: 0 6px 25px #24140940;
+  color: #422416;
+  text-align: start;
+}
+.rosi-tour-top, .rosi-tour-caption, .rosi-tour-actions, .rosi-tour-card button {
+  display: flex;
+  align-items: center;
+}
+.rosi-tour-top { justify-content: space-between; gap: .5rem; font-size: .78rem; }
+.rosi-tour-top > span { color: #784425; font-weight: 700; }
+.rosi-tour-top b { padding-inline: .15em; }
+.rosi-tour-card button {
+  justify-content: center;
+  gap: .35rem;
+  min-height: 40px;
+  border-radius: 99px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rosi-tour-top button { min-height: 32px; padding: 0 .25rem 0 .5rem; }
+.rosi-tour-caption { gap: .8rem; padding-block: 2px 8px; }
+.rosi-tour-caption img { width: 70px; height: 75px; object-fit: contain; flex: none; mix-blend-mode: multiply; }
+.rosi-tour-caption p { margin: 0; font: 700 1.1rem/1.2 var(--font-display), sans-serif; text-wrap: pretty; }
+.rosi-tour-actions { gap: 6px; border-top: 1px solid #e7d6bf; padding-top: 9px; }
+.rosi-tour-actions button { padding: 0 .65rem; font-size: .85rem; }
+.rosi-tour-auto { margin-right: auto; }
+.rosi-tour-actions .rosi-tour-next { background: #8f1930; color: #fff; padding-inline: 1rem; }
+.rosi-tour-card button:disabled { opacity: .4; cursor: default; }
+.rosi-tour-card button:enabled:hover { background: #f6e4c9; }
+.rosi-tour-card .rosi-tour-next:hover { background: #681024; }
+.rosi-tour-dialog button:focus-visible { outline: 3px solid #a41935; outline-offset: 2px; }
+.rosi-tour-dialog .rosi-tour-spot:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+@media (prefers-reduced-motion: no-preference) {
+  .rosi-tour-caption img { animation: rosi-hello .28s ease-out; }
+  .rosi-tour-pointer { animation: rosi-point 1.4s ease-in-out 2; }
+  @keyframes rosi-hello { from { transform: translateY(5px); } to { transform: none; } }
+  @keyframes rosi-point { 50% { transform: translate(3px, 3px); } }
+}
+@media (max-width: 420px) { .wr-top .wr-mobile-label { display: none; } }
+@media (max-height: 460px) {
+  .rosi-tour-card { padding-block: 4px 6px; }
+  .rosi-tour-caption img { width: 46px; height: 48px; }
+  .rosi-tour-actions { padding-top: 4px; }
+}
+@media print { .rosi-guide-launch, .rosi-tour-dialog { display: none !important; } }

@@ -230,7 +230,7 @@ export function DashboardClient({
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <div className="flex items-center justify-between">
-              <h2 className="font-bold text-sm flex items-center gap-2">
+              <h2 data-tour="payments" className="font-bold text-sm flex items-center gap-2">
                 <Receipt className="w-4 h-4" style={{ color: "var(--brand-royal)" }} />
                 Ventas por forma de pago
               </h2>
@@ -267,7 +267,7 @@ export function DashboardClient({
 
             {/* Configuración rápida IVA */}
             <div className="pt-4 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
-              <h3 className="text-xs font-bold flex items-center gap-1.5">
+              <h3 data-tour="tax" className="text-xs font-bold flex items-center gap-1.5">
                 <Settings2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
                 IVA aplicado en caja
               </h3>
@@ -448,7 +448,7 @@ export function DashboardClient({
           style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-bold text-sm flex items-center gap-2">
+            <h2 data-tour="support" className="font-bold text-sm flex items-center gap-2">
               <MessageSquare className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
               Consultas desde la web
             </h2>

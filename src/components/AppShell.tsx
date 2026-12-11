@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ArrowUpRight, BarChart3, ChefHat, FileText, IceCreamCone, LogOut, Menu, PackageCheck, ShoppingBag, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { RosiTour } from "./RosiTour";
 import type { UserRole } from "@/lib/auth";
 import "./workroom.css";
 
@@ -88,6 +89,7 @@ export function AppShell({ user, children }: { user: NavUser; children: ReactNod
           </button>
           <span className="wr-desktop-label">Heladería, frutería y cafetería</span>
           <span className="wr-mobile-label">Equipo de la casa</span>
+          <RosiTour area="staff" path={path} />
           <ThemeToggle />
         </header>
         <main key={path} id="contenido-interno" tabIndex={-1} className="wr-main">
