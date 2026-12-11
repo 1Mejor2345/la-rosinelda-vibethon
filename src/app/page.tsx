@@ -1,7 +1,8 @@
 import { StorefrontPage } from "@/components/StorefrontPage";
+import { publicMetadata } from "@/lib/public-seo";
 
 export const dynamic = "force-dynamic";
-export const metadata = { alternates: { canonical: "/", languages: { es: "/", en: "/en" } } };
+export const metadata = publicMetadata("home", "es");
 
 export default function HomePage() {
   return <StorefrontPage />;

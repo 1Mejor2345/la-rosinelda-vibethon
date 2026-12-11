@@ -1,23 +1,8 @@
 import type { MetadataRoute } from "next";
+import { publicPages, SITE_ORIGIN } from "@/lib/public-seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  return [
-    {
-      url: "https://la-rosinelda.vercel.app",
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: "https://la-rosinelda.vercel.app/en",
-      changeFrequency: "daily",
-      priority: 1,
-    },
-    {
-      url: "https://la-rosinelda.vercel.app/login",
-      lastModified: new Date(),
-      changeFrequency: "monthly",
-      priority: 0.4,
-    },
-  ];
+  return Object.values(publicPages).flatMap(pair =>
+    Object.values(pair).map(path => ({ url: SITE_ORIGIN + path }))
+  );
 }

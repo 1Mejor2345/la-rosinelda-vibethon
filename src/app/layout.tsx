@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
-import blobUrls from "@/db/blob-urls.json";
+import { SITE_ORIGIN, SITE_NAME } from "@/lib/public-seo";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 
 const displayFont = localFont({
@@ -19,55 +19,11 @@ const uiFont = localFont({
   display: "swap",
 });
 
-const heroImage =
-  (blobUrls as Record<string, string>)["copa_rosinelda.webp"] ||
-  "https://la-rosinelda.vercel.app/images/products/copa_rosinelda.webp";
-
 export const metadata: Metadata = {
-  metadataBase: new URL("https://la-rosinelda.vercel.app"),
-  title: {
-    default: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
-    template: "%s · La Rosinelda Ibarra",
-  },
-  description:
-    "Heladería, frutería y cafetería tradicional de Ibarra, Ecuador desde 1988. Helados artesanales y de paila, Copa Rosinelda, ensaladas de frutas y café pasado en Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre.",
-  keywords: [
-    "La Rosinelda",
-    "Heladería Ibarra",
-    "Helados de paila Ibarra",
-    "Frutería Ibarra",
-    "Cafetería Ibarra",
-    "Copa Rosinelda",
-    "Ensalada de frutas Ibarra",
-    "Imbabura Ecuador",
-  ],
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    type: "website",
-    locale: "es_EC",
-    url: "https://la-rosinelda.vercel.app",
-    siteName: "La Rosinelda · Ibarra",
-    title: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
-    description:
-      "Tradición heladera en Ibarra desde 1988. Copas, conos, helados artesanales, fruta fresca y cafetería en Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre.",
-    images: [
-      {
-        url: heroImage,
-        width: 1400,
-        height: 785,
-        alt: "Copa Rosinelda con helado y fruta fresca en Ibarra",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
-    description:
-      "Helados artesanales, ensaladas de frutas y cafetería tradicional en el corazón de Ibarra desde 1988.",
-    images: [heroImage],
-  },
+  metadataBase: new URL(SITE_ORIGIN),
+  title: SITE_NAME,
+  robots: { index: false, follow: false },
+  verification: { google: "NgY2w5T5cLm4TEURpKKPyZ8PPSrtzCEAKfYOYKd-7tc" },
 };
 
 export default async function RootLayout({

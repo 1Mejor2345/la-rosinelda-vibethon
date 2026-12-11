@@ -246,6 +246,10 @@ El script consulta por defecto `http://127.0.0.1:3099`. Puedes indicar otro serv
 
 ## Infraestructura del concurso
 
+El [sitemap XML](https://la-rosinelda.vercel.app/sitemap.xml) enumera la portada y la carta completa en español e inglés. La carta se enlaza desde el pie de la portada y entrega productos, precios y descripciones en el HTML. [Carta en español](https://la-rosinelda.vercel.app/carta) · [Carta en inglés](https://la-rosinelda.vercel.app/en/menu)
+
+La propiedad de Google Search Console usa el prefijo de URL `https://la-rosinelda.vercel.app/`. El archivo de verificación en `public/` y la etiqueta en la portada permiten acreditar y conservar la propiedad. En Search Console, el informe «Sitemaps» permite enviar `sitemap.xml` y «Inspección de URLs» muestra si Google ya ha indexado una página. [Ayuda de Google sobre verificación](https://support.google.com/webmasters/answer/9008080?hl=es)
+
 El proyecto de Vercel utiliza el repositorio de GitHub y la base remota de Turso. Configura `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN` en las variables de entorno del proyecto de Vercel. Para una base nueva, ejecuta la carga inicial con las variables de esa base. Las claves pertenecen al entorno del servidor.
 
 Las bases del VibeThon piden el repositorio público con historial, la URL de producción y un vídeo de YouTube de **2 a 4 minutos**, grabado en la URL de producción. En el vídeo se presenta la heladería, se muestran la vista móvil y la de escritorio, se explica el mapa de datos y se completa una venta hasta comprobar la factura, el inventario y los totales del panel. El cierre se cuenta desde el stream de inauguración, a las 72 horas.

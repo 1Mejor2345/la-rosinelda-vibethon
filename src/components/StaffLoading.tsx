@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function Loading() {
+export default function StaffLoading() {
   return (
     <div
       className="min-h-screen px-4 py-10 mx-auto max-w-6xl space-y-6"

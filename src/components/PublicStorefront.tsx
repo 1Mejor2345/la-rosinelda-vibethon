@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
-import { CATEGORIES } from "@/db/schema";
+import { menuCategories } from "@/lib/menu-categories";
 import { formatUsd } from "@/lib/money";
 import blobs from "@/db/blob-urls.json";
 import { ParlorHeader } from "./ParlorHeader";
@@ -67,8 +67,7 @@ export function PublicStorefront({
   const menuList = useRef<HTMLDivElement>(null);
   const [detail, setDetail] = useState<Product | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const categoryNames = { copas: "Sundaes", sabores: "Flavors", conos: "Cones", toppings: "Toppings", bebidas: "Drinks", postres: "Desserts & fruit" };
-  const categories = CATEGORIES.map(c => ({ ...c, label: english ? categoryNames[c.id] : c.label })).filter((c) =>
+  const categories = menuCategories(english).filter((c) =>
     products.some((p) => p.category === c.id),
   );
   const suggested = products.find(
@@ -82,6 +81,12 @@ export function PublicStorefront({
   const signatures = houseSlugs.flatMap((slug) =>
     products.filter((product) => product.slug === slug),
   );
+  const featuredOffers = ["waffle-fresas-helado", "copa-rosinelda", "cono-artesanal-doble"].flatMap(slug => {
+    const product = products.find(item => item.slug === slug);
+    const offer = promotions.find(item => item.productId === product?.id);
+    return offer ? [offer] : [];
+  });
+  const orderedOffers = [...featuredOffers, ...promotions.filter(offer => !featuredOffers.includes(offer))];
   const filtered =
     category === "all"
       ? [
@@ -251,24 +256,30 @@ export function PublicStorefront({
           )}
         </section>
         <SundaeStudio english={english} products={products} ivaRateBps={store.ivaRateBps} />
-        <section id="promociones" className="promos parlor-width">
-            <h2>{english ? "Specials" : "Promociones"}</h2>
-            {!promotions.length && <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
-            <div className="promo-list">
-              {promotions.map((p) => (
-                <article key={p.id}>
-                  <Photo src={p.imageUrl} alt="" loading="lazy" />
-                  <div>
-                    <h3>{p.title}</h3>
-                    <p>{p.subtitle}</p>
-                    {p.discountPercent > 0 && (
-                      <small>{p.discountPercent}% {english ? "off" : "de descuento"}</small>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
+        <section id="promociones" className="promos" aria-labelledby="promos-title">
+          <div className="parlor-width">
+            <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
+            {orderedOffers.length ? (
+              <div className="promo-list">
+                {orderedOffers.map(offer => (
+                  <article key={offer.id}>
+                    <Photo src={offer.imageUrl} alt="" loading="lazy" />
+                    <div className="promo-copy">
+                      <h3>{offer.title}</h3>
+                      {offer.discountPercent > 0 && (
+                        <small>
+                          <span aria-hidden="true">−{offer.discountPercent}&nbsp;%</span>
+                          <span className="sr-only">{offer.discountPercent}% {english ? "off" : "de descuento"}</span>
+                        </small>
+                      )}
+                      {offer.subtitle && <p>{offer.subtitle}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
+          </div>
+        </section>
         <ParlorVisit store={store} english={english} />
       </main>
       <ParlorFooter english={english} store={store} />

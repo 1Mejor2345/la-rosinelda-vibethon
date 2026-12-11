@@ -1,37 +1,37 @@
-import React from "react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { PublicStorefront } from "@/components/PublicStorefront";
-import blobUrls from "@/db/blob-urls.json";
-
 import { englishCatalog } from "@/lib/english-catalog";
-
-const HERO_IMAGE =
-  (blobUrls as Record<string, string>)["copa_rosinelda.webp"] ||
-  "https://la-rosinelda.vercel.app/images/products/copa_rosinelda.webp";
+import { SITE_NAME, SITE_ORIGIN, SUNDAE_IMAGE, publicPages } from "@/lib/public-seo";
 
 export async function StorefrontPage({ english = false }: { english?: boolean }) {
   const catalog = await getPublicCatalogData();
   const data = english ? await englishCatalog(catalog) : catalog;
 
-  const jsonLd = {
-    "@context": "https://schema.org",
+  const { store } = catalog;
+  const ibarraAddress = store.address.match(/^(.+),\s*Ibarra,\s*Imbabura(?:,\s*Ecuador)?$/i);
+  const daily = store.hours.match(/^lunes\s+a\s+domingo\s*·\s*((?:[01]\d|2[0-3]):[0-5]\d)\s*[–—-]\s*((?:[01]\d|2[0-3]):[0-5]\d)$/i);
+  const phone = store.phone.replace(/[\s().-]/g, "");
+  const business = {
+    "@id": SITE_ORIGIN + "/#heladeria",
     "@type": "IceCreamShop",
-    name: "Heladería La Rosinelda",
+    name: store.name,
     description: english ? "Ice cream, fresh fruit and coffee in Ibarra since 1988." :
-      "Heladería, frutería y cafetería tradicional de Ibarra desde 1988. Copas heladas, helados artesanales, ensaladas de frutas y café pasado.",
-    url: english ? "https://la-rosinelda.vercel.app/en" : "https://la-rosinelda.vercel.app",
-    image: HERO_IMAGE,
+      "Heladería, frutería y cafetería de Ibarra desde 1988.",
+    url: SITE_ORIGIN + "/",
+    image: SUNDAE_IMAGE,
+    logo: SITE_ORIGIN + "/brand/rosinelda_logo_Color.svg",
     foundingDate: "1988",
-    priceRange: "$$",
+    telephone: /^\+?\d{7,15}$/.test(phone) ? phone : undefined,
+    email: store.contactEmail || undefined,
+    sameAs: [store.facebookUrl, store.instagramUrl].filter(url => url.startsWith("https://")),
+    hasMenu: SITE_ORIGIN + publicPages.menu[english ? "en" : "es"],
     servesCuisine: english ? ["Ice cream", "Fruit salads", "Coffee"] : ["Helados artesanales", "Ensaladas de frutas", "Cafetería"],
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre",
-      addressLocality: "Ibarra",
-      addressRegion: "Imbabura",
-      addressCountry: "EC",
+      streetAddress: ibarraAddress?.[1] ?? store.address,
+      ...(ibarraAddress && { addressLocality: "Ibarra", addressRegion: "Imbabura", addressCountry: "EC" }),
     },
-    openingHoursSpecification: [
+    openingHoursSpecification: daily ? [
       {
         "@type": "OpeningHoursSpecification",
         dayOfWeek: [
@@ -43,9 +43,16 @@ export async function StorefrontPage({ english = false }: { english?: boolean })
           "Saturday",
           "Sunday",
         ],
-        opens: "09:30",
-        closes: "19:30",
+        opens: daily[1],
+        closes: daily[2],
       },
+    ] : undefined,
+  };
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      { "@type": "WebSite", "@id": SITE_ORIGIN + "/#website", url: SITE_ORIGIN + "/", name: SITE_NAME, publisher: { "@id": business["@id"] } },
+      business,
     ],
   };
 
@@ -53,7 +60,7 @@ export async function StorefrontPage({ english = false }: { english?: boolean })
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <PublicStorefront
         english={english}

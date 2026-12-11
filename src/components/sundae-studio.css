@@ -3,15 +3,15 @@
   --studio-paper: light-dark(var(--brand-cream), #251b24);
   --studio-edge: light-dark(var(--brand-brown-light), var(--brand-beige));
   --studio-inset: 84px;
-  --studio-space: clamp(1.25rem, 3.5vw, 3.25rem);
   --studio-title: clamp(2.25rem, 4.8vw, 4.5rem);
   --studio-gap: clamp(.6rem, 1.35vw, 1.2rem);
-  --studio-budget: calc(100svh - var(--studio-inset) - var(--dock-offset, 0px) - var(--studio-space) - var(--studio-title) - var(--studio-gap) - .6rem);
+  --studio-budget: calc(100svh - var(--studio-inset) - var(--dock-offset, 0px) - 2 * var(--section-visible-space) - var(--studio-title) - var(--studio-gap));
   color: var(--studio-ink);
   background: light-dark(#e9f7fc, #192c36);
-  padding: var(--studio-space) 0;
+  padding-block: var(--section-space);
 }
-.parlor section.sundae-studio[id], .studio-board { scroll-margin-top: var(--studio-inset); }
+.parlor section.sundae-studio[id] { scroll-margin-top: calc(var(--studio-inset) - var(--section-anchor-trim)); }
+.studio-board { scroll-margin-top: var(--studio-inset); }
 .studio-wrap {
   --studio-gutter: max(5vw, calc((100vw - 1160px) / 2));
   width: min(1160px, 90%);
@@ -463,7 +463,6 @@
   .sundae-studio {
     --studio-inset: 64px;
     --studio-title: clamp(1.95rem, 6vw, 2.7rem);
-    --studio-space: clamp(.8rem, 2.8vw, 1.5rem);
     --studio-gap: .55rem;
   }
   .studio-action {
@@ -518,7 +517,6 @@
 @media (max-width: 720px) and (orientation: portrait) and (max-height: 650px) {
   .sundae-studio {
     --studio-inset: 61px;
-    --studio-space: .4rem;
     --studio-title: 1.75rem;
     --studio-gap: .25rem;
   }
@@ -529,7 +527,6 @@
 @media (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
   .sundae-studio {
     --studio-title: 1.7rem;
-    --studio-space: .45rem;
     --studio-gap: .3rem;
   }
   .studio-board { height: max(11.25rem, var(--studio-budget)); }
@@ -546,7 +543,7 @@
   .studio-action output { font-size: 1.2rem; }
 }
 @media (min-width: 560px) and (max-width: 760px) and (orientation: landscape) and (max-height: 500px) {
-  .studio-board { height: max(11.25rem, calc(var(--studio-budget) + .8rem)); }
+  .studio-board { height: max(10rem, calc(var(--studio-budget) + .8rem)); }
 }
 @media (max-width: 720px) and (orientation: portrait) and (max-height: 650px),
        (min-width: 560px) and (orientation: landscape) and (max-height: 500px) {
