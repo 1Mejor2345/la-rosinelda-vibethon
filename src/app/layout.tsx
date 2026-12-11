@@ -1,23 +1,73 @@
 import type { Metadata } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Open_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
+import blobUrls from "@/db/blob-urls.json";
+import { RouteProgressBar } from "@/components/RouteProgressBar";
 
-const displayFont = Fraunces({
-  subsets: ["latin"],
+const displayFont = localFont({
+  src: "../../public/fonts/MyriadPro-Bold.otf",
   variable: "--font-display",
-  weight: ["600", "700"],
+  weight: "700",
+  display: "swap",
 });
 
-const uiFont = Plus_Jakarta_Sans({
+const uiFont = Open_Sans({
   subsets: ["latin"],
   variable: "--font-ui",
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
+const heroImage =
+  (blobUrls as Record<string, string>)["hero_rosinelda.webp"] ||
+  "https://la-rosinelda.vercel.app/images/products/hero_rosinelda.webp";
+
 export const metadata: Metadata = {
-  title: "La Rosinelda · Heladería, Frutería y Cafetería desde 1988",
+  metadataBase: new URL("https://la-rosinelda.vercel.app"),
+  title: {
+    default: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
+    template: "%s · La Rosinelda Ibarra",
+  },
   description:
-    "Sistema de gestión POS, inventario, facturación y catálogo público de La Rosinelda en Ibarra, Imbabura. VIBETHON 2026.",
+    "Heladería, frutería y cafetería tradicional de Ibarra, Ecuador desde 1988. Helados artesanales y de paila, Copa Rosinelda, ensaladas de frutas y café pasado en Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre.",
+  keywords: [
+    "La Rosinelda",
+    "Heladería Ibarra",
+    "Helados de paila Ibarra",
+    "Frutería Ibarra",
+    "Cafetería Ibarra",
+    "Copa Rosinelda",
+    "Ensalada de frutas Ibarra",
+    "Imbabura Ecuador",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_EC",
+    url: "https://la-rosinelda.vercel.app",
+    siteName: "La Rosinelda · Ibarra",
+    title: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
+    description:
+      "Tradición heladera en Ibarra desde 1988. Copas, conos, helados artesanales, fruta fresca y cafetería en Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre.",
+    images: [
+      {
+        url: heroImage,
+        width: 1200,
+        height: 750,
+        alt: "Heladería La Rosinelda en Ibarra con ensalada de frutas, waffle y affogato",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "La Rosinelda · Heladería, Frutería y Cafetería en Ibarra desde 1988",
+    description:
+      "Helados artesanales, ensaladas de frutas y cafetería tradicional en el corazón de Ibarra desde 1988.",
+    images: [heroImage],
+  },
 };
 
 export default function RootLayout({
@@ -39,7 +89,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <RouteProgressBar />
+        {children}
+      </body>
     </html>
   );
 }

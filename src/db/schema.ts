@@ -148,12 +148,25 @@ CREATE TABLE IF NOT EXISTS inventory_movements (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS support_tickets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_name TEXT NOT NULL,
+  customer_email TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  message TEXT NOT NULL,
+  ai_context TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL CHECK (status IN ('open', 'resolved')) DEFAULT 'open',
+  email_sent INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_products_category_active ON products(category, active);
 CREATE INDEX IF NOT EXISTS idx_sales_created_status ON sales(created_at, status);
 CREATE INDEX IF NOT EXISTS idx_invoices_status_issued ON invoices(status, issued_at);
 CREATE INDEX IF NOT EXISTS idx_payments_status_created ON payments(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_movements_supply_created ON inventory_movements(supply_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_recipes_product ON product_recipes(product_id);
+CREATE INDEX IF NOT EXISTS idx_support_tickets_status_created ON support_tickets(status, created_at);
 `;
 
 export const CATEGORIES = [

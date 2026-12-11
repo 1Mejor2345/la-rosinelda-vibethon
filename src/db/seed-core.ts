@@ -32,9 +32,9 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
     ["store_name", "La Rosinelda"],
     ["store_tagline", "Heladería · Frutería · Cafetería · Desde 1988"],
     ["store_ruc", "1091748800001"],
-    ["store_address", "Av. Mariano Acosta y Teodoro Gómez, Ibarra, Imbabura"],
+    ["store_address", "Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Imbabura"],
     ["store_phone", "(06) 295-1988 · +593 99 000 1988 (demo)"],
-    ["store_hours", "Lunes a Domingo · 10:00 – 21:00"],
+    ["store_hours", "Lunes a Domingo · 09:30 – 19:30"],
   ];
   for (const [key, value] of defaultSettings) {
     await db.execute({
@@ -42,6 +42,16 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       args: [key, value, now],
     });
   }
+
+  // Actualizar dirección y horario reales de Ibarra si siguen con el placeholder anterior
+  await db.execute({
+    sql: `UPDATE settings SET value = ?, updated_at = ? WHERE key = 'store_address' AND value = 'Av. Mariano Acosta y Teodoro Gómez, Ibarra, Imbabura'`,
+    args: ["Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Imbabura", now],
+  });
+  await db.execute({
+    sql: `UPDATE settings SET value = ?, updated_at = ? WHERE key = 'store_hours' AND value = 'Lunes a Domingo · 10:00 – 21:00'`,
+    args: ["Lunes a Domingo · 09:30 – 19:30", now],
+  });
 
   // 2. Usuarios por rol
   await db.execute({
@@ -588,6 +598,23 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       sql: `INSERT INTO payments (sale_id, cashier_id, method, amount_cents, received_cents, change_cents, reference, card_last4, status, rejection_reason, created_at)
             VALUES (NULL, ?, 'card', 950, NULL, NULL, 'REJ-TEST-0002', '0002', 'rejected', 'Tarjeta rechazada por regla de prueba (fondos insuficientes)', ?)`,
       args: [cashierId, new Date(Date.now() - 32 * 60 * 1000).toISOString()],
+    });
+  }
+
+  // 6. Consulta inicial de cliente para demostrar atención y seguimiento en Panel
+  const ticketCheck = await db.execute("SELECT COUNT(*) AS cnt FROM support_tickets");
+  if (Number(ticketCheck.rows[0]?.cnt || 0) === 0) {
+    await db.execute({
+      sql: `INSERT INTO support_tickets (customer_name, customer_email, subject, message, ai_context, status, email_sent, created_at)
+            VALUES (?, ?, ?, ?, ?, 'open', 0, ?)`,
+      args: [
+        "María Fernanda Andrade",
+        "mafe.andrade@ejemplo.ec",
+        "Reserva familiar para 25 copas en Ibarra",
+        "Hola, quisiéramos cotizar 25 Copas Rosinelda y 10 Waffles para el sábado a las 16:00.",
+        "Derivado desde Rosi Asistente por solicitud de evento grupal.",
+        now,
+      ],
     });
   }
 
