@@ -1,0 +1,725 @@
+"use client";
+
+import React, { useRef, useState } from "react";
+import {
+  Edit3,
+  IceCreamCone,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import { AppShell, type NavUser } from "./AppShell";
+import { CATEGORIES } from "@/db/schema";
+import { dollarsToCents, formatUsd } from "@/lib/money";
+import type { ProductDto } from "@/lib/catalog";
+
+interface SupplyOption {
+  id: number;
+  name: string;
+  unit: string;
+}
+
+interface PromoDto {
+  id: number;
+  title: string;
+  subtitle: string;
+  badge: string;
+  discountPercent: number;
+  productId: number | null;
+  imageUrl: string;
+  active: boolean;
+}
+
+interface CatalogManagerProps {
+  user: NavUser;
+  initialProducts: ProductDto[];
+  supplies: SupplyOption[];
+  initialPromotions: PromoDto[];
+}
+
+export function CatalogManager({
+  user,
+  initialProducts,
+  supplies,
+  initialPromotions,
+}: CatalogManagerProps) {
+  const [tab, setTab] = useState<"products" | "promotions">("products");
+  const [products, setProducts] = useState<ProductDto[]>(initialProducts);
+  const [promotions, setPromotions] = useState<PromoDto[]>(initialPromotions);
+
+  // Modal producto
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("copas");
+  const [priceStr, setPriceStr] = useState("3.50");
+  const [description, setDescription] = useState("");
+  const [imageUrl, setImageUrl] = useState("/images/products/copa_rosinelda.webp");
+  const [active, setActive] = useState(true);
+  const [featured, setFeatured] = useState(false);
+  const [recipes, setRecipes] = useState<Array<{ supplyId: number; qtyRequired: number }>>([]);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  // Modal promoción
+  const promoDialogRef = useRef<HTMLDialogElement>(null);
+  const [editingPromoId, setEditingPromoId] = useState<number | null>(null);
+  const [promoTitle, setPromoTitle] = useState("");
+  const [promoSubtitle, setPromoSubtitle] = useState("");
+  const [promoBadge, setPromoBadge] = useState("PROMO");
+  const [promoDiscount, setPromoDiscount] = useState("15");
+  const [promoProductId, setPromoProductId] = useState<string>("");
+  const [promoImage, setPromoImage] = useState("/images/products/copa_rosinelda.webp");
+  const [promoActive, setPromoActive] = useState(true);
+
+  const reloadAll = async () => {
+    const [pRes, prRes] = await Promise.all([fetch("/api/products"), fetch("/api/promotions")]);
+    if (pRes.ok) {
+      const pd = await pRes.json();
+      setProducts(pd.products);
+    }
+    if (prRes.ok) {
+      const prd = await prRes.json();
+      setPromotions(prd.promotions);
+    }
+  };
+
+  const openNewProduct = () => {
+    setEditingId(null);
+    setName("");
+    setCategory("copas");
+    setPriceStr("3.50");
+    setDescription("");
+    setImageUrl("/images/products/copa_rosinelda.webp");
+    setActive(true);
+    setFeatured(false);
+    setRecipes(supplies[0] ? [{ supplyId: supplies[0].id, qtyRequired: 80 }] : []);
+    setFormError("");
+    dialogRef.current?.showModal();
+  };
+
+  const openEditProduct = (p: ProductDto) => {
+    setEditingId(p.id);
+    setName(p.name);
+    setCategory(p.category);
+    setPriceStr((p.priceCents / 100).toFixed(2));
+    setDescription(p.description);
+    setImageUrl(p.imageUrl);
+    setActive(p.active);
+    setFeatured(p.featured);
+    setRecipes(p.recipes.map((r) => ({ supplyId: r.supplyId, qtyRequired: r.qtyRequired })));
+    setFormError("");
+    dialogRef.current?.showModal();
+  };
+
+  const handleImageUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setFormError("");
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "No se pudo subir la imagen.");
+      } else {
+        setImageUrl(data.url);
+      }
+    } catch {
+      setFormError("Error subiendo imagen.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const saveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    setFormError("");
+    try {
+      const payload = {
+        name,
+        category,
+        priceCents: dollarsToCents(priceStr),
+        description,
+        imageUrl,
+        active,
+        featured,
+        recipes: recipes.filter((r) => r.supplyId > 0 && r.qtyRequired > 0),
+      };
+      const res = await fetch(editingId ? `/api/products/${editingId}` : "/api/products", {
+        method: editingId ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "Error guardando producto.");
+        setSaving(false);
+        return;
+      }
+      dialogRef.current?.close();
+      await reloadAll();
+    } catch {
+      setFormError("Error de conexión.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleProductActive = async (p: ProductDto) => {
+    await fetch(`/api/products/${p.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ active: !p.active }),
+    });
+    await reloadAll();
+  };
+
+  const openPromoModal = (pr?: PromoDto) => {
+    if (pr) {
+      setEditingPromoId(pr.id);
+      setPromoTitle(pr.title);
+      setPromoSubtitle(pr.subtitle);
+      setPromoBadge(pr.badge);
+      setPromoDiscount(String(pr.discountPercent));
+      setPromoProductId(pr.productId ? String(pr.productId) : "");
+      setPromoImage(pr.imageUrl || "/images/products/copa_rosinelda.webp");
+      setPromoActive(pr.active);
+    } else {
+      setEditingPromoId(null);
+      setPromoTitle("");
+      setPromoSubtitle("");
+      setPromoBadge("PROMO");
+      setPromoDiscount("15");
+      setPromoProductId("");
+      setPromoImage("/images/products/copa_rosinelda.webp");
+      setPromoActive(true);
+    }
+    promoDialogRef.current?.showModal();
+  };
+
+  const savePromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await fetch("/api/promotions", {
+      method: editingPromoId ? "PATCH" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        id: editingPromoId,
+        title: promoTitle,
+        subtitle: promoSubtitle,
+        badge: promoBadge,
+        discountPercent: Number(promoDiscount) || 0,
+        productId: promoProductId ? Number(promoProductId) : null,
+        imageUrl: promoImage,
+        active: promoActive,
+      }),
+    });
+    promoDialogRef.current?.close();
+    await reloadAll();
+  };
+
+  return (
+    <AppShell user={user}>
+      <div className="space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold">Catálogo y Promociones</h1>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Cada cambio de precio, estado o promoción se refleja al instante en el POS y en el sitio público.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setTab("products")}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
+              style={{
+                backgroundColor: tab === "products" ? "var(--brand-royal)" : "var(--bg-surface)",
+                color: tab === "products" ? "#fff" : "var(--text-main)",
+                borderColor: tab === "products" ? "var(--brand-royal)" : "var(--border-subtle)",
+              }}
+            >
+              <IceCreamCone className="w-3.5 h-3.5" />
+              Productos ({products.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTab("promotions")}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
+              style={{
+                backgroundColor: tab === "promotions" ? "var(--brand-berry)" : "var(--bg-surface)",
+                color: tab === "promotions" ? "#fff" : "var(--text-main)",
+                borderColor: tab === "promotions" ? "var(--brand-berry)" : "var(--border-subtle)",
+              }}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Promociones ({promotions.length})
+            </button>
+            {tab === "products" ? (
+              <button
+                type="button"
+                onClick={openNewProduct}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--brand-berry)" }}
+              >
+                <Plus className="w-4 h-4" />
+                Nuevo Producto
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openPromoModal()}
+                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
+                style={{ backgroundColor: "var(--brand-royal)" }}
+              >
+                <Plus className="w-4 h-4" />
+                Nueva Promoción
+              </button>
+            )}
+          </div>
+        </div>
+
+        {tab === "products" ? (
+          <div
+            className="rounded-2xl border table-wrapper"
+            tabIndex={0}
+            role="region"
+            aria-label="Catálogo de productos"
+            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+          >
+            <table className="data-table data-table-responsive text-xs">
+              <thead>
+                <tr>
+                  <th>Producto</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Receta (insumos)</th>
+                  <th>Estado</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map((p) => (
+                  <tr key={p.id}>
+                    <th className="text-left">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          className="w-12 h-9 rounded-lg object-cover shrink-0 border"
+                          style={{ borderColor: "var(--border-subtle)" }}
+                        />
+                        <div>
+                          <span className="font-bold block">{p.name}</span>
+                          <span className="text-[11px] font-normal line-clamp-1" style={{ color: "var(--text-muted)" }}>
+                            {p.description}
+                          </span>
+                        </div>
+                      </div>
+                    </th>
+                    <td data-label="Categoría" className="capitalize font-semibold">
+                      {p.category}
+                    </td>
+                    <td data-label="Precio" className="font-extrabold tabular-nums text-sm" style={{ color: "var(--brand-royal)" }}>
+                      {formatUsd(p.priceCents)}
+                    </td>
+                    <td data-label="Receta">
+                      <div className="flex flex-wrap gap-1">
+                        {p.recipes.map((r) => (
+                          <span
+                            key={r.supplyId}
+                            className="rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                            style={{ backgroundColor: "var(--bg-subtle)" }}
+                          >
+                            {r.supplyName}: {r.qtyRequired} {r.supplyUnit}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td data-label="Estado">
+                      <button
+                        type="button"
+                        onClick={() => toggleProductActive(p)}
+                        className="rounded-full px-2.5 py-1 text-[11px] font-bold cursor-pointer"
+                        style={{
+                          backgroundColor: p.active ? "#dcfce7" : "#f3f4f6",
+                          color: p.active ? "#166534" : "#6b7280",
+                        }}
+                      >
+                        {p.active ? "Activo" : "Inactivo"}
+                      </button>
+                    </td>
+                    <td data-label="Acciones">
+                      <button
+                        type="button"
+                        onClick={() => openEditProduct(p)}
+                        className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-bold border cursor-pointer"
+                        style={{ borderColor: "var(--border-subtle)" }}
+                      >
+                        <Edit3 className="w-3.5 h-3.5" />
+                        Editar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {promotions.map((pr) => (
+              <article
+                key={pr.id}
+                className="rounded-2xl border overflow-hidden flex flex-col justify-between"
+                style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+              >
+                <div>
+                  <img src={pr.imageUrl} alt={pr.title} className="w-full h-36 object-cover" />
+                  <div className="p-4 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span
+                        className="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold text-white"
+                        style={{ backgroundColor: "var(--brand-berry)" }}
+                      >
+                        {pr.badge} · {pr.discountPercent}% OFF
+                      </span>
+                      <span className="text-[11px] font-bold" style={{ color: pr.active ? "#166534" : "#6b7280" }}>
+                        {pr.active ? "Visible en sitio" : "Oculta"}
+                      </span>
+                    </div>
+                    <h2 className="font-bold text-sm">{pr.title}</h2>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      {pr.subtitle}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-4 pb-4">
+                  <button
+                    type="button"
+                    onClick={() => openPromoModal(pr)}
+                    className="w-full rounded-xl py-2 text-xs font-bold border cursor-pointer"
+                    style={{ borderColor: "var(--border-subtle)" }}
+                  >
+                    Editar Promoción
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Modal Crear / Editar Producto */}
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="prod-dialog-title"
+        onClick={(e) => {
+          if (e.target === dialogRef.current) dialogRef.current?.close();
+        }}
+        className="m-auto w-[min(95vw,36rem)] rounded-3xl border p-0 shadow-2xl"
+        style={{ borderColor: "var(--border-subtle)" }}
+      >
+        <form onSubmit={saveProduct} className="p-5 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto">
+          <div className="flex items-center justify-between">
+            <h1 id="prod-dialog-title" className="font-display text-xl font-bold">
+              {editingId ? "Editar Producto" : "Nuevo Producto"}
+            </h1>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              aria-label="Cerrar"
+              className="rounded-xl p-1.5 border cursor-pointer"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Nombre *</label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full rounded-xl border px-3 py-2 text-xs"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Categoría *</label>
+              <select
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="w-full rounded-xl border px-3 py-2 text-xs font-semibold"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold mb-1">Precio USD ($)</label>
+              <input
+                type="number"
+                step="0.05"
+                min="0"
+                required
+                value={priceStr}
+                onChange={(e) => setPriceStr(e.target.value)}
+                className="w-full rounded-xl border px-3 py-2 text-xs font-extrabold tabular-nums"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+              />
+            </div>
+            <div className="flex items-end gap-4 pb-1.5">
+              <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+                Activo
+              </label>
+              <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input type="checkbox" checked={featured} onChange={(e) => setFeatured(e.target.checked)} />
+                Destacado
+              </label>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold mb-1">Descripción breve</label>
+            <input
+              type="text"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full rounded-xl border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            />
+          </div>
+
+          <div className="space-y-2 rounded-2xl border p-3" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-subtle)" }}>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold">Imagen (Vercel Blob)</span>
+              <label className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-white cursor-pointer" style={{ backgroundColor: "var(--brand-royal)" }}>
+                <Upload className="w-3.5 h-3.5" />
+                {uploading ? "Subiendo..." : "Subir foto"}
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => handleImageUpload(e.target.files?.[0])}
+                />
+              </label>
+            </div>
+            <div className="flex items-center gap-3">
+              <img src={imageUrl} alt="Vista previa" className="w-16 h-11 rounded-lg object-cover shrink-0 border" style={{ borderColor: "var(--border-subtle)" }} />
+              <input
+                type="text"
+                value={imageUrl}
+                onChange={(e) => setImageUrl(e.target.value)}
+                className="flex-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-mono"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-surface)" }}
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold">Receta (insumos que descuenta al vender)</span>
+              <button
+                type="button"
+                onClick={() =>
+                  setRecipes((prev) => [
+                    ...prev,
+                    { supplyId: supplies[0]?.id ?? 1, qtyRequired: 50 },
+                  ])
+                }
+                className="text-xs font-bold cursor-pointer"
+                style={{ color: "var(--brand-berry)" }}
+              >
+                + Agregar insumo
+              </button>
+            </div>
+
+            {recipes.map((rc, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <select
+                  value={rc.supplyId}
+                  onChange={(e) =>
+                    setRecipes((prev) =>
+                      prev.map((item, i) => (i === idx ? { ...item, supplyId: Number(e.target.value) } : item))
+                    )
+                  }
+                  className="flex-1 rounded-xl border px-2.5 py-1.5 text-xs"
+                  style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+                >
+                  {supplies.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.unit})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0.1"
+                  value={rc.qtyRequired}
+                  onChange={(e) =>
+                    setRecipes((prev) =>
+                      prev.map((item, i) =>
+                        i === idx ? { ...item, qtyRequired: Number(e.target.value) || 0 } : item
+                      )
+                    )
+                  }
+                  className="w-24 rounded-xl border px-2.5 py-1.5 text-xs tabular-nums"
+                  style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setRecipes((prev) => prev.filter((_, i) => i !== idx))}
+                  aria-label="Quitar insumo"
+                  className="p-1.5 text-red-600 cursor-pointer"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          {formError && <p className="text-xs font-bold text-red-600">{formError}</p>}
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              className="rounded-xl px-4 py-2 text-xs font-bold border cursor-pointer"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-xl px-5 py-2 text-xs font-bold text-white cursor-pointer"
+              style={{ backgroundColor: "var(--brand-berry)" }}
+            >
+              {saving ? "Guardando..." : "Guardar Producto"}
+            </button>
+          </div>
+        </form>
+      </dialog>
+
+      {/* Modal Promociones */}
+      <dialog
+        ref={promoDialogRef}
+        aria-labelledby="promo-dialog-title"
+        onClick={(e) => {
+          if (e.target === promoDialogRef.current) promoDialogRef.current?.close();
+        }}
+        className="m-auto w-[min(95vw,30rem)] rounded-3xl border p-0 shadow-2xl"
+        style={{ borderColor: "var(--border-subtle)" }}
+      >
+        <form onSubmit={savePromo} className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h1 id="promo-dialog-title" className="font-display text-lg font-bold">
+              {editingPromoId ? "Editar Promoción" : "Nueva Promoción"}
+            </h1>
+            <button
+              type="button"
+              onClick={() => promoDialogRef.current?.close()}
+              className="rounded-xl p-1.5 border cursor-pointer"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold mb-1">Título *</label>
+            <input
+              type="text"
+              required
+              value={promoTitle}
+              onChange={(e) => setPromoTitle(e.target.value)}
+              className="w-full rounded-xl border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Descripción breve</label>
+            <input
+              type="text"
+              value={promoSubtitle}
+              onChange={(e) => setPromoSubtitle(e.target.value)}
+              className="w-full rounded-xl border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <label className="block text-xs font-bold mb-1">Etiqueta</label>
+              <input
+                type="text"
+                value={promoBadge}
+                onChange={(e) => setPromoBadge(e.target.value)}
+                className="w-full rounded-xl border px-3 py-2 text-xs"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold mb-1">Descuento (%)</label>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                value={promoDiscount}
+                onChange={(e) => setPromoDiscount(e.target.value)}
+                className="w-full rounded-xl border px-3 py-2 text-xs"
+                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+              />
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-bold mb-1">Producto vinculado</label>
+            <select
+              value={promoProductId}
+              onChange={(e) => setPromoProductId(e.target.value)}
+              className="w-full rounded-xl border px-3 py-2 text-xs"
+              style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
+            >
+              <option value="">Ninguno</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({formatUsd(p.priceCents)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+            <input type="checkbox" checked={promoActive} onChange={(e) => setPromoActive(e.target.checked)} />
+            Visible en el sitio público
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="submit"
+              className="rounded-xl px-5 py-2 text-xs font-bold text-white cursor-pointer"
+              style={{ backgroundColor: "var(--brand-royal)" }}
+            >
+              Guardar Promoción
+            </button>
+          </div>
+        </form>
+      </dialog>
+    </AppShell>
+  );
+}
