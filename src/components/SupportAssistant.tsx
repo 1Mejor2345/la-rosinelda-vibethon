@@ -190,7 +190,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
           setIsOpen(true);
         }}
         className="help-launcher">
-        <RosiPortrait pose="gatita" width={36} height={36} />
+        <RosiPortrait pose="gatita" width={44} height={44} />
         <span>{english ? "Help" : "Ayuda"}</span>
       </button>
       <dialog ref={dialog} id="rosi-chat" aria-labelledby="rosi-chat-title" onClose={() => {

@@ -17,7 +17,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
   const [started, setStarted] = useState(false);
   const [source, setSource] = useState(
     process.env.NODE_ENV === "production"
-      ? archive + "vitrina-69e2c4bf9fe3.mp4"
+      ? archive + "vitrina-42f6bc56996f.mp4"
       : localFilm,
   );
   const [still, setStill] = useState(
@@ -88,7 +88,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         width={1200}
         height={1000}
         src={source}
-        aria-label={english ? "A silent film of La Rosinelda’s sundaes and fresh fruit" : "Detalles de las copas y la fruta de La Rosinelda, sin sonido"}
+        aria-label={english ? "Rosinelda sundae, affogato, banana split, slush, waffle, fruit crepe, strawberries and cream, and Copa Amor. Silent film." : "Copa Rosinelda, affogato, banana split, granizado, waffle, crepe de frutas, fresas con crema y Copa Amor. Video sin sonido."}
         onPlaying={() => {
           setPlaying(true);
           setStarted(true);

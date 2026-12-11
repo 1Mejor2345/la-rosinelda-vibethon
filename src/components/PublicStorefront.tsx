@@ -12,7 +12,6 @@ import {
   Coffee,
   Cherry,
   X,
-  Plus,
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { CATEGORIES } from "@/db/schema";
@@ -64,9 +63,8 @@ export function PublicStorefront({
 }: Storefront & { english?: boolean }) {
   const [category, setCategory] = useState("all");
   const [firstProduct, setFirstProduct] = useState(0);
-  const [pageLayout, setPageLayout] = useState({ rows: 4, columns: 1 });
+  const [pageLayout, setPageLayout] = useState({ rows: 2, columns: 2 });
   const menuList = useRef<HTMLDivElement>(null);
-  const [previewId, setPreviewId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Product | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const categoryNames = { copas: "Sundaes", sabores: "Flavors", conos: "Cones", toppings: "Toppings", bebidas: "Drinks", postres: "Desserts & fruit" };
@@ -95,16 +93,16 @@ export function PublicStorefront({
   const pageStart = Math.floor(Math.min(firstProduct, Math.max(0, filtered.length - 1)) / pageSize) * pageSize;
   const pageProducts = filtered.slice(pageStart, pageStart + pageSize);
   const pageEnd = pageStart + pageProducts.length;
-  const preview = pageProducts.find(product => product.id === previewId) ?? pageProducts[0];
   useEffect(() => {
     const list = menuList.current;
     if (!list) return;
     const measure = () => {
       const style = getComputedStyle(list);
       const rowHeight = parseFloat(style.gridAutoRows);
+      const rowGap = parseFloat(style.rowGap) || 0;
       const columns = style.gridTemplateColumns.split(" ").length;
       if (rowHeight > 0) {
-        const rows = Math.max(1, Math.floor(list.clientHeight / rowHeight));
+        const rows = Math.max(1, Math.floor((list.clientHeight + rowGap) / (rowHeight + rowGap)));
         setPageLayout(current => current.rows === rows && current.columns === columns ? current : { rows, columns });
       }
     };
@@ -115,7 +113,6 @@ export function PublicStorefront({
   }, [products.length]);
   function chooseCategory(id: string) {
     setCategory(id);
-    setPreviewId(null);
     setFirstProduct(0);
   }
   useEffect(() => {
@@ -139,7 +136,7 @@ export function PublicStorefront({
             <h1>
               {english ? "The joy" : "El placer"}
               <br />
-              {english ? "of a scoop." : "de saborear."}
+              {english ? "of a scoop" : "de saborear"}
             </h1>
             <p className="hero-intro">
               {english ? "Ice cream sundaes, fresh fruit and coffee. Get a taste of our house specialties, one spoonful at a time." : "Copas de helado, fruta fresca y café. Los sabores de nuestra casa, desde la primera cucharada."}
@@ -172,7 +169,7 @@ export function PublicStorefront({
         <section id="catalogo" className="parlor-width menu-section" aria-labelledby="menu-title">
           <div className="menu-heading">
             <h2 id="menu-title">
-              {english ? "The menu" : "La carta"}<span aria-hidden="true">.</span>
+              {english ? "The menu" : "La carta"}
             </h2>
             {suggested && (
               <button
@@ -200,59 +197,36 @@ export function PublicStorefront({
               </button>
             ))}
           </div>
-          {preview && (
-            <div className="menu-counter">
-              <figure className="menu-portrait" aria-hidden="true">
-                <Photo
-                  key={preview.id}
-                  src={preview.imageUrl}
-                  alt=""
-                  loading="lazy"
-                />
-                <figcaption>
-                  <strong>{preview.name}</strong>
-                  <span>{preview.description}</span>
-                </figcaption>
-              </figure>
-              <div ref={menuList} className="menu-lines" id="menu-products"
-                style={{ gridTemplateRows: `repeat(${pageLayout.rows}, minmax(0, 1fr))` }}>
-                {pageProducts.map((p) => (
-                  <button
-                    type="button"
-                    className="product-tile"
-                    key={p.id}
-                    data-preview={preview.id === p.id}
-                    aria-haspopup="dialog"
-                    onPointerEnter={(e) => {
-                      if (e.pointerType === "mouse") setPreviewId(p.id);
-                    }}
-                    onFocus={() => setPreviewId(p.id)}
-                    onClick={() => openDetail(p)}
-                  >
-                    <span className="menu-thumb">
-                      <Photo src={p.imageUrl} alt="" loading="lazy" />
+          {pageProducts.length > 0 && (
+            <div ref={menuList} className="menu-lines" id="menu-products"
+              style={{ gridTemplateRows: `repeat(${pageLayout.rows}, minmax(0, 1fr))` }}>
+              {pageProducts.map((p) => (
+                <button
+                  type="button"
+                  className="product-tile"
+                  key={p.id}
+                  aria-labelledby={`menu-name-${p.id} menu-price-${p.id} menu-category-${p.id}`}
+                  aria-haspopup="dialog"
+                  onClick={() => openDetail(p)}
+                >
+                  <span className="menu-thumb">
+                    <Photo src={p.imageUrl} alt="" loading="lazy" />
+                    <span id={`menu-price-${p.id}`} className="menu-price">{formatUsd(p.priceCents)}</span>
+                  </span>
+                  <span className="menu-text">
+                    <span id={`menu-category-${p.id}`} className="tile-meta">
+                      {p.maxProducible <= 0
+                        ? (english ? "Sold out" : "Agotado")
+                        : categories.find((c) => c.id === p.category)?.label}
                     </span>
-                    <span className="menu-text">
-                      <span className="tile-meta">
-                        {p.maxProducible <= 0
-                          ? (english ? "Sold out" : "Agotado")
-                          : categories.find((c) => c.id === p.category)?.label}
-                      </span>
-                      <strong>{p.name}</strong>
-                    </span>
-                    <span className="menu-price">
-                      {formatUsd(p.priceCents)}
-                    </span>
-                    <span className="tile-plus">
-                      <Plus size={16} />
-                    </span>
-                  </button>
-                ))}
-              </div>
+                    <strong id={`menu-name-${p.id}`}>{p.name}</strong>
+                  </span>
+                </button>
+              ))}
             </div>
           )}
           {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
-          {preview && (
+          {pageProducts.length > 0 && (
             <div className="menu-pages">
               {filtered.length > pageSize && (
                 <button type="button" className="menu-previous" aria-controls="menu-products"

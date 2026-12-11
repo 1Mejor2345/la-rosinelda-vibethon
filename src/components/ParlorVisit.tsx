@@ -68,7 +68,7 @@ export function ParlorVisit({ store, english = false }: { store: Store; english?
       <div className="parlor-width parlor-visit-layout">
         <div className="parlor-visit-copy">
           <h2 id="visit-heading">
-            {english ? "Come visit us" : "Te esperamos"}{atMappedAddress && <><br />{english ? "in Ibarra" : "en Ibarra"}</>}.
+            {english ? "Come visit us" : "Te esperamos"}{atMappedAddress && <><br />{english ? "in Ibarra" : "en Ibarra"}</>}
           </h2>
           <address className="parlor-visit-details">
             <p><MapPin size={19} aria-hidden="true" />{store.address}</p>

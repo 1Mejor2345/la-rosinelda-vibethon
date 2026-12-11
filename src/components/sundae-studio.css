@@ -3,7 +3,6 @@
   --studio-paper: light-dark(var(--brand-cream), #251b24);
   --studio-edge: light-dark(var(--brand-brown-light), var(--brand-beige));
   --studio-inset: 84px;
-  --studio-help-space: 60px;
   --studio-space: clamp(1.25rem, 3.5vw, 3.25rem);
   --studio-title: clamp(2.25rem, 4.8vw, 4.5rem);
   --studio-gap: clamp(.6rem, 1.35vw, 1.2rem);
@@ -397,7 +396,7 @@
   align-items: center;
   gap: 0.7rem;
   padding-top: .65rem;
-  padding-inline-end: max(0px, calc(var(--studio-help-space) - var(--studio-gutter)));
+  padding-inline-end: max(0px, calc(var(--help-clearance) - var(--studio-gutter)));
   border-top: 1px solid var(--studio-edge);
   margin-top: .65rem;
 }
@@ -453,9 +452,6 @@
     opacity: 1;
     transform: none;
   }
-}
-@media (min-width: 1321px) {
-  .sundae-studio { --studio-help-space: 124px; }
 }
 @media (max-width: 900px) {
   .sundae-studio { --studio-inset: 72px; }
