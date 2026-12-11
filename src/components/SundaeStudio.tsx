@@ -22,76 +22,61 @@ const steps: Step[] = ["Base", "Sabores", "Toppings", "Ficha"];
 
 // Silhouettes traced on the photographs at 300 × 168. Each contour stays attached
 // to its source image, so a new photo in the catalog is always shown in full.
-function contour(points: string) {
-  const coords = points.split(" ").map((point) => point.split(",").map(Number));
-  const xs = coords.map(([x]) => x),
-    ys = coords.map(([, y]) => y);
+function contour(points: string, scoop?: { outline: string; drop: number }) {
+  const parse = (outline: string) => outline.split(" ").map(point => point.split(",").map(Number));
+  const polygon = (vertices: number[][]) =>
+    "polygon(" + vertices.map(([cx, cy]) => cx / 3 + "% " + cy / 1.68 + "%").join(",") + ")";
+  const coords = parse(points);
+  const upper = scoop ? parse(scoop.outline) : [];
+  const vertices = coords.concat(upper.map(([x, y]) => [x, y + (scoop?.drop ?? 0)]));
+  const xs = vertices.map(([x]) => x),
+    ys = vertices.map(([, y]) => y);
   const x = Math.min(...xs),
     y = Math.min(...ys);
   const width = Math.max(...xs) - x,
     height = Math.max(...ys) - y;
+  const photo = {
+    width: (300 / width) * 100 + "%",
+    height: (168 / height) * 100 + "%",
+    left: (-x / width) * 100 + "%",
+    top: (-y / height) * 100 + "%",
+  };
   return {
     aspectRatio: width / height,
-    imageStyle: {
-      width: (300 / width) * 100 + "%",
-      height: (168 / height) * 100 + "%",
-      left: (-x / width) * 100 + "%",
-      top: (-y / height) * 100 + "%",
-      clipPath:
-        "polygon(" +
-        coords.map(([cx, cy]) => cx / 3 + "% " + cy / 1.68 + "%").join(",") +
-        ")",
-    } satisfies CSSProperties,
+    imageStyle: { ...photo, clipPath: polygon(coords) },
+    scoopStyle: scoop ? { ...photo, top: ((scoop.drop - y) / height) * 100 + "%", clipPath: polygon(upper) } : undefined,
   };
 }
 const cuts: Record<string, ReturnType<typeof contour>> = {
   "cono_artesanal.webp": contour(
-    "119,53 122,44 127,43 129,31 133,22 141,17 150,15 159,17 167,23 171,33 172,42 179,44 180,48 173,65 168,82 163,97 160,113 155,128 156,136 161,141 171,145 172,152 168,156 156,159 136,158 128,154 129,148 139,143 143,139 145,132 139,120 135,109 131,99 127,78",
+    "152.3,14.7 146,15 140,17.3 136.3,20 134.7,23 132.7,24.3 131.3,30.3 127,33.3 126.7,37 128.3,39 128.3,41.3 125.7,43.7 123.7,43 123.3,45.7 120.3,46.7 121,49.3 120.3,52 131,86 129,91 133,93.3 136.3,103.7 136.3,106.3 138.7,109 139.3,114.7 138.3,115.3 141.7,116.3 140,117.3 142,124.3 140,126.3 140.7,127.7 144,129 145.7,136 141.3,142 132.7,144.7 128.7,147.7 127.7,150.7 129.3,153 131.8,154.6 138.2,156.8 145.4,157.9 153.2,158 161.8,157.2 167.2,155.5 170.3,153.6 171.1,151.8 170.6,149.8 169.1,148 167.7,145.3 158,141.3 154.3,136.7 157.3,126 161,122.3 161,119.7 159.3,117.7 160.7,113.3 165,109.7 165.7,108 164,103 167,92.3 169.7,88 169,86 178,55.3 179.2,52.2 179,46.6 177.9,41.9 176.8,42 173.3,45.9 171.8,46.9 173.1,42.3 173.1,37.6 171.8,32.5 170.5,28.7 168.2,24.4 164.7,19.7 158.7,16",
   ),
   "copa_mix.webp": contour(
-    "92,18 98,17 105,24 132,56 135,48 139,47 137,31 141,27 145,24 151,27 153,40 161,41 173,46 179,54 183,68 191,71 194,77 190,91 184,104 173,112 158,118 158,126 166,129 177,135 178,139 171,143 153,146 127,142 121,138 124,133 138,128 142,125 143,117 126,113 116,106 109,94 106,83 105,68 110,61 121,59",
+    "96.8,16.9 93.1,17.1 90.8,18.6 90.3,20.6 118,54.7 116.7,56.7 114.7,56.7 114,61 112,61 108,64 104.7,64.7 106.3,65.3 106.7,74 105.3,75.7 106.7,76.7 104.3,79.7 106.7,79.3 107.3,81 108.7,81 112,91 111.7,93.3 116,100.3 124.3,109.7 130.5,114.3 135.4,116.4 141.8,118.3 141.9,121.8 141.3,124.6 138.8,126.2 131.8,127.7 124.1,130 119.2,132.3 116.6,135.2 116.4,137.7 119.4,140.6 125.2,143.1 133,145.3 143.6,147.1 154.6,147.5 165.1,146.8 174.1,144.6 179.8,141.9 182.2,138.8 182,136.2 179,132.8 172.8,130.2 166,127.6 162.5,125.4 161.5,123.1 161.7,117.7 174,112.7 181.7,106 186,100.7 189.7,93.3 193.3,78.3 195,81.3 193.7,76.7 190,73.7 190.3,72.3 183.7,72 181.3,70.3 181.3,65 182.7,65 182.7,62.7 184.3,62.3 186,59.7 182.7,59.3 181.3,55 177.7,50 178,48.7 176.3,49.3 174.3,47.3 171.3,46.3 170,44 164.3,42.7 162.3,40.3 161,41 158.7,40.3 156,42.3 153.7,42.3 148.7,23.7 145.3,23.7 143.7,26.7 142.3,25.7 139,26.3 138.3,37.7 132,32.7 132.3,36 136,40.3 136.7,43.3 135.3,45.3 129.3,46.3 127.3,48.3 119.7,39.3 119,37 115,33.7 100.7,17.3",
   ),
   "copa_rosinelda.webp": contour(
-    "128,22 133,18 136,20 142,28 147,21 145,30 147,37 144,40 152,39 155,43 154,51 158,54 165,65 164,71 168,78 170,84 164,89 158,94 150,114 146,121 146,132 149,139 160,144 163,149 157,154 144,156 128,155 121,153 120,149 125,144 132,142 135,134 134,121 126,111 116,97 111,93 102,90 101,88 104,83 110,83 113,75 117,68 114,65 117,58 121,50 128,46 131,40",
+    "133.7,18.3 128,22.7 129,35 131,39 129.7,39.3 127,45 127.7,46.7 123,47.7 119.3,51.7 117,61 114.7,63 115,67 117,69.3 115.3,70.7 113.3,76 110.3,77 109.3,79.3 112,82 110.7,83.7 109,83.7 108.3,82 105,83 101.3,87 101,90 103,91.7 109,93 113,95.3 117.7,100.3 120.7,105.7 125,108.3 124.7,111.7 134.4,122.5 135,128.3 134.8,133.1 133.2,137.6 130.1,140.6 123.9,142.8 121.2,145.4 120.5,148.1 121.9,150.7 125.8,153.3 132.2,155 140.1,155.8 148.4,155.5 156.1,153.7 160.2,151.2 161.6,148.7 160.8,146.3 157.6,143.6 151.6,140.9 148,137.2 145.8,132.6 145.1,127 145.3,122.1 146.7,118 152.7,109.7 160,92.3 163,89.3 168.7,86.7 165,86.3 166,85.3 169,85.3 169.7,82 171,80.7 165.7,78.7 166,77 164.7,75.7 165.3,73.3 164,71 164.7,64 163.7,60.7 154,50.7 155.7,46.7 154.7,40.7 152.3,39.3 149,41 148.3,38.7 145,39 146.7,36 145.3,25.7 148,20.7 146,21.3 143.3,26.7 141.7,27.3 138,20.3 135.3,18.3",
   ),
   "copa_tropical.webp": contour(
-    "121,14 128,13 145,49 149,50 149,11 156,12 158,36 162,37 164,44 169,51 177,56 190,62 192,67 189,73 191,80 196,84 192,89 185,92 178,109 170,119 167,126 168,136 175,140 184,144 184,150 178,153 153,156 143,152 142,146 149,141 155,137 156,126 151,116 141,99 132,93 125,86 125,82 130,71 137,59",
+    "124,11.7 122.3,13 121.3,12.7 121.3,14 127.3,28 129.3,36 139.3,59 135.3,64.7 133.7,65 132,67 131.3,69.7 128.7,70 127.7,71.3 127,76.7 124.3,81.7 124.3,84.3 126.7,86.3 126.7,89.3 132.3,90.3 141,98 148,111.3 155,120.7 156.4,126 156.7,130.3 155.9,134.4 154.4,137.9 151.7,140 146.8,141 142.6,143.1 141.4,145.3 141.8,148 144.5,151 150,153.2 156.7,154.4 163.8,154.6 171,154.1 177.4,152.3 181.3,149.8 182.4,147.3 181.7,144.7 178.4,142.3 173.4,140.8 170.2,138.9 167.7,135.5 166.5,131 166.4,126.5 168.7,119 170.3,117.3 170.3,115.7 174.3,112.7 182,95 185.3,91.7 189,90.3 189.7,88.3 194.7,85 193,82 191.3,81.7 192,82 191,83.3 190,82.3 190.7,81 187,77 188.7,72.3 190,71.7 190.3,72.3 190.3,70 191.7,69 190.7,66 192,64.7 190,62.3 188.3,63.3 186,63 183.3,59.3 179,58.3 177.7,55.3 176.3,56.3 173.3,56.3 171.3,54.3 167.7,53.7 167,49 161.7,44 162.7,40.3 161.3,37.3 157.7,35.3 156.7,12 150,11 150.3,48 146,51.7 143,47.7 136.4,28.9 133.6,21.6 131.1,16.6 129.1,13.9 127.1,12.4",
   ),
   "copa_frisky.webp": contour(
-    "110,45 113,47 117,48 120,43 120,34 125,28 129,24 134,23 141,30 150,25 155,25 162,27 167,36 165,40 173,47 178,57 175,68 172,79 168,92 160,109 155,118 153,126 156,134 163,138 171,143 169,147 157,151 142,151 128,148 126,145 127,141 138,136 142,128 142,120 139,110 130,95 124,79 122,66 120,59",
+    "132.7,22.7 129,24.3 123.3,31 124,42.3 122.7,44.3 116,40 115,41 115,44 116.3,48.3 110,44 108.7,45 114.3,52.3 114.7,54 113,55 115,58.3 120,59 122.3,60.3 124,69.3 126.7,73.3 125.7,76.3 129.7,82.3 130.3,86.3 138,104 138,106.7 140,108.7 140.6,113.5 142.8,118 143.5,121.7 144,128 143.6,132.5 142.3,136.9 139.6,139.3 134,140.5 130,142 128.1,143.9 128.2,145.6 130.8,147.7 136.7,149.5 144.7,150.4 152.1,150.5 159.6,150 165.4,148.8 169.6,146.5 170.5,144.8 169.9,143.2 166.4,141.4 160.6,140.1 156.6,139.4 154.1,137.3 153.8,133.9 154.6,130.4 156.4,125.4 157,122.3 159.3,119.3 159.3,117.7 162.3,115.3 166.3,107.7 166.7,103.3 169,97.7 169,93 171.3,87.3 172.7,68 179,62.3 179.3,61 176.3,58 177.7,52 175.3,50.7 175,45 170.7,42.3 169,43.3 167,41.7 166.3,38.7 167,28 163.3,24 160.3,23 154,23.3 151.7,24.3 150.7,27 147.7,26.3 144,30.3 139,23.7",
   ),
   "copa_amor.webp": contour(
-    "106,24 111,20 135,47 140,37 146,34 148,28 153,24 158,30 162,36 169,38 173,48 190,12 197,12 197,16 181,57 183,63 182,74 188,77 185,93 176,106 161,115 156,122 158,130 168,136 177,140 178,146 167,150 139,149 132,145 133,140 143,135 149,130 150,123 141,115 132,109 125,100 120,86 120,71 124,62 132,53",
+    "199.3,11 197,12.3 195.3,12.3 194,11 191,12.3 189,10.7 171.1,50.2 168.9,50.4 166.4,50.6 165.5,46.7 163.7,45.4 163.1,42.2 162,38.6 161.3,36.4 158.7,35 160,32.3 159.7,28.7 154,22.7 152.7,22.7 146.3,29.7 147,34.3 144.3,39 141,41 140.3,42.7 137.3,43.7 138.3,48 137.7,49.3 115,21.3 111,21 108.7,21.7 106.7,23.7 106.7,25.3 127.7,52 125,58.3 125,61 126.7,64.7 124.7,67 121.7,68.3 121.7,72 124,75.7 120.3,79 124,82.3 122.7,84.3 123,94 129,104.7 134,109.7 138.3,112 139.3,111.7 146.7,117.3 150.3,123.7 150.2,128.5 149.9,133.9 148,136.7 144.3,139.1 139.6,140.8 136,143 134.7,145.4 135.4,147.6 139.2,149.6 144.6,151.1 153,152.2 161.5,151.8 169.8,150.5 175.9,148.5 178.5,146.3 178.6,144.8 176.1,142.7 170.8,140.7 166.7,139.2 163.7,136.6 162,132.9 161.4,127.3 162,122.5 169.7,111.7 176,108.7 181,103.7 184.7,96 183,96.3 187,91.3 188,88 188,82.3 186.3,82 187.7,81 185.7,81.7 187.7,79.3 186,80 187.3,78.3 183.3,77.7 183.7,75 181.3,74.3 181,68 177.7,59 192.3,29 192.7,26",
   ),
   "copa_payaso.webp": contour(
-    "104,32 110,30 116,77 120,77 119,70 122,59 122,52 139,8 143,8 150,54 154,66 154,78 167,32 174,35 176,39 163,82 164,88 154,120 149,129 141,133 141,139 149,145 154,149 152,155 142,159 124,159 114,155 112,149 115,146 124,143 127,139 124,131 117,123 108,99 106,87 103,83 108,78",
+    "140.7,8.3 139,10 139,12.3 137.3,15 127.7,47.3 125.3,50.3 125.7,53 123.7,54.7 123.7,59 121,61.3 121,65 117.7,68 116.7,65 113.3,30 110.7,29 105.7,31.3 103.7,30.3 109,80.3 103.3,83.7 104,85 102.3,86 105.7,88 105.3,90 107,91.7 115.7,118.7 117.3,121.3 117.7,127.3 123,130.3 126.7,134 128.3,140 125.7,143 116.3,144.3 115,146.3 112,147.7 111.7,150.7 113.6,153.2 117.5,155.6 125.8,157.6 134.2,158.2 143.3,157.3 151.6,155.2 155,152.8 156.1,150.3 155.5,148.1 152.6,145.9 148.6,144.3 143.1,142.8 140.9,140.8 139.8,136.7 143.3,129.7 143.7,130.3 148.3,129.7 150.3,127.7 153.7,116.3 153.3,113.3 156,107.7 157.3,107 163.7,92.7 165.3,92 159.7,91.7 164.3,90.7 163.3,90.3 167,88.3 166.3,85.7 165.7,86.7 162.3,82.3 173.7,47 177,39.7 176.7,37 174.7,34.7 172.7,34.7 169,31.7 162.7,51 159.7,56.3 156,70.3 152.7,70 152.7,64 149.7,54 142.3,9.7",
   ),
   "banana_split.webp": contour(
-    "34,76 44,62 64,48 85,34 112,23 137,17 152,15 174,20 199,29 224,42 243,59 258,67 266,81 262,99 248,115 225,131 197,143 165,150 133,149 103,142 79,131 61,117 44,102 36,89",
+    "33.7,76 34.7,86.3 42,99.7 41.3,100.7 61.8,116.8 81.8,128.1 103.7,138.3 118,143.3 133.4,147.1 145.8,148 156.9,147.5 169.2,145.4 181,143.1 192.3,140.3 213.7,132.3 234.3,121.3 251,110.3 254,107.3 254,105.7 260.3,99 264.3,89.7 263.7,79.7 257,69.7 257.7,67 240.3,53 211.3,35.3 196,28 179,23.3 163.7,17.3 153,15.3 140,15.3 126.3,18 115.7,23 96.7,28.7 73.7,39.3 48,54.3 45,57.3 43,56.7 39.7,59.3 40.3,63 36,69.3",
   ),
 };
 const singleCone = contour(
-  "119,53 122,44 126,45 131,50 140,48 149,49 159,52 167,55 174,48 178,45 179,49 173,65 168,82 163,97 160,113 155,128 156,136 161,141 171,145 172,152 168,156 156,159 136,158 128,154 129,148 139,143 143,139 145,132 139,120 135,109 131,99 127,78",
+  "125.7,43.7 123.7,43 123.3,45.7 120.3,46.7 121,49.3 120.3,52 131,86 129,91 133,93.3 136.3,103.7 136.3,106.3 138.7,109 139.3,114.7 138.3,115.3 141.7,116.3 140,117.3 142,124.3 140,126.3 140.7,127.7 144,129 145.7,136 141.3,142 132.7,144.7 128.7,147.7 127.7,150.7 129.3,153 131.8,154.6 138.2,156.8 145.4,157.9 153.2,158 161.8,157.2 167.2,155.5 170.3,153.6 171.1,151.8 170.6,149.8 169.1,148 167.7,145.3 158,141.3 154.3,136.7 157.3,126 161,122.3 161,119.7 159.3,117.7 160.7,113.3 165,109.7 165.7,108 164,103 167,92.3 169.7,88 169,86 178,55.3 179.2,52.2 179,46.6 177.9,41.9 176.8,42 173.3,45.9 171.8,46.9 170.9,53.3 168.1,57.1 167,60 163.2,62.5 162.5,65.5 159.1,66.7 157.1,67.3 155.2,69.5 152.8,70.2 151.2,72.3 148.7,71.5 147.2,70.3 144.9,70.7 142.4,68.8 139.6,68.6 137.2,66.4 134,65.7 131.8,63.2 129.4,61.6 127.7,58.6 125.5,55.8 124.2,53.9 123.8,50.2 124.1,47.3 125.7,43.7",
+  { drop: 22.4, outline: "152.3,14.7 146,15 140,17.3 136.3,20 134.7,23 132.7,24.3 131.3,30.3 127.4,33.3 126.7,36.6 127.7,38.7 128.4,40.1 128.8,43.3 130.2,46.4 132.7,48.3 135.3,49.3 138.7,49.3 142.8,49.4 147.4,49.1 153.5,49.8 159,50.4 165.2,51 168.3,49.9 170.1,47.7 171.7,45.2 172.5,42.3 173,37.6 171.8,32.5 170.5,28.7 168.2,24.4 164.7,19.7 158.7,16" },
 );
-const scoops = {
-  berry: contour(
-    "82,78 84,65 90,56 100,49 112,47 124,50 132,57 140,64 140,77 135,89 127,97 120,100 108,100 94,96 86,90",
-  ),
-  mango: contour(
-    "148,58 149,46 154,36 163,30 176,28 186,30 197,36 203,46 205,55 201,62 194,69 181,75 164,72 155,68",
-  ),
-  cacao: contour(
-    "142,96 146,85 156,78 169,75 179,75 189,79 197,87 202,97 201,106 194,113 182,117 161,118 148,112",
-  ),
-};
-const toppingBowls = {
-  cream: contour(
-    "113,51 115,41 120,32 128,26 138,22 149,21 160,24 170,31 176,40 178,51 177,62 171,73 162,80 152,84 139,84 128,80 120,72 115,63",
-  ),
-  cacao: contour(
-    "209,50 212,39 218,30 228,23 238,20 249,21 260,26 268,33 273,43 274,53 272,64 265,74 255,81 244,84 232,82 221,77 214,69 210,61",
-  ),
-};
 
 function fileName(url: string) {
   return url.split("/").pop()?.split("?")[0] ?? "";
@@ -107,11 +92,12 @@ function PicturePiece({
   return (
     <span
       className={"studio-piece" + (cut ? "" : " studio-whole-photo")}
-      style={{ aspectRatio: cut?.aspectRatio ?? 1.3 }}
+      style={cut ? { aspectRatio: cut.aspectRatio } : undefined}
     >
+      {cut?.scoopStyle && <span className="studio-single-scoop" style={cut.scoopStyle} />}
       <Image
         alt=""
-        src={product.imageUrl}
+        src={cut?.scoopStyle ? "/images/products/cono_artesanal.webp" : product.imageUrl}
         width={1400}
         height={785}
         unoptimized
@@ -130,13 +116,24 @@ function PicturePiece({
   );
 }
 
-function flavorCut(p: Product) {
-  const file = fileName(p.imageUrl);
-  if (file !== "sabor_mora_mango.webp") return undefined;
-  if (/mango/i.test(p.slug)) return scoops.mango;
-  if (/mora/i.test(p.slug)) return scoops.berry;
-  return scoops.cacao;
-}
+// Square details on the original 1344 × 756 ingredient photographs.
+const ingredientDetails: Record<string, { file: string; x: number; y: number; size: number }> = {
+  "bola-mora-andina": { file: "sabor_mora_mango.webp", x: 350, y: 196, size: 324 },
+  "bola-mango-maracuya": { file: "sabor_mora_mango.webp", x: 644, y: 102, size: 294 },
+  "topping-chantilly-coulis": { file: "toppings_bar.webp", x: 505, y: 82, size: 310 },
+  "topping-chispas-cacao": { file: "toppings_bar.webp", x: 929, y: 73, size: 314 },
+};
+
+const compactIngredientNames: Record<string, string> = {
+  "Mora Andina": "Mora",
+  "Andean Blackberry": "Blackberry",
+  "Mango Tropical": "Mango",
+  "Tropical Mango": "Mango",
+  "Chantilly y Mora": "Chantilly",
+  "Whipped Cream & Blackberry": "Cream",
+  "Cacao y Crocantes": "Cacao",
+  "Cocoa & Cookie Crunch": "Cocoa",
+};
 
 function IngredientList({
   title,
@@ -152,24 +149,31 @@ function IngredientList({
       {items.length > 0 && (
         <>
           <span className="studio-side-title">{title}</span>
-          <ul>
+          <ul aria-label={title} tabIndex={items.length > 2 ? 0 : undefined}>
             {items.map((product) => {
-              const knownTopping =
-                fileName(product.imageUrl) === "toppings_bar.webp";
-              const cut =
-                kind === "flavors"
-                  ? flavorCut(product)
-                  : knownTopping
-                    ? /cacao/i.test(product.slug)
-                      ? toppingBowls.cacao
-                      : toppingBowls.cream
-                    : undefined;
+              const detail = ingredientDetails[product.slug];
+              const localPhoto = detail && "/images/products/" + detail.file;
+              const source = product.imageUrl.split("?")[0];
+              const original = detail && (source === localPhoto || source.endsWith("/rosinelda/products/" + detail.file));
+              const name = shortName(product);
               return (
-                <li key={product.id}>
-                  <span className="studio-sample">
-                    <PicturePiece product={product} cut={cut} />
+                <li key={product.id} title={name}>
+                  <span className={original ? "studio-sample studio-sample-detail" : "studio-sample"}>
+                    <Image
+                      src={product.imageUrl} alt="" width={1344} height={756} unoptimized
+                      style={original ? {
+                        width: (1344 / detail.size) * 100 + "%",
+                        left: (-detail.x / detail.size) * 100 + "%",
+                        top: (-detail.y / detail.size) * 100 + "%",
+                      } : undefined}
+                      onError={event => {
+                        if (original && localPhoto && event.currentTarget.getAttribute("src") !== localPhoto)
+                          event.currentTarget.src = localPhoto;
+                      }}
+                    />
                   </span>
-                  <span>{shortName(product)}</span>
+                  <span className="studio-ingredient-name">{name}</span>
+                  <span className="studio-ingredient-compact" aria-hidden="true">{compactIngredientNames[name] ?? name}</span>
                 </li>
               );
             })}
@@ -191,21 +195,23 @@ function Dessert({
   flavors: Product[];
   toppings: Product[];
 }) {
-  const file = fileName(base.imageUrl);
+  const source = base.imageUrl.split(/[?#]/, 1)[0];
+  const name = fileName(source);
+  const file = source === "/images/products/" + name || source.endsWith("/rosinelda/products/" + name) ? name : "";
   const cut =
     base.slug === "cono-sencillo" && file === "cono_artesanal.webp"
       ? singleCone
       : cuts[file];
   return (
     <figure className="studio-dessert">
-      <div className="studio-stage">
+      <div className="studio-stage" data-wide-base={!cut || cut.aspectRatio > 1.2 ? true : undefined}>
         <div className="studio-light" aria-hidden="true" />
         <IngredientList title={english ? "Flavors" : "Sabores"} kind="flavors" items={flavors} />
         <div className="studio-center" aria-hidden="true">
           <div
             className="studio-base"
             key={base.id}
-            style={{ "--base-ratio": cut?.aspectRatio ?? 1.3 } as CSSProperties}
+            style={{ "--base-ratio": cut?.aspectRatio ?? 16 / 9 } as CSSProperties}
           >
             <PicturePiece product={base} cut={cut} />
           </div>
@@ -244,6 +250,7 @@ export function SundaeStudio({
   const [flavorIds, setFlavorIds] = useState<number[]>([]);
   const [toppingIds, setToppingIds] = useState<number[]>([]);
   const [step, setStep] = useState<Step>("Base");
+  const board = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   const base = bases.find((p) => p.id === baseId) ?? bases[0];
@@ -255,9 +262,27 @@ export function SundaeStudio({
     taxRateBps: ivaRateBps,
   });
   useEffect(() => {
-    if (moved.current) title.current?.focus({ preventScroll: true });
+    if (moved.current) {
+      title.current?.parentElement?.scrollTo({ top: 0, behavior: "instant" });
+      title.current?.focus({ preventScroll: true });
+    }
   }, [step]);
+  // Someone can arrive partway down the page. Bring the work area back together
+  // on their first edit there, then leave the page still while it fits.
+  function keepBoardInView() {
+    const el = board.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const header = document.querySelector(".parlor-header")?.getBoundingClientRect().bottom ?? 0;
+    const dock = document.getElementById("parlor-main-nav");
+    const bottom = dock && getComputedStyle(dock).position === "fixed"
+      ? dock.getBoundingClientRect().top : window.innerHeight;
+    if (rect.height <= bottom - header && (rect.top < header || rect.bottom > bottom)) {
+      el.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
   const changeStep = (next: Step) => {
+    keepBoardInView();
     moved.current = true;
     setStep(next);
   };
@@ -278,13 +303,6 @@ export function SundaeStudio({
   const actions = english
     ? { Base: "Choose flavors", Sabores: "Choose toppings", Toppings: "View summary", Ficha: "Edit sundae" }
     : { Base: "Elegir sabores", Sabores: "Elegir toppings", Toppings: "Ver mi ficha", Ficha: "Editar mezcla" };
-  const hints = {
-    Base: english ? "Try a combination with our demo prices." : "Prueba una combinación con los precios de demostración.",
-    Sabores: english ? "Choose the scoops you’d like to try with your base." : "Elige las porciones que quieres probar con tu base.",
-    Toppings: english ? "Select your favorites or continue without toppings." : "Elige los que te gusten o continúa sin toppings.",
-    Ficha:
-      english ? "These are demo prices. Ask in store about available combinations." : "Estos precios son de demostración. Consulta en el local las combinaciones disponibles.",
-  };
   return (
     <section
       id="arma-tu-helado"
@@ -294,14 +312,14 @@ export function SundaeStudio({
       <div className="studio-wrap">
         <h2 id="studio-title">{english ? "Build your sundae" : "Arma tu helado"}</h2>
         {base ? (
-          <div className="studio-board">
+          <div className="studio-board" ref={board}>
             <Dessert
               english={english}
               base={base}
               flavors={selectedFlavors}
               toppings={selectedToppings}
             />
-            <div className="studio-mix">
+            <div className="studio-mix" onChange={keepBoardInView}>
               <nav
                 className="studio-steps"
                 aria-label={english ? "Sundae builder steps" : "Pasos de tu combinación"}
@@ -318,11 +336,12 @@ export function SundaeStudio({
                   </button>
                 ))}
               </nav>
-              <div className="studio-step-body">
-                <h3 ref={title} tabIndex={-1}>
+              <div className="studio-step-body" data-step={step} role="region" aria-labelledby="studio-step-heading" tabIndex={0}>
+                <h3 id="studio-step-heading" ref={title} tabIndex={-1}>
                   {headings[step]}
                 </h3>
-                <p>{hints[step]}</p>
+                {step === "Sabores" && <small className="studio-note">{english ? "Up to 3" : "Hasta 3"}</small>}
+                {step === "Toppings" && <small className="studio-note">{english ? "Optional" : "Opcional"}</small>}
                 {step === "Base" && (
                   <>
                     <div
@@ -342,6 +361,7 @@ export function SundaeStudio({
                               type="button"
                               key={id}
                               onClick={() => {
+                                keepBoardInView();
                                 if (base.category !== id) setBaseId(first.id);
                               }}
                             >
@@ -407,23 +427,28 @@ export function SundaeStudio({
                   </div>
                 )}
                 {step === "Ficha" && (
-                  <dl className="studio-receipt">
-                    {chosen.map((p) => (
-                      <div key={p.id}>
-                        <dt>{p.name}</dt>
-                        <dd>{formatUsd(p.priceCents)}</dd>
+                  <>
+                    <dl className="studio-receipt">
+                      {chosen.map((p) => (
+                        <div key={p.id}>
+                          <dt>{p.name}</dt>
+                          <dd>{formatUsd(p.priceCents)}</dd>
+                        </div>
+                      ))}
+                      <div>
+                        <dt>{english ? "VAT" : "IVA"} ({ivaRateBps / 100}%)</dt>
+                        <dd>{formatUsd(totals.taxCents)}</dd>
                       </div>
-                    ))}
-                    <div>
-                      <dt>{english ? "VAT" : "IVA"} ({ivaRateBps / 100}%)</dt>
-                      <dd>{formatUsd(totals.taxCents)}</dd>
-                    </div>
-                  </dl>
+                    </dl>
+                    <p className="studio-receipt-note">
+                      {english ? "Ask in store about available combinations." : "Consulta en el local las combinaciones disponibles."}
+                    </p>
+                  </>
                 )}
               </div>
               <div className="studio-action">
                 <div>
-                  <small>{english ? "Est. incl. VAT" : "Estimado con IVA"}</small>
+                  <small>{english ? "Demo incl. VAT" : "Demo con IVA"}</small>
                   <output aria-label={english ? "Estimate including VAT" : "Estimado con IVA"} aria-live="polite">
                     {formatUsd(totals.totalCents)}
                   </output>
