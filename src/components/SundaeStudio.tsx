@@ -84,12 +84,14 @@ const scoops = {
     "142,96 146,85 156,78 169,75 179,75 189,79 197,87 202,97 201,106 194,113 182,117 161,118 148,112",
   ),
 };
-const pop = contour(
-  "51,37 54,36 73,63 111,60 116,64 110,122 107,125 78,126 69,76",
-);
-const cream = contour(
-  "122,52 123,43 130,35 140,30 151,30 160,34 167,41 170,50 168,60 162,69 152,75 139,76 128,70 123,63",
-);
+const toppingBowls = {
+  cream: contour(
+    "113,51 115,41 120,32 128,26 138,22 149,21 160,24 170,31 176,40 178,51 177,62 171,73 162,80 152,84 139,84 128,80 120,72 115,63",
+  ),
+  cacao: contour(
+    "209,50 212,39 218,30 228,23 238,20 249,21 260,26 268,33 273,43 274,53 272,64 265,74 255,81 244,84 232,82 221,77 214,69 210,61",
+  ),
+};
 
 function fileName(url: string) {
   return url.split("/").pop()?.split("?")[0] ?? "";
@@ -130,11 +132,52 @@ function PicturePiece({
 
 function flavorCut(p: Product) {
   const file = fileName(p.imageUrl);
-  if (file === "helados_palo.webp") return pop;
   if (file !== "sabor_mora_mango.webp") return undefined;
   if (/mango/i.test(p.name)) return scoops.mango;
   if (/mora/i.test(p.name)) return scoops.berry;
   return scoops.cacao;
+}
+
+function IngredientList({
+  title,
+  items,
+  kind,
+}: {
+  title: string;
+  items: Product[];
+  kind: "flavors" | "toppings";
+}) {
+  return (
+    <div className={"studio-ingredients studio-" + kind}>
+      {items.length > 0 && (
+        <>
+          <span className="studio-side-title">{title}</span>
+          <ul>
+            {items.map((product) => {
+              const knownTopping =
+                fileName(product.imageUrl) === "toppings_bar.webp";
+              const cut =
+                kind === "flavors"
+                  ? flavorCut(product)
+                  : knownTopping
+                    ? /cacao/i.test(product.slug)
+                      ? toppingBowls.cacao
+                      : toppingBowls.cream
+                    : undefined;
+              return (
+                <li key={product.id}>
+                  <span className="studio-sample">
+                    <PicturePiece product={product} cut={cut} />
+                  </span>
+                  <span>{shortName(product)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
 }
 
 function Dessert({
@@ -146,76 +189,28 @@ function Dessert({
   flavors: Product[];
   toppings: Product[];
 }) {
+  const file = fileName(base.imageUrl);
+  const cut =
+    base.slug === "cono-sencillo" && file === "cono_artesanal.webp"
+      ? singleCone
+      : cuts[file];
   return (
     <figure className="studio-dessert">
-      <div className="studio-stage" aria-hidden="true">
-        <div className="studio-light" />
-        <div className="studio-shadow" />
-        <div className="studio-composition" data-scoops={flavors.length}>
-          <div className="studio-base" key={base.id}>
-            <PicturePiece
-              product={base}
-              cut={
-                base.slug === "cono-sencillo" &&
-                fileName(base.imageUrl) === "cono_artesanal.webp"
-                  ? singleCone
-                  : cuts[fileName(base.imageUrl)]
-              }
-            />
+      <div className="studio-stage">
+        <div className="studio-light" aria-hidden="true" />
+        <IngredientList title="Sabores" kind="flavors" items={flavors} />
+        <div className="studio-center" aria-hidden="true">
+          <div
+            className="studio-base"
+            key={base.id}
+            style={{ "--base-ratio": cut?.aspectRatio ?? 1.3 } as CSSProperties}
+          >
+            <PicturePiece product={base} cut={cut} />
           </div>
-          {flavors.map((p, i) => (
-            <div className="studio-scoop" key={p.id} data-slot={i}>
-              <PicturePiece product={p} cut={flavorCut(p)} />
-            </div>
-          ))}
-          {!!toppings.length && (
-            <div className="studio-garnishes">
-              {toppings.map((p, i) =>
-                fileName(p.imageUrl) === "toppings_bar.webp" &&
-                /cacao/.test(p.slug) ? (
-                  <span key={p.id} className="studio-chips">
-                    {Array.from({ length: 10 }, (_, idx) => (
-                      <i key={idx} />
-                    ))}
-                  </span>
-                ) : (
-                  <span
-                    className="studio-dollop"
-                    key={p.id}
-                    style={{
-                      transform: `translateX(${Math.min(i, 2) * 15}px)`,
-                    }}
-                  >
-                    <PicturePiece
-                      product={p}
-                      cut={
-                        fileName(p.imageUrl) === "toppings_bar.webp"
-                          ? cream
-                          : undefined
-                      }
-                    />
-                  </span>
-                ),
-              )}
-            </div>
-          )}
         </div>
+        <IngredientList title="Toppings" kind="toppings" items={toppings} />
       </div>
-      <figcaption>
-        {base.name}
-        {flavors.length + toppings.length > 0 && (
-          <small>
-            {[
-              flavors.length &&
-                `${flavors.length} ${flavors.length === 1 ? "sabor extra" : "sabores extra"}`,
-              toppings.length &&
-                `${toppings.length} ${toppings.length === 1 ? "topping" : "toppings"}`,
-            ]
-              .filter(Boolean)
-              .join(" + ")}
-          </small>
-        )}
-      </figcaption>
+      <figcaption>{base.name}</figcaption>
     </figure>
   );
 }
@@ -234,10 +229,13 @@ export function SundaeStudio({
   const bases = available.filter(
     (p) => p.category === "conos" || p.category === "copas",
   );
-  const flavors = available.filter((p) => p.category === "sabores");
+  const flavors = available.filter(
+    (p) => p.category === "sabores" && p.slug !== "heladito-de-palo",
+  );
   const toppings = available.filter((p) => p.category === "toppings");
   const [baseId, setBaseId] = useState(
-    () => bases.find((p) => p.slug === "cono-artesanal-doble")?.id ?? bases[0]?.id,
+    () =>
+      bases.find((p) => p.slug === "cono-artesanal-doble")?.id ?? bases[0]?.id,
   );
   const [flavorIds, setFlavorIds] = useState<number[]>([]);
   const [toppingIds, setToppingIds] = useState<number[]>([]);
@@ -268,13 +266,14 @@ export function SundaeStudio({
     Base: "Elige la base",
     Sabores: "Agrega un sabor",
     Toppings: "Dale el toque final",
-    Ficha: "Tu ficha de mostrador",
+    Ficha: "Tu combinación",
   };
   const hints = {
-    Base: "Empieza con una especialidad de nuestra carta.",
-    Sabores: "Puedes añadir hasta tres porciones extra.",
+    Base: "Prueba una combinación con los precios de demostración.",
+    Sabores: "Elige las porciones que quieres probar con tu base.",
     Toppings: "Elige los que te gusten o continúa sin toppings.",
-    Ficha: "Muestra esta combinación cuando pidas en el local.",
+    Ficha:
+      "Estos precios son de demostración. Consulta en el local las combinaciones disponibles.",
   };
   return (
     <section
@@ -413,8 +412,8 @@ export function SundaeStudio({
               </div>
               <div className="studio-action">
                 <div>
-                  <small>Total con IVA</small>
-                  <output aria-label="Total con IVA" aria-live="polite">
+                  <small>Estimado con IVA</small>
+                  <output aria-label="Estimado con IVA" aria-live="polite">
                     {formatUsd(totals.totalCents)}
                   </output>
                 </div>

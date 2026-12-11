@@ -1,0 +1,95 @@
+.parlor-visit {
+  color: #fff2d4;
+  background: #56311e;
+  padding-block: clamp(3rem, 6vw, 6rem);
+}
+.parlor-visit-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: center;
+}
+.parlor-visit-copy h2 {
+  margin: 0 0 1.4rem;
+  color: #fff2d4;
+}
+.parlor-visit-details {
+  display: grid;
+  gap: 0.65rem;
+  max-width: 25rem;
+  font-style: normal;
+  line-height: 1.5;
+}
+.parlor-visit-details p {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0;
+}
+.parlor-visit-details svg {
+  flex: none;
+  margin-top: 0.18rem;
+  color: #fbd356;
+}
+.parlor-visit-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.35rem;
+  padding: 0.72rem 1rem;
+  border-radius: 2rem;
+  background: #fbd356;
+  color: #392117;
+  font-weight: 700;
+}
+.parlor-visit-link:hover {
+  background: #fff2d4;
+}
+.parlor .parlor-visit-link:focus-visible {
+  outline-color: #fff2d4;
+}
+.parlor-location-map {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border: 5px solid #fff2d4;
+  border-radius: 1.3rem;
+  background: #efdec0;
+  box-shadow: 0 7px 0 #392117;
+}
+.parlor-location-art,
+.parlor-location-art > svg {
+  display: block;
+}
+.parlor-location-art > svg {
+  width: 100%;
+  height: clamp(14rem, 24vw, 22rem);
+}
+.parlor-location-map figcaption {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  border-radius: 0.5rem 0 0;
+  background: #fff7e6;
+  color: #503520;
+  font: 600 0.7rem/1.35 system-ui, sans-serif;
+}
+.parlor-location-map figcaption a {
+  display: block;
+  padding: 0.4rem 0.6rem;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.parlor .parlor-location-map figcaption a:focus-visible {
+  outline: 2px solid #751329;
+  outline-offset: -3px;
+}
+@media (max-width: 700px) {
+  .parlor-visit-layout {
+    grid-template-columns: 1fr;
+    gap: 1.65rem;
+  }
+  .parlor-location-art > svg {
+    height: clamp(12rem, 45vw, 16rem);
+  }
+}

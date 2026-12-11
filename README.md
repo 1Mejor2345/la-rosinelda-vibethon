@@ -6,7 +6,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y abre tu ficha de mostrador. La vista previa y el precio se actualizan con cada elección. El personal registra el pedido en la caja. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
+La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y consulta tu combinación de ejemplo. Los ingredientes se muestran junto a la base y el simulador calcula un precio referencial con IVA. El Drive no documenta una oferta comercial de combinaciones personalizadas. La caja opera por separado. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
+
+«Pregúntale a Rosi» acompaña el recorrido desde la esquina inferior derecha. En el armador, Rosi puede explicar cómo combinar los ingredientes. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
 
 En `/login` puedes usar los botones de demostración o estas credenciales del jurado:
 
@@ -197,7 +199,7 @@ Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vi
 
 La película de portada es un montaje de cuatro fotografías oficiales. Empieza y termina en la Copa Rosinelda y recorre el banana split, el waffle y las fresas con crema. Dura 8,75 segundos, se reproduce sin sonido y dispone de un póster estático para el ajuste de movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
-La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía, una portada anterior y las propuestas de mascota. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
+La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía, una portada anterior y las propuestas iniciales de mascota. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. El avatar de Rosi es una ilustración generada para esta web a partir de la idea de una gatita de helado con el copete del logotipo. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
 ## Ejecutar en local
 

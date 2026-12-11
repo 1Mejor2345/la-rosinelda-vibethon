@@ -11,7 +11,7 @@ const localStill = "/escenas/vitrina.webp";
 
 export function ParlorFilm() {
   const film = useRef<HTMLVideoElement>(null);
-  const manuallyPaused = useRef(false);
+  const playbackChoice = useRef<"play" | "pause" | null>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
@@ -39,9 +39,8 @@ export function ParlorFilm() {
       if (
         visible &&
         !document.hidden &&
-        !motion.matches &&
-        !connection?.saveData &&
-        !manuallyPaused.current
+        (playbackChoice.current === "play" ||
+          (playbackChoice.current === null && !motion.matches && !connection?.saveData))
       ) {
         void video.play().catch(() => {});
       } else {
@@ -53,11 +52,15 @@ export function ParlorFilm() {
       sync();
     });
     observer.observe(video);
-    motion.addEventListener("change", sync);
+    const followPreference = () => {
+      playbackChoice.current = null;
+      sync();
+    };
+    motion.addEventListener("change", followPreference);
     document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
-      motion.removeEventListener("change", sync);
+      motion.removeEventListener("change", followPreference);
       document.removeEventListener("visibilitychange", sync);
       video.pause();
     };
@@ -66,7 +69,7 @@ export function ParlorFilm() {
   function toggle() {
     const video = film.current;
     if (!video) return;
-    manuallyPaused.current = !video.paused;
+    playbackChoice.current = video.paused ? "play" : "pause";
     if (video.paused) void video.play().catch(() => {});
     else video.pause();
   }
@@ -93,14 +96,6 @@ export function ParlorFilm() {
           if (source !== localFilm) setSource(localFilm);
           else setFailed(true);
         }}
-        onTimeUpdate={(e) => {
-          const video = e.currentTarget;
-          if (video.duration)
-            video.parentElement?.style.setProperty(
-              "--film-position",
-              String(video.currentTime / video.duration),
-            );
-        }}
       />
       {!started && (
         <Image
@@ -123,6 +118,7 @@ export function ParlorFilm() {
           type="button"
           className="film-control"
           aria-label={playing ? "Pausar video" : "Reproducir video"}
+          title={playing ? "Pausar video" : "Reproducir video"}
           onClick={toggle}
         >
           {playing ? (
@@ -130,8 +126,6 @@ export function ParlorFilm() {
           ) : (
             <Play size={15} fill="currentColor" />
           )}
-          <span>{playing ? "Pausar" : "Reproducir"}</span>
-          <i aria-hidden="true" />
         </button>
       )}
     </div>

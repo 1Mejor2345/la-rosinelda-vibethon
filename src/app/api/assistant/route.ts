@@ -66,6 +66,16 @@ function buildDeterministicReply(
     };
   }
 
+  if (/(armar|armador|mezcla|combinacion|helado personalizado)/.test(q)) {
+    return {
+      reply: "En «Arma tu helado» puedes probar una base, sabores y toppings y consultar el total de ejemplo con IVA. Es un simulador del concurso. Para saber qué combinaciones se sirven y cuánto cuestan, consúltalo en el local.",
+      suggestions: ["Horarios y dirección", "Ver promociones de hoy"],
+      matchedProducts: [],
+      needsEmailEscalation: false,
+      suggestedSubject: "",
+    };
+  }
+
   if (/(promoc|descuento|oferta|combo|2x1)/.test(q)) {
     const list =
       data.promotions.length > 0

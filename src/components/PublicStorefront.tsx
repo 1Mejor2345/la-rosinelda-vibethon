@@ -6,8 +6,6 @@ import {
   ArrowDown,
   ArrowUpRight,
   ChevronDown,
-  MapPin,
-  Clock3,
   IceCreamBowl,
   Coffee,
   Cherry,
@@ -20,6 +18,7 @@ import { formatUsd } from "@/lib/money";
 import blobs from "@/db/blob-urls.json";
 import { ParlorHeader } from "./ParlorHeader";
 import { ParlorFilm } from "./ParlorFilm";
+import { ParlorVisit } from "./ParlorVisit";
 import { SundaeStudio } from "./SundaeStudio";
 import { SupportAssistant } from "./SupportAssistant";
 import "./storefront.css";
@@ -98,9 +97,6 @@ export function PublicStorefront({
   function openDetail(p: Product) {
     setDetail(p);
   }
-  const maps =
-    "https://www.google.com/maps/search/?api=1&query=" +
-    encodeURIComponent(store.name + ", " + store.address);
   return (
     <div className="parlor" id="inicio">
       <a className="parlor-skip" href="#catalogo">
@@ -259,41 +255,7 @@ export function PublicStorefront({
             </div>
           </section>
         )}
-        <section className="visit" id="contacto">
-          <div>
-            <p className="visit-origin">
-              <MapPin size={16} /> Ibarra, Imbabura
-            </p>
-            <h2>
-              Te esperamos
-              <br />
-              en Ibarra.
-            </h2>
-            <p>
-              Desde 1988, nuestra historia se cuenta entre helados, fruta y café
-              en Ibarra.
-            </p>
-          </div>
-          <div className="visit-detail">
-            <p>
-              <MapPin />
-              {store.address}
-            </p>
-            <p>
-              <Clock3 />
-              {store.hours}
-            </p>
-            {store.phone && !/demo/i.test(store.phone) && <p>{store.phone}</p>}
-            <a
-              className="underlink"
-              href={maps}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Abrir mapa <ArrowUpRight size={16} />
-            </a>
-          </div>
-        </section>
+        <ParlorVisit store={store} />
       </main>
       <footer className="parlor-footer">
         <div className="parlor-width">
@@ -302,9 +264,9 @@ export function PublicStorefront({
             {!!promotions.length && <a href="#promociones">Promociones</a>}
             <Link href="/login">Acceso del personal</Link>
           </div>
-          <SupportAssistant avatarSrc="/mascot/clay-avatar.webp" />
         </div>
       </footer>
+      <SupportAssistant />
       <dialog
         className="dish-dialog"
         ref={dialog}

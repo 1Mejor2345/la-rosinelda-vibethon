@@ -15,7 +15,24 @@ const pill = "cursor-pointer rounded-full border border-[var(--border-subtle)] p
 const iconButton = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15";
 const inputStyle = "w-full rounded-xl border border-[var(--text-muted)] bg-[var(--bg-surface)] p-3 text-base";
 
-export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg" }: { avatarSrc?: string }) {
+const avatarSrc = "/brand/rosi-gatita.webp";
+const helpContexts = {
+  portada: { greeting: "¿Qué te gustaría saber de la heladería?", prompts: ["Promociones", "Horarios"] },
+  catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "Promociones"] },
+  "arma-tu-helado": { greeting: "¿Te ayudo con la mezcla que estás armando?", prompts: ["Cómo armar mi helado", "Horarios"] },
+  contacto: { greeting: "¿Vienes a vernos?", prompts: ["Cómo llegar", "Horarios"] },
+};
+
+function currentHelpContext() {
+  const center = window.innerHeight / 2;
+  for (const [id, context] of Object.entries(helpContexts)) {
+    const bounds = document.getElementById(id)?.getBoundingClientRect();
+    if (bounds && bounds.top <= center && bounds.bottom > center) return context;
+  }
+  return helpContexts.portada;
+}
+
+export function SupportAssistant() {
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -32,6 +49,16 @@ export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg"
   const [saving, setSaving] = useState(false);
   const [ticketCode, setTicketCode] = useState("");
   const [error, setError] = useState("");
+  const [compact, setCompact] = useState(false);
+  const [context, setContext] = useState(helpContexts.portada);
+
+  useEffect(() => {
+    const cover = document.getElementById("portada");
+    if (!cover) return;
+    const observer = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting));
+    observer.observe(cover);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (log.current) log.current.scrollTop = log.current.scrollHeight;
@@ -115,23 +142,27 @@ export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg"
 
   return (
     <div className="no-print">
-      <button ref={launcher} type="button" title="Pregúntale a Rosi" aria-label="Abrir ayuda de Rosi" aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-        className="help-launcher">
-        <Image src={avatarSrc} alt="" width={32} height={32} unoptimized /> Pregúntale a Rosi
+      <button ref={launcher} type="button" title="Pregúntale a Rosi" aria-label="Pregúntale a Rosi" aria-haspopup="dialog"
+        onClick={() => {
+          setContext(currentHelpContext());
+          dialog.current?.showModal();
+        }}
+        className="help-launcher" data-compact={compact}>
+        <Image src={avatarSrc} alt="" width={36} height={36} unoptimized />
+        <span><span className="help-verb">Pregúntale a </span>Rosi</span>
       </button>
       <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => launcher.current?.focus({ preventScroll: true })}
         className="fixed top-auto right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] left-auto m-0 w-[min(24rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl sm:right-6 sm:bottom-6">
-        <div className="flex h-[min(33rem,calc(100dvh-2rem))] min-h-0 flex-col">
+        <div className="rosi-panel" data-expanded={messages.length > 0 || view === "ticket"}>
           <div className="flex shrink-0 items-center gap-3 bg-[#61340e] px-4 py-2 text-white">
             <Image src={avatarSrc} alt="" width={36} height={36} unoptimized className="size-9 rounded-full bg-white object-contain" />
-            <h2 id="rosi-chat-title" className="grow font-display text-xl">Rosi</h2>
+            <h2 id="rosi-chat-title" className="grow">Rosi</h2>
             <button type="button" aria-label="Cerrar ayuda" onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
           {view === "chat" ? (
             <>
-              <div ref={log} role="log" aria-label="Conversación con Rosi" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
-                <p className="text-base">¿Qué te gustaría saber de la heladería?</p>
+              <div ref={log} role="log" tabIndex={0} aria-label="Conversación con Rosi" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+                {messages.length === 0 && <p className="text-base">{context.greeting}</p>}
                 {messages.map((message, index) => (
                   <div key={index} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[#61340e] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-[96%] rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
                     <span className="sr-only">{message.role === "user" ? "Tú" : "Rosi"}. </span>
@@ -145,7 +176,7 @@ export function SupportAssistant({ avatarSrc = "/brand/rosinelda_logo_Color.svg"
                 {pending && <p className="text-sm">Consultando la carta…</p>}
               </div>
               <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-                {["Promociones", "Horarios"].map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
+                {context.prompts.map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
                 <button type="button" className={pill} onClick={() => openTicket()}>Dejar consulta</button>
               </div>
               <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>
