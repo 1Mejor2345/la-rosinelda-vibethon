@@ -6,9 +6,12 @@ import {
   AlertTriangle,
   Banknote,
   BarChart3,
+  CheckCircle2,
   CreditCard,
   Flame,
   Landmark,
+  Mail,
+  MessageSquare,
   Receipt,
   RefreshCw,
   Settings2,
@@ -57,6 +60,17 @@ export interface DashboardData {
     minStock: number;
     suggestedRestockQty: number;
   }>;
+  supportTickets: Array<{
+    id: number;
+    ticketCode: string;
+    customerName: string;
+    customerEmail: string;
+    subject: string;
+    message: string;
+    status: "open" | "resolved";
+    emailSent: boolean;
+    createdAt: string;
+  }>;
 }
 
 export function DashboardClient({
@@ -71,8 +85,26 @@ export function DashboardClient({
   const [savingIva, setSavingIva] = useState(false);
   const [ivaMessage, setIvaMessage] = useState("");
   const [refreshing, setRefreshing] = useState(false);
+  const [updatingTicketId, setUpdatingTicketId] = useState<number | null>(null);
 
   const isAdmin = user.role === "admin";
+
+  const toggleTicketStatus = async (id: number, currentStatus: "open" | "resolved") => {
+    setUpdatingTicketId(id);
+    try {
+      const nextStatus = currentStatus === "open" ? "resolved" : "open";
+      const res = await fetch("/api/support", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, status: nextStatus }),
+      });
+      if (res.ok) {
+        await refresh();
+      }
+    } finally {
+      setUpdatingTicketId(null);
+    }
+  };
 
   const refresh = async () => {
     setRefreshing(true);
@@ -202,9 +234,9 @@ export function DashboardClient({
             <div className="space-y-3">
               {(
                 [
-                  ["Efectivo", data.paymentBreakdown.cash, Banknote, "#16a34a"],
-                  ["Tarjeta (simulada)", data.paymentBreakdown.card, CreditCard, "#2B5597"],
-                  ["Transferencia", data.paymentBreakdown.transfer, Landmark, "#E81F76"],
+                  ["Efectivo", data.paymentBreakdown.cash, Banknote, "#61340E"],
+                  ["Tarjeta (simulada)", data.paymentBreakdown.card, CreditCard, "#7DCBE3"],
+                  ["Transferencia", data.paymentBreakdown.transfer, Landmark, "#BB1F34"],
                 ] as const
               ).map(([label, stat, Icon, barColor]) => {
                 const pct = data.kpis.todaySalesCents > 0 ? Math.round((stat.totalCents / totalDay) * 100) : 0;
@@ -373,15 +405,26 @@ export function DashboardClient({
                   <div
                     key={s.id}
                     className="rounded-xl border p-3 flex items-center justify-between gap-2"
-                    style={{ backgroundColor: "#fef2f2", borderColor: "#fecaca", color: "#7f1d1d" }}
+                    style={{
+                      backgroundColor: "var(--berry-soft)",
+                      borderColor: "var(--border-subtle)",
+                      color: "var(--text-main)",
+                    }}
                   >
                     <div>
                       <p className="text-xs font-bold">{s.name}</p>
-                      <p className="text-[11px]">
+                      <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
                         Actual: <strong>{s.currentStock} {s.unit}</strong> · Mínimo: {s.minStock} {s.unit}
                       </p>
                     </div>
-                    <span className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-extrabold text-red-700 border border-red-200">
+                    <span
+                      className="rounded-lg px-2.5 py-1 text-[11px] font-extrabold border shrink-0"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border-subtle)",
+                        color: "var(--brand-berry-ink)",
+                      }}
+                    >
                       Sug: +{s.suggestedRestockQty} {s.unit}
                     </span>
                   </div>
@@ -390,6 +433,89 @@ export function DashboardClient({
             )}
           </section>
         </div>
+
+        {/* Consultas recibidas desde Rosi Asistente / Atención Web */}
+        <section
+          className="rounded-2xl border p-5 space-y-3"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-bold text-sm flex items-center gap-2">
+              <MessageSquare className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
+              Consultas de Clientes (Atención Web)
+            </h2>
+            <span className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+              {data.supportTickets.filter((t) => t.status === "open").length} abiertas
+            </span>
+          </div>
+
+          {data.supportTickets.length === 0 ? (
+            <p className="text-xs py-4 text-center" style={{ color: "var(--text-muted)" }}>
+              No hay consultas pendientes desde el menú de atención web.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {data.supportTickets.map((ticket) => (
+                <article
+                  key={ticket.id}
+                  className="rounded-xl border p-3.5 flex flex-col justify-between gap-3"
+                  style={{
+                    backgroundColor: "var(--bg-page)",
+                    borderColor: "var(--border-subtle)",
+                    opacity: ticket.status === "resolved" ? 0.72 : 1,
+                  }}
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
+                      <span style={{ color: "var(--brand-royal-ink)" }}>{ticket.ticketCode}</span>
+                      <span
+                        className="rounded-full px-2 py-0.5 text-[10px]"
+                        style={{
+                          backgroundColor: ticket.status === "open" ? "var(--mango-soft)" : "var(--sky-soft)",
+                          color: ticket.status === "open" ? "var(--brand-cacao-ink)" : "var(--brand-sky-ink)",
+                        }}
+                      >
+                        {ticket.status === "open" ? "Pendiente" : "Atendida"}
+                      </span>
+                    </div>
+                    <h3 className="text-xs font-bold">{ticket.subject}</h3>
+                    <p className="text-xs line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                      {ticket.message}
+                    </p>
+                    <p className="text-[11px] font-semibold" style={{ color: "var(--text-muted)" }}>
+                      {ticket.customerName} · {ticket.customerEmail}
+                      {ticket.emailSent ? " · Correo enviado" : ""}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                    <a
+                      href={`mailto:${ticket.customerEmail}?subject=${encodeURIComponent(`Re: [${ticket.ticketCode}] ${ticket.subject}`)}`}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold underline"
+                      style={{ color: "var(--brand-royal-ink)" }}
+                    >
+                      <Mail className="w-3.5 h-3.5" />
+                      Responder correo
+                    </a>
+                    <button
+                      type="button"
+                      disabled={updatingTicketId === ticket.id}
+                      onClick={() => toggleTicketStatus(ticket.id, ticket.status)}
+                      className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold border cursor-pointer"
+                      style={{
+                        borderColor: "var(--border-subtle)",
+                        backgroundColor: "var(--bg-subtle)",
+                      }}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />
+                      {ticket.status === "open" ? "Marcar atendida" : "Reabrir"}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </AppShell>
   );

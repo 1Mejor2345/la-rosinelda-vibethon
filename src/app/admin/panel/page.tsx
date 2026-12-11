@@ -15,7 +15,7 @@ export default async function AdminPanelPage() {
   const { startIso, endIso, dateLabel } = getEcuadorTodayBoundsIso();
   const taxRateBps = await getTaxRateBps(db);
 
-  const [salesRes, rejectedRes, topRes, lowStockRes] = await Promise.all([
+  const [salesRes, rejectedRes, topRes, lowStockRes, ticketsRes] = await Promise.all([
     db.execute({
       sql: `SELECT id, total_cents, payment_method, status, created_at
             FROM sales
@@ -43,6 +43,12 @@ export default async function AdminPanelPage() {
        FROM supplies
        WHERE current_stock <= min_stock
        ORDER BY (current_stock / MAX(min_stock, 1)) ASC, name ASC`
+    ),
+    db.execute(
+      `SELECT id, customer_name, customer_email, subject, message, status, email_sent, created_at
+       FROM support_tickets
+       ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, id DESC
+       LIMIT 8`
     ),
   ]);
 
@@ -110,6 +116,17 @@ export default async function AdminPanelPage() {
         suggestedRestockQty: Math.max(1, Math.ceil(minStock * 2 - currentStock)),
       };
     }),
+    supportTickets: ticketsRes.rows.map((t) => ({
+      id: Number(t.id),
+      ticketCode: `TKT-${String(t.id).padStart(4, "0")}`,
+      customerName: String(t.customer_name),
+      customerEmail: String(t.customer_email),
+      subject: String(t.subject),
+      message: String(t.message),
+      status: String(t.status) as "open" | "resolved",
+      emailSent: Number(t.email_sent) === 1,
+      createdAt: String(t.created_at),
+    })),
   };
 
   return <DashboardClient user={session} initialData={data} />;

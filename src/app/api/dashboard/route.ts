@@ -75,6 +75,13 @@ export async function GET() {
        ORDER BY (current_stock / MAX(min_stock, 1)) ASC, name ASC`
     );
 
+    const ticketsRes = await db.execute(
+      `SELECT id, customer_name, customer_email, subject, message, status, email_sent, created_at
+       FROM support_tickets
+       ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, id DESC
+       LIMIT 8`
+    );
+
     const hours = buildHourlySeries(hourlyMap);
 
     const topProducts = topRes.rows.map((r) => ({
@@ -113,6 +120,17 @@ export async function GET() {
           suggestedRestockQty: Math.max(1, Math.ceil(minStock * 2 - currentStock)),
         };
       }),
+      supportTickets: ticketsRes.rows.map((t) => ({
+        id: Number(t.id),
+        ticketCode: `TKT-${String(t.id).padStart(4, "0")}`,
+        customerName: String(t.customer_name),
+        customerEmail: String(t.customer_email),
+        subject: String(t.subject),
+        message: String(t.message),
+        status: String(t.status) as "open" | "resolved",
+        emailSent: Number(t.email_sent) === 1,
+        createdAt: String(t.created_at),
+      })),
     });
   } catch (err) {
     console.error("GET /api/dashboard error:", err);

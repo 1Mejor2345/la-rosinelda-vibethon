@@ -242,7 +242,9 @@ export function AppShell({ user, children }: AppShellProps) {
       </dialog>
 
       {/* Contenido principal */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">{children}</main>
+      <main key={pathname} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 page-enter">
+        {children}
+      </main>
     </div>
   );
 }
