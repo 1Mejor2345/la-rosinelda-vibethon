@@ -10,6 +10,10 @@ La portada es pública. Puedes pausar la película de las especialidades, explor
 
 «Pregúntale a Rosi» acompaña el recorrido desde la esquina inferior derecha. En el armador, Rosi puede explicar cómo combinar los ingredientes. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
 
+Abre «Guía de Rosi» en el chat o al pie de la página. Rosi ilumina un control en cada paso. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El personal dispone de una guía en la cabecera de cada herramienta. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
+
+La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior permite pasar de la carta al armador y a las promociones.
+
 En `/login` puedes usar los botones de demostración o estas credenciales del jurado:
 
 | Rol | Correo | Contraseña | Acceso |
@@ -35,13 +39,17 @@ Los pagos y comprobantes son simulados. Para la demostración usa los datos fict
 | Interfaz | HTML semántico y CSS con React, TypeScript, Next.js 16 App Router y Tailwind CSS 4 |
 | Backend y alojamiento | Rutas de API del mismo proyecto Next.js en Vercel |
 | Base de datos | Turso y libSQL con transacciones de escritura y valores monetarios en centavos enteros |
-| Medios | Vercel Blob aloja las fotografías del catálogo, el vídeo de portada y su póster. Las copias locales de la vitrina están en `public/escenas/` |
+| Medios | Vercel Blob aloja las fotos del catálogo, el video de portada, su póster y las expresiones de Rosi. La aplicación incluye copias locales de respaldo. |
 | Comprobantes | Número secuencial único, QR y estilos de impresión |
 
 ### Mapa de la base de datos
 
 ```mermaid
 erDiagram
+    menu_english {
+        TEXT source_text PK
+        TEXT english_text
+    }
     settings {
         TEXT key PK
         TEXT value
@@ -187,6 +195,8 @@ El servidor calcula el IVA y los descuentos en centavos. En una sola transacció
 
 `checkout_attempts` conserva el resultado de cada solicitud de cobro por cajero y clave de intento. Si la red falla después de procesarla, repetir la misma solicitud recupera su resultado sin cobrar dos veces. `settings` guarda el IVA y los datos editables del local. `sequences` conserva el correlativo de facturación y `support_tickets` las consultas. [Esquema completo](src/db/schema.ts)
 
+`menu_english` guarda el texto español y su traducción. Cuando se cambia un nombre o una descripción, la carta inglesa muestra el texto nuevo en español hasta que se añada su traducción. Los enlaces de contacto se cargan desde `settings`. El directorio municipal identifica el Facebook del local, que a su vez publica el correo y el enlace a Instagram. [Turismo de Ibarra](https://visitibarra.ec/servicios_detalle.php?id=148) · [Facebook del local](https://www.facebook.com/rosineldaec)
+
 ## Identidad visual y uso de IA
 
 El material del concurso se conserva en la carpeta local `recursos_oficiales_concurso/`. Contiene las bases, el documento de branding, la guía visual, el logo vectorial, Myriad Pro Bold, piezas gráficas y veinte fotografías de producto. [Material original de La Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
@@ -199,7 +209,7 @@ Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vi
 
 La película de portada es un montaje de cuatro fotografías oficiales. Empieza y termina en la Copa Rosinelda y recorre el banana split, el waffle y las fresas con crema. Dura 8,75 segundos, se reproduce sin sonido y dispone de un póster estático para el ajuste de movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
-La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía, una portada anterior y las propuestas iniciales de mascota. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. El avatar de Rosi es una ilustración generada para esta web a partir de la idea de una gatita de helado con el copete del logotipo. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
+La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
 ## Ejecutar en local
 

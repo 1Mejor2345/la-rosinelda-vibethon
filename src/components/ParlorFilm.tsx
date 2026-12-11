@@ -9,7 +9,7 @@ const archive =
 const localFilm = "/escenas/vitrina.mp4";
 const localStill = "/escenas/vitrina.webp";
 
-export function ParlorFilm() {
+export function ParlorFilm({ english = false }: { english?: boolean }) {
   const film = useRef<HTMLVideoElement>(null);
   const playbackChoice = useRef<"play" | "pause" | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -74,6 +74,9 @@ export function ParlorFilm() {
     else video.pause();
   }
 
+  const playLabel = playing
+    ? (english ? "Pause video" : "Pausar video")
+    : (english ? "Play video" : "Reproducir video");
   return (
     <div className="counter-film">
       <video
@@ -85,7 +88,7 @@ export function ParlorFilm() {
         width={1200}
         height={1000}
         src={source}
-        aria-label="Detalles de las copas y la fruta de La Rosinelda, sin sonido"
+        aria-label={english ? "A silent film of La Rosinelda’s sundaes and fresh fruit" : "Detalles de las copas y la fruta de La Rosinelda, sin sonido"}
         onPlaying={() => {
           setPlaying(true);
           setStarted(true);
@@ -105,20 +108,20 @@ export function ParlorFilm() {
           fetchPriority="high"
           className="film-still"
           src={still}
-          alt="Copa Rosinelda con helado artesanal y fruta"
+          alt={english ? "Rosinelda sundae with ice cream and fruit" : "Copa Rosinelda con helado artesanal y fruta"}
           onError={() => setStill(localStill)}
         />
       )}
       <span className="year-seal">
-        <small>Desde</small>
+        <small>{english ? "Since" : "Desde"}</small>
         <b>1988</b>
       </span>
       {!failed && (
         <button
           type="button"
           className="film-control"
-          aria-label={playing ? "Pausar video" : "Reproducir video"}
-          title={playing ? "Pausar video" : "Reproducir video"}
+          aria-label={playLabel}
+          title={playLabel}
           onClick={toggle}
         >
           {playing ? (

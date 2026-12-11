@@ -69,9 +69,7 @@
 .film-control,
 .menu-pick,
 .more-menu,
-.footer-links,
-.counter-strip a,
-.nav-trigger {
+.counter-strip a {
   display: flex;
   align-items: center;
 }
@@ -81,6 +79,7 @@
   gap: 1.3rem;
 }
 .parlor-brand {
+  flex-shrink: 0;
   gap: 0.8rem;
   line-height: 1.07;
   font: 700 1.05rem/1.05 var(--font-display);
@@ -116,6 +115,16 @@
 .nav-tools {
   gap: 0.8rem;
 }
+.nav-language {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  min-height: 44px;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.nav-language:hover { text-decoration: underline; text-underline-offset: 3px; }
+.nav-lang-short { display: none; }
 .nav-tools > button {
   width: 38px;
   height: 38px;
@@ -144,9 +153,6 @@
 .nav-visit:hover,
 .scoop-button:hover {
   background: white;
-}
-.nav-trigger {
-  display: none;
 }
 .parlor-header :focus-visible,
 .parlor-hero :focus-visible,
@@ -592,24 +598,74 @@
   font-weight: 750;
 }
 .parlor-footer {
-  padding: 1.25rem 0 max(4.25rem, env(safe-area-inset-bottom));
+  padding: clamp(2.25rem, 4.5vw, 4.25rem) 0;
   background: var(--cocoa);
   color: #fff1d7;
 }
-.parlor-footer > .parlor-width {
+.footer-layout {
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
-  gap: 1.3rem;
+  gap: clamp(3rem, 8vw, 8rem);
 }
-.footer-links {
+.parlor .footer-contact h2 {
+  font-size: clamp(1.75rem, 3vw, 2.8rem);
+  line-height: 1.05;
+  margin: 0 0 .45rem;
+}
+.footer-address {
+  display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
-  font-size: 0.83rem;
+  gap: 0 1rem;
+  margin-bottom: .45rem;
+  font-style: normal;
+}
+.footer-address a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 40px;
+  font-size: .95rem;
+}
+.footer-address svg { color: var(--mango); }
+.footer-address a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.footer-channels, .footer-service {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .6rem;
+}
+.footer-channels a, .staff-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 44px;
+  font-size: .9rem;
   font-weight: 650;
 }
-.footer-links a:hover {
+.footer-channels a {
+  border: 1px solid #947660;
+  border-radius: 2rem;
+  padding: .5rem .85rem;
+}
+.footer-channels a:hover {
+  background: var(--vanilla);
+  color: var(--cocoa);
+}
+.footer-service {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .2rem;
+  border-left: 1px solid #83634d;
+  padding-left: clamp(2rem, 5vw, 5rem);
+}
+.staff-entry {
+  color: #e0cdb4;
+  font-size: .85rem;
+}
+.staff-entry:hover {
   text-decoration: underline;
+  text-underline-offset: .25rem;
 }
 .help-launcher {
   position: fixed;
@@ -647,7 +703,10 @@
   background: #fff8e9;
   border-radius: 50%;
 }
-@media (max-width: 680px) {
+@media (max-width: 760px) {
+  .parlor { --dock-offset: calc(4.2rem + env(safe-area-inset-bottom, 0px)); }
+  .help-launcher { bottom: calc(var(--dock-offset) + .5rem); }
+  .parlor-footer { padding-bottom: calc(var(--dock-offset) + 2rem); }
   .help-launcher[data-compact="true"] {
     right: max(.5rem, env(safe-area-inset-right));
     width: 46px;
@@ -797,7 +856,13 @@
     align-self: center;
   }
 }
-@media (max-width: 680px) {
+@media (min-width: 761px) and (max-width: 970px) {
+  .parlor-nav { width: 94%; gap: .45rem; }
+  .parlor-nav nav a, .nav-visit { white-space: nowrap; }
+  .parlor-brand span, .nav-lang-long { display: none; }
+  .nav-lang-short { display: inline; }
+}
+@media (max-width: 760px) {
   .parlor-nav {
     min-height: 58px;
     gap: 0.55rem;
@@ -810,17 +875,9 @@
     width: 43px;
     height: 43px;
   }
-  .nav-trigger {
-    display: flex;
-    gap: 0.3rem;
-    align-items: center;
-    margin-left: auto;
-    padding: 0.45rem 0.65rem;
-    border: 1px solid #947660;
-    border-radius: 99px;
-    font-size: 0.85rem;
-    font-weight: 650;
-  }
+  .nav-lang-long { display: none; }
+  .nav-lang-short { display: inline; }
+  .nav-language { min-width: 44px; justify-content: center; }
   .nav-tools {
     gap: 0.35rem;
   }
@@ -832,27 +889,47 @@
     display: none;
   }
   .nav-tools > button {
-    width: 32px;
-    height: 32px;
+    width: 40px;
+    height: 40px;
   }
   .parlor-nav nav {
-    position: absolute;
-    top: 100%;
-    inset-inline: 0;
-    display: none;
-    padding: 0.6rem 5%;
-    background: var(--cocoa);
-    border-radius: 0;
-    border: 0;
-    border-top: 1px solid #785541;
-    box-shadow: 0 8px 12px #2e130e26;
-  }
-  .parlor-nav nav[data-open="true"] {
+    position: fixed;
+    bottom: max(.4rem, env(safe-area-inset-bottom));
+    right: max(.4rem, env(safe-area-inset-right));
+    left: auto;
     display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    width: min(26rem, calc(100% - max(.4rem, env(safe-area-inset-left)) - max(.4rem, env(safe-area-inset-right))));
+    padding: .25rem;
+    gap: .15rem;
+    background: var(--cocoa);
+    border: 1px solid #936e57;
+    border-radius: 1.1rem;
+    box-shadow: 0 3px 18px #29150e55;
   }
   .parlor-nav nav a {
-    padding: 0.75rem 0.85rem;
+    flex-direction: column;
+    gap: .22rem;
+    min-height: 46px;
+    padding: .3rem .15rem;
+    border-radius: .82rem;
+    font-size: .77rem;
+    line-height: 1.1;
+    text-align: center;
   }
+  .parlor-nav nav a[aria-current] {
+    background: var(--mango);
+    color: var(--cocoa);
+  }
+  .parlor-nav nav a:focus-visible {
+    outline-offset: -2px;
+    outline-color: var(--mango);
+  }
+  .parlor-nav nav a[aria-current]:focus-visible {
+    outline-color: var(--cocoa);
+  }
+}
+@media (max-width: 680px) {
   .parlor-hero {
     grid-template-columns: 1fr;
   }
@@ -946,9 +1023,22 @@
     height: 23px;
   }
 
-  .parlor-footer > .parlor-width {
-    align-items: flex-start;
+  .footer-layout {
     flex-direction: column;
+    gap: 1.25rem;
+    text-align: center;
+  }
+  .footer-contact { width: 100%; }
+  .footer-channels a { padding-inline: .7rem; font-size: .85rem; }
+  .footer-service, .footer-channels {
+    align-items: center;
+    justify-content: center;
+  }
+  .footer-address { justify-content: center; }
+  .footer-service {
+    border-left: 0;
+    padding: 1rem 0 0;
+    border-top: 1px solid #83634d;
   }
   .parlor :is(section[id], footer[id]) {
     scroll-margin-top: 68px;

@@ -5,6 +5,15 @@ CREATE TABLE IF NOT EXISTS settings (
   updated_at TEXT NOT NULL
 );
 
+-- Public channels verified by the municipal tourism directory and the shop's Facebook page.
+INSERT OR IGNORE INTO settings (key, value, updated_at) VALUES
+  ('store_facebook', 'https://www.facebook.com/rosineldaec', CURRENT_TIMESTAMP),
+  ('store_instagram', 'https://www.instagram.com/rosinelda_ec/', CURRENT_TIMESTAMP),
+  ('store_contact_email', 'artisanrosinelda@gmail.com', CURRENT_TIMESTAMP),
+  ('store_phone', '+593 6 264 0108', CURRENT_TIMESTAMP);
+UPDATE settings SET value = '+593 6 264 0108', updated_at = CURRENT_TIMESTAMP
+WHERE key = 'store_phone' AND value = '(06) 295-1988 · +593 99 000 1988 (demo)';
+
 CREATE TABLE IF NOT EXISTS users (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL,

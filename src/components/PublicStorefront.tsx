@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
-import Link from "next/link";
+import { ParlorFooter } from "./ParlorFooter";
 import {
   ArrowDown,
   ArrowUpRight,
@@ -57,13 +57,15 @@ export function PublicStorefront({
   products,
   promotions,
   iceCreamOfTheDay,
-}: Storefront) {
+  english = false,
+}: Storefront & { english?: boolean }) {
   const [category, setCategory] = useState("all");
   const [limit, setLimit] = useState(6);
   const [previewId, setPreviewId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Product | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const categories = CATEGORIES.filter((c) =>
+  const categoryNames = { copas: "Sundaes", sabores: "Flavors", conos: "Cones", toppings: "Toppings", bebidas: "Drinks", postres: "Desserts & fruit" };
+  const categories = CATEGORIES.map(c => ({ ...c, label: english ? categoryNames[c.id] : c.label })).filter((c) =>
     products.some((p) => p.category === c.id),
   );
   const suggested = products.find(
@@ -100,41 +102,40 @@ export function PublicStorefront({
   return (
     <div className="parlor" id="inicio">
       <a className="parlor-skip" href="#catalogo">
-        Saltar a la carta
+        {english ? "Skip to menu" : "Saltar a la carta"}
       </a>
-      <ParlorHeader hasOffers={promotions.length > 0} />
+      <ParlorHeader english={english} />
       <main>
         <section id="portada" className="parlor-hero">
           <div className="hero-copy">
             <p className="hero-origin">
-              <span aria-hidden="true" /> Heladería de Ibarra
+              <span aria-hidden="true" /> {english ? "Ice cream in Ibarra" : "Heladería de Ibarra"}
             </p>
             <h1>
-              El placer
+              {english ? "The joy" : "El placer"}
               <br />
-              de saborear.
+              {english ? "of a scoop." : "de saborear."}
             </h1>
             <p className="hero-intro">
-              Copas de helado, fruta fresca y café. Los sabores de nuestra casa,
-              desde la primera cucharada.
+              {english ? "Ice cream sundaes, fresh fruit and coffee. Get a taste of our house specialties, one spoonful at a time." : "Copas de helado, fruta fresca y café. Los sabores de nuestra casa, desde la primera cucharada."}
             </p>
             <div className="hero-actions">
               <a className="scoop-button" href="#catalogo">
-                Ver la carta <ArrowDown size={18} />
+                {english ? "Browse the menu" : "Ver la carta"} <ArrowDown size={18} />
               </a>
               <a className="hero-secondary" href="#arma-tu-helado">
-                Crear mi helado <ArrowUpRight size={16} />
+                {english ? "Build my sundae" : "Crear mi helado"} <ArrowUpRight size={16} />
               </a>
             </div>
           </div>
-          <ParlorFilm />
+          <ParlorFilm english={english} />
         </section>
         <div className="counter-strip">
           <div className="parlor-width">
             {[
-              { label: "Heladería", id: "copas", Icon: IceCreamBowl },
-              { label: "Frutería", id: "postres", Icon: Cherry },
-              { label: "Cafetería", id: "bebidas", Icon: Coffee },
+              { label: english ? "Ice cream" : "Heladería", id: "copas", Icon: IceCreamBowl },
+              { label: english ? "Fresh fruit" : "Frutería", id: "postres", Icon: Cherry },
+              { label: english ? "Coffee" : "Cafetería", id: "bebidas", Icon: Coffee },
             ].map(({ label, id, Icon }) => (
               <a href="#catalogo" key={id} onClick={() => chooseCategory(id)}>
                 <Icon aria-hidden="true" />
@@ -146,7 +147,7 @@ export function PublicStorefront({
         <section id="catalogo" className="parlor-width menu-section">
           <div className="menu-heading">
             <h2>
-              La carta<span aria-hidden="true">.</span>
+              {english ? "The menu" : "La carta"}<span aria-hidden="true">.</span>
             </h2>
             {suggested && (
               <button
@@ -154,16 +155,16 @@ export function PublicStorefront({
                 className="menu-pick"
                 onClick={() => openDetail(suggested)}
               >
-                Sugerencia de hoy <ArrowUpRight size={16} />
+                {english ? "Today’s pick" : "Sugerencia de hoy"} <ArrowUpRight size={16} />
               </button>
             )}
           </div>
           <div
             className="menu-filters"
             role="group"
-            aria-label="Filtrar la carta"
+            aria-label={english ? "Filter menu" : "Filtrar la carta"}
           >
-            {[{ id: "all", label: "Todo" }, ...categories].map((c) => (
+            {[{ id: "all", label: english ? "All" : "Todo" }, ...categories].map((c) => (
               <button
                 type="button"
                 key={c.id}
@@ -208,7 +209,7 @@ export function PublicStorefront({
                     <span className="menu-text">
                       <span className="tile-meta">
                         {p.maxProducible <= 0
-                          ? "Agotado"
+                          ? (english ? "Sold out" : "Agotado")
                           : categories.find((c) => c.id === p.category)?.label}
                       </span>
                       <strong>{p.name}</strong>
@@ -224,21 +225,21 @@ export function PublicStorefront({
               </div>
             </div>
           )}
-          {!filtered.length && <p>Aún no hay productos en esta sección.</p>}
+          {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
           {limit < filtered.length && (
             <button
               type="button"
               className="more-menu"
               onClick={() => setLimit(limit + 6)}
             >
-              Ver más productos <ChevronDown size={17} />
+              {english ? "Show more" : "Ver más productos"} <ChevronDown size={17} />
             </button>
           )}
         </section>
-        <SundaeStudio products={products} ivaRateBps={store.ivaRateBps} />
-        {!!promotions.length && (
-          <section id="promociones" className="promos parlor-width">
-            <h2>Promociones</h2>
+        <SundaeStudio english={english} products={products} ivaRateBps={store.ivaRateBps} />
+        <section id="promociones" className="promos parlor-width">
+            <h2>{english ? "Specials" : "Promociones"}</h2>
+            {!promotions.length && <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
             <div className="promo-list">
               {promotions.map((p) => (
                 <article key={p.id}>
@@ -247,26 +248,17 @@ export function PublicStorefront({
                     <h3>{p.title}</h3>
                     <p>{p.subtitle}</p>
                     {p.discountPercent > 0 && (
-                      <small>{p.discountPercent}% de descuento</small>
+                      <small>{p.discountPercent}% {english ? "off" : "de descuento"}</small>
                     )}
                   </div>
                 </article>
               ))}
             </div>
           </section>
-        )}
-        <ParlorVisit store={store} />
+        <ParlorVisit store={store} english={english} />
       </main>
-      <footer className="parlor-footer">
-        <div className="parlor-width">
-          <div className="footer-links">
-            <a href="#inicio">Volver al inicio ↑</a>
-            {!!promotions.length && <a href="#promociones">Promociones</a>}
-            <Link href="/login">Acceso del personal</Link>
-          </div>
-        </div>
-      </footer>
-      <SupportAssistant />
+      <ParlorFooter english={english} store={store} />
+      <SupportAssistant english={english} />
       <dialog
         className="dish-dialog"
         ref={dialog}
@@ -282,7 +274,7 @@ export function PublicStorefront({
             <button
               className="dish-close"
               type="button"
-              aria-label="Cerrar ficha"
+              aria-label={english ? "Close details" : "Cerrar ficha"}
               onClick={() => dialog.current?.close()}
             >
               <X size={20} />
@@ -295,8 +287,8 @@ export function PublicStorefront({
                 <strong>{formatUsd(detail.priceCents)}</strong>
                 <span>
                   {detail.maxProducible > 0
-                    ? "Disponible en el local"
-                    : "Agotado"}
+                    ? (english ? "Available in store" : "Disponible en el local")
+                    : (english ? "Sold out" : "Agotado")}
                 </span>
               </div>
             </div>

@@ -7,7 +7,7 @@ import { Moon, Sun } from "lucide-react";
  * Vibe Pack · Interacción obligatoria: Selector Claro / Oscuro
  * sincronizado con <meta name="color-scheme"> y localStorage sin FOUC.
  */
-export function ThemeToggle() {
+export function ThemeToggle({ english = false }: { english?: boolean }) {
   const [scheme, setScheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
@@ -43,12 +43,16 @@ export function ThemeToggle() {
     setScheme(next);
   };
 
+  const label = scheme === "dark"
+    ? (english ? "Switch to light mode" : "Cambiar a modo claro")
+    : (english ? "Switch to dark mode" : "Cambiar a modo oscuro");
+
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={scheme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      title={scheme === "dark" ? "Modo claro" : "Modo oscuro"}
+      aria-label={label}
+      title={label}
       className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold border transition-transform active:scale-95 cursor-pointer"
       style={{
         backgroundColor: "var(--bg-subtle)",
@@ -59,12 +63,12 @@ export function ThemeToggle() {
       {scheme === "dark" ? (
         <>
           <Sun className="w-3.5 h-3.5" style={{ color: "var(--brand-mango)" }} />
-          <span className="hidden sm:inline">Claro</span>
+          <span className="hidden sm:inline">{english ? "Light" : "Claro"}</span>
         </>
       ) : (
         <>
           <Moon className="w-3.5 h-3.5" style={{ color: "var(--brand-royal)" }} />
-          <span className="hidden sm:inline">Oscuro</span>
+          <span className="hidden sm:inline">{english ? "Dark" : "Oscuro"}</span>
         </>
       )}
     </button>

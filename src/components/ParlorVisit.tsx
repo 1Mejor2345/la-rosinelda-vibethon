@@ -1,19 +1,19 @@
-import { ArrowUpRight, Clock3, MapPin, Phone } from "lucide-react";
+import { ArrowUpRight, Clock3, MapPin } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import "./parlor-visit.css";
 
 type Store = Awaited<ReturnType<typeof getPublicCatalogData>>["store"];
 
-function NeighborhoodMap({ href }: { href: string }) {
+function NeighborhoodMap({ href, english }: { href: string; english: boolean }) {
   // Local cartography derived from OpenStreetMap. The pin uses the shop's Google Maps location.
   return (
-    <figure className="parlor-location-map" aria-label="Ubicación de La Rosinelda en Ibarra">
+    <figure className="parlor-location-map" aria-label={english ? "Location of La Rosinelda in Ibarra" : "Ubicación de La Rosinelda en Ibarra"}>
       <a
         className="parlor-location-art"
         href={href}
         target="_blank"
         rel="noreferrer"
-        aria-label="Ver La Rosinelda en Google Maps"
+        aria-label={english ? "View La Rosinelda on Google Maps" : "Ver La Rosinelda en Google Maps"}
         tabIndex={-1}
       >
         <svg viewBox="0 0 520 260" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -50,7 +50,7 @@ function NeighborhoodMap({ href }: { href: string }) {
   );
 }
 
-export function ParlorVisit({ store }: { store: Store }) {
+export function ParlorVisit({ store, english = false }: { store: Store; english?: boolean }) {
   const address = store.address
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -68,20 +68,17 @@ export function ParlorVisit({ store }: { store: Store }) {
       <div className="parlor-width parlor-visit-layout">
         <div className="parlor-visit-copy">
           <h2 id="visit-heading">
-            Te esperamos{atMappedAddress && <><br />en Ibarra</>}.
+            {english ? "Come visit us" : "Te esperamos"}{atMappedAddress && <><br />{english ? "in Ibarra" : "en Ibarra"}</>}.
           </h2>
           <address className="parlor-visit-details">
             <p><MapPin size={19} aria-hidden="true" />{store.address}</p>
             <p><Clock3 size={19} aria-hidden="true" />{store.hours}</p>
-            {store.phone && !/demo/i.test(store.phone) && (
-              <p><Phone size={18} aria-hidden="true" />{store.phone}</p>
-            )}
           </address>
           <a href={mapLink} className="parlor-visit-link" target="_blank" rel="noreferrer">
-            Ver en Google Maps <ArrowUpRight size={18} aria-hidden="true" />
+            {english ? "View on Google Maps" : "Ver en Google Maps"} <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </div>
-        {atMappedAddress && <NeighborhoodMap href={mapLink} />}
+        {atMappedAddress && <NeighborhoodMap href={mapLink} english={english} />}
       </div>
     </section>
   );

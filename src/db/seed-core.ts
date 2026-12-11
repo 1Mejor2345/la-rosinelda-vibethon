@@ -33,7 +33,6 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
     ["store_tagline", "Heladería · Frutería · Cafetería · Desde 1988"],
     ["store_ruc", "1091748800001"],
     ["store_address", "Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Imbabura"],
-    ["store_phone", "(06) 295-1988 · +593 99 000 1988 (demo)"],
     ["store_hours", "Lunes a Domingo · 09:30 – 19:30"],
   ];
   for (const [key, value] of defaultSettings) {

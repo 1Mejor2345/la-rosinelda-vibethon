@@ -133,8 +133,8 @@ function PicturePiece({
 function flavorCut(p: Product) {
   const file = fileName(p.imageUrl);
   if (file !== "sabor_mora_mango.webp") return undefined;
-  if (/mango/i.test(p.name)) return scoops.mango;
-  if (/mora/i.test(p.name)) return scoops.berry;
+  if (/mango/i.test(p.slug)) return scoops.mango;
+  if (/mora/i.test(p.slug)) return scoops.berry;
   return scoops.cacao;
 }
 
@@ -181,10 +181,12 @@ function IngredientList({
 }
 
 function Dessert({
+  english,
   base,
   flavors,
   toppings,
 }: {
+  english: boolean;
   base: Product;
   flavors: Product[];
   toppings: Product[];
@@ -198,7 +200,7 @@ function Dessert({
     <figure className="studio-dessert">
       <div className="studio-stage">
         <div className="studio-light" aria-hidden="true" />
-        <IngredientList title="Sabores" kind="flavors" items={flavors} />
+        <IngredientList title={english ? "Flavors" : "Sabores"} kind="flavors" items={flavors} />
         <div className="studio-center" aria-hidden="true">
           <div
             className="studio-base"
@@ -221,7 +223,9 @@ function shortName(p: Product) {
 export function SundaeStudio({
   products,
   ivaRateBps,
+  english = false,
 }: {
+  english?: boolean;
   products: Product[];
   ivaRateBps: number;
 }) {
@@ -263,17 +267,23 @@ export function SundaeStudio({
   const ids = selectingFlavors ? flavorIds : toppingIds;
   const setIds = selectingFlavors ? setFlavorIds : setToppingIds;
   const headings = {
-    Base: "Elige la base",
-    Sabores: "Agrega un sabor",
-    Toppings: "Dale el toque final",
-    Ficha: "Tu combinación",
+    Base: english ? "Choose a base" : "Elige la base",
+    Sabores: english ? "Add a flavor" : "Agrega un sabor",
+    Toppings: english ? "Pick your toppings" : "Dale el toque final",
+    Ficha: english ? "Your sundae" : "Tu combinación",
   };
+  const labels = english
+    ? { Base: "Base", Sabores: "Flavors", Toppings: "Toppings", Ficha: "Summary" }
+    : { Base: "Base", Sabores: "Sabores", Toppings: "Toppings", Ficha: "Ficha" };
+  const actions = english
+    ? { Base: "Choose flavors", Sabores: "Choose toppings", Toppings: "View summary", Ficha: "Edit sundae" }
+    : { Base: "Elegir sabores", Sabores: "Elegir toppings", Toppings: "Ver mi ficha", Ficha: "Editar mezcla" };
   const hints = {
-    Base: "Prueba una combinación con los precios de demostración.",
-    Sabores: "Elige las porciones que quieres probar con tu base.",
-    Toppings: "Elige los que te gusten o continúa sin toppings.",
+    Base: english ? "Try a combination with our demo prices." : "Prueba una combinación con los precios de demostración.",
+    Sabores: english ? "Choose the scoops you’d like to try with your base." : "Elige las porciones que quieres probar con tu base.",
+    Toppings: english ? "Select your favorites or continue without toppings." : "Elige los que te gusten o continúa sin toppings.",
     Ficha:
-      "Estos precios son de demostración. Consulta en el local las combinaciones disponibles.",
+      english ? "These are demo prices. Ask in store about available combinations." : "Estos precios son de demostración. Consulta en el local las combinaciones disponibles.",
   };
   return (
     <section
@@ -282,10 +292,11 @@ export function SundaeStudio({
       aria-labelledby="studio-title"
     >
       <div className="studio-wrap">
-        <h2 id="studio-title">Arma tu helado</h2>
+        <h2 id="studio-title">{english ? "Build your sundae" : "Arma tu helado"}</h2>
         {base ? (
           <div className="studio-board">
             <Dessert
+              english={english}
               base={base}
               flavors={selectedFlavors}
               toppings={selectedToppings}
@@ -293,7 +304,7 @@ export function SundaeStudio({
             <div className="studio-mix">
               <nav
                 className="studio-steps"
-                aria-label="Pasos de tu combinación"
+                aria-label={english ? "Sundae builder steps" : "Pasos de tu combinación"}
               >
                 {steps.map((label, i) => (
                   <button
@@ -303,7 +314,7 @@ export function SundaeStudio({
                     aria-current={step === label ? "step" : undefined}
                   >
                     <span>{i + 1}</span>
-                    {label}
+                    {labels[label]}
                   </button>
                 ))}
               </nav>
@@ -317,11 +328,11 @@ export function SundaeStudio({
                     <div
                       className="studio-formats"
                       role="group"
-                      aria-label="Formato de la base"
+                      aria-label={english ? "Base style" : "Formato de la base"}
                     >
                       {[
-                        { id: "conos", label: "Cono", Icon: IceCreamCone },
-                        { id: "copas", label: "Copa", Icon: IceCreamBowl },
+                        { id: "conos", label: english ? "Cone" : "Cono", Icon: IceCreamCone },
+                        { id: "copas", label: english ? "Sundae" : "Copa", Icon: IceCreamBowl },
                       ].map(({ id, label, Icon }) => {
                         const first = bases.find((p) => p.category === id);
                         return (
@@ -345,7 +356,7 @@ export function SundaeStudio({
                       })}
                     </div>
                     <label className="studio-select">
-                      <span>Especialidad</span>
+                      <span>{english ? "Specialty" : "Especialidad"}</span>
                       <select
                         value={base.id}
                         onChange={(e) => setBaseId(Number(e.target.value))}
@@ -388,9 +399,9 @@ export function SundaeStudio({
                     ))}
                     {!extras.length && (
                       <p>
-                        Hoy no quedan{" "}
-                        {selectingFlavors ? "sabores extra" : "toppings"}.
-                        Puedes continuar.
+                        {english
+                          ? `No extra ${selectingFlavors ? "flavors" : "toppings"} are available today. You can continue.`
+                          : `Hoy no quedan ${selectingFlavors ? "sabores extra" : "toppings"}. Puedes continuar.`}
                       </p>
                     )}
                   </div>
@@ -404,7 +415,7 @@ export function SundaeStudio({
                       </div>
                     ))}
                     <div>
-                      <dt>IVA ({ivaRateBps / 100}%)</dt>
+                      <dt>{english ? "VAT" : "IVA"} ({ivaRateBps / 100}%)</dt>
                       <dd>{formatUsd(totals.taxCents)}</dd>
                     </div>
                   </dl>
@@ -412,8 +423,8 @@ export function SundaeStudio({
               </div>
               <div className="studio-action">
                 <div>
-                  <small>Estimado con IVA</small>
-                  <output aria-label="Estimado con IVA" aria-live="polite">
+                  <small>{english ? "Est. incl. VAT" : "Estimado con IVA"}</small>
+                  <output aria-label={english ? "Estimate including VAT" : "Estimado con IVA"} aria-live="polite">
                     {formatUsd(totals.totalCents)}
                   </output>
                 </div>
@@ -423,13 +434,7 @@ export function SundaeStudio({
                     changeStep(steps[(stepIndex + 1) % steps.length])
                   }
                 >
-                  {step === "Base"
-                    ? "Elegir sabores"
-                    : step === "Sabores"
-                      ? "Elegir toppings"
-                      : step === "Toppings"
-                        ? "Ver mi ficha"
-                        : "Editar mezcla"}
+                  {actions[step]}
                   {step === "Ficha" ? (
                     <Pencil size={16} />
                   ) : (
@@ -441,8 +446,8 @@ export function SundaeStudio({
           </div>
         ) : (
           <p>
-            Hoy se han agotado las bases.{" "}
-            <a href="#catalogo">Explora la carta</a>.
+            {english ? "Our bases are sold out today." : "Hoy se han agotado las bases."}{" "}
+            <a href="#catalogo">{english ? "Explore the menu" : "Explora la carta"}</a>.
           </p>
         )}
       </div>

@@ -1,119 +1,71 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import {
-  Menu,
-  X,
-  MapPin,
-  ArrowUpRight,
-  BookOpen,
-  IceCreamCone,
-  Ticket,
-} from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, MapPin, Ticket } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
-export function ParlorHeader({ hasOffers }: { hasOffers: boolean }) {
-  const [open, setOpen] = useState(false);
+export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
-  const header = useRef<HTMLElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    const sections = document.querySelectorAll<HTMLElement>("main section[id]");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          if (entry.isIntersecting) setActive(entry.target.id);
-      },
-      { rootMargin: "-12% 0px -55% 0px" },
-    );
-    sections.forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    function dismiss(e: PointerEvent) {
-      if (e.target instanceof Node && !header.current?.contains(e.target))
-        setOpen(false);
-    }
-    function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpen(false);
-        trigger.current?.focus();
+    const sections = document.querySelectorAll<HTMLElement>("main section[id], footer[id]");
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      if (atBottom) {
+        setActive("contactanos");
+        return;
       }
+      const marker = Math.min(window.innerHeight * .35, 160);
+      const current = [...sections].reverse().find(section => section.getBoundingClientRect().top <= marker);
+      setActive(current?.id ?? "");
     }
-    document.addEventListener("pointerdown", dismiss);
-    document.addEventListener("keydown", escape);
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
-      document.removeEventListener("pointerdown", dismiss);
-      document.removeEventListener("keydown", escape);
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
-  }, [open]);
+  }, []);
+
   const items = [
-    { id: "catalogo", name: "La carta", Icon: BookOpen },
-    { id: "arma-tu-helado", name: "Arma tu helado", Icon: IceCreamCone },
-    ...(hasOffers
-      ? [{ id: "promociones", name: "Promociones", Icon: Ticket }]
-      : []),
+    { id: "catalogo", name: english ? "Menu" : "La carta", Icon: BookOpen },
+    { id: "arma-tu-helado", name: english ? "Build a sundae" : "Arma tu helado", Icon: IceCreamCone },
+    { id: "promociones", name: english ? "Offers" : "Promociones", Icon: Ticket },
   ];
+  const language = english ? "Español" : "English";
+  const languagePath = english ? "/" : "/en";
   return (
-    <header className="parlor-header" ref={header}>
+    <header className="parlor-header">
       <div className="parlor-width parlor-nav">
-        <a
-          href="#inicio"
-          className="parlor-brand"
-          aria-label="La Rosinelda, inicio"
-          onClick={() => setOpen(false)}
-        >
-          <Image
-            src="/brand/rosinelda_logo_Color.svg"
-            alt=""
-            width={66}
-            height={68}
-            unoptimized
-          />
-          <span>
-            Heladería
-            <br />
-            artesanal
-          </span>
+        <a href="#inicio" className="parlor-brand" aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}>
+          <Image src="/brand/rosinelda_logo_Color.svg" alt="" width={66} height={68} unoptimized />
+          <span>{english ? <>Artisan<br />ice cream</> : <>Heladería<br />artesanal</>}</span>
         </a>
-        <button
-          className="nav-trigger"
-          ref={trigger}
-          aria-expanded={open}
-          aria-controls="parlor-main-nav"
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X size={17} /> : <Menu size={17} />} Menú
-        </button>
-        <nav
-          aria-label="Navegación principal"
-          id="parlor-main-nav"
-          data-open={open}
-        >
+        <nav aria-label={english ? "Main navigation" : "Navegación principal"} id="parlor-main-nav">
           {items.map(({ id, name, Icon }) => (
-            <a
-              key={id}
-              aria-current={active === id ? "location" : undefined}
-              href={"#" + id}
-              onClick={() => setOpen(false)}
-            >
-              <Icon size={15} aria-hidden="true" />
-              {name}
+            <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
+              <Icon size={16} aria-hidden="true" />{name}
             </a>
           ))}
         </nav>
         <div className="nav-tools">
-          <ThemeToggle />
-          <a
-            className="nav-visit"
-            href="#contacto"
-            onClick={() => setOpen(false)}
-          >
-            <MapPin size={15} />
-            <span>Visítanos</span>
-            <ArrowUpRight size={14} />
+          <a className="nav-language" href={languagePath + (active && active !== "portada" ? "#" + active : "")}
+            hrefLang={english ? "es" : "en"} lang={english ? "es" : "en"} aria-label={language} title={language}>
+            <Globe2 size={15} aria-hidden="true" />
+            <span className="nav-lang-long">{language}</span><span className="nav-lang-short">{english ? "ES" : "EN"}</span>
+          </a>
+          <ThemeToggle english={english} />
+          <a className="nav-visit" href="#contacto">
+            <MapPin size={15} aria-hidden="true" />
+            <span>{english ? "Visit us" : "Visítanos"}</span>
+            <ArrowUpRight size={14} aria-hidden="true" />
           </a>
         </div>
       </div>

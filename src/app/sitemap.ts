@@ -9,6 +9,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 1,
     },
     {
+      url: "https://la-rosinelda.vercel.app/en",
+      changeFrequency: "daily",
+      priority: 1,
+    },
+    {
       url: "https://la-rosinelda.vercel.app/login",
       lastModified: new Date(),
       changeFrequency: "monthly",

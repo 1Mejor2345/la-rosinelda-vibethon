@@ -1,10 +1,14 @@
 import { createClient, type Client } from "@libsql/client";
 import { SCHEMA_SQL } from "./schema";
+import { MENU_ENGLISH_SQL } from "./menu-english";
 
 const globalForDb = globalThis as unknown as {
   __rosineldaClient?: Client;
   __rosineldaSchemaReady?: Promise<void>;
+  __rosineldaSchemaSql?: string;
 };
+
+const schemaSql = SCHEMA_SQL + MENU_ENGLISH_SQL;
 
 export function getDbClient(): Client {
   if (!globalForDb.__rosineldaClient) {
@@ -27,10 +31,11 @@ export function getDbClient(): Client {
 
 export async function ensureDb(): Promise<Client> {
   const client = getDbClient();
-  if (!globalForDb.__rosineldaSchemaReady) {
+  if (!globalForDb.__rosineldaSchemaReady || globalForDb.__rosineldaSchemaSql !== schemaSql) {
+    globalForDb.__rosineldaSchemaSql = schemaSql;
     globalForDb.__rosineldaSchemaReady = (async () => {
       await client.execute("PRAGMA foreign_keys = ON;");
-      await client.executeMultiple(SCHEMA_SQL);
+      await client.executeMultiple(schemaSql);
     })().catch((err) => {
       globalForDb.__rosineldaSchemaReady = undefined;
       throw err;

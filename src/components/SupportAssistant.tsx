@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { RosiPortrait } from "./RosiPortrait";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, Send, X } from "lucide-react";
 
@@ -15,15 +15,20 @@ const pill = "cursor-pointer rounded-full border border-[var(--border-subtle)] p
 const iconButton = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15";
 const inputStyle = "w-full rounded-xl border border-[var(--text-muted)] bg-[var(--bg-surface)] p-3 text-base";
 
-const avatarSrc = "/brand/rosi-gatita.webp";
-const helpContexts = {
+const englishContexts = {
+  portada: { greeting: "What would you like to know about the shop?", prompts: ["Specials", "Opening hours"] },
+  catalogo: { greeting: "Can I help you choose something from the menu?", prompts: ["What do you recommend?", "Specials"] },
+  "arma-tu-helado": { greeting: "Need a hand building your sundae?", prompts: ["How to build my sundae", "Opening hours"] },
+  contacto: { greeting: "Planning a visit?", prompts: ["Get directions", "Opening hours"] },
+};
+const spanishContexts = {
   portada: { greeting: "¿Qué te gustaría saber de la heladería?", prompts: ["Promociones", "Horarios"] },
   catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "Promociones"] },
   "arma-tu-helado": { greeting: "¿Te ayudo con la mezcla que estás armando?", prompts: ["Cómo armar mi helado", "Horarios"] },
   contacto: { greeting: "¿Vienes a vernos?", prompts: ["Cómo llegar", "Horarios"] },
 };
 
-function currentHelpContext() {
+function currentHelpContext(helpContexts: typeof spanishContexts) {
   const center = window.innerHeight / 2;
   for (const [id, context] of Object.entries(helpContexts)) {
     const bounds = document.getElementById(id)?.getBoundingClientRect();
@@ -32,7 +37,9 @@ function currentHelpContext() {
   return helpContexts.portada;
 }
 
-export function SupportAssistant() {
+export function SupportAssistant({ english = false }: { english?: boolean }) {
+  const helpContexts = english ? englishContexts : spanishContexts;
+  const openGuide = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -81,7 +88,7 @@ export function SupportAssistant() {
       const response = await fetch("/api/assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, language: english ? "en" : "es" }),
       });
       const result = await response.json();
       if (!response.ok || !result.reply) throw new Error();
@@ -92,7 +99,7 @@ export function SupportAssistant() {
         ticketSubject: result.needsEmailEscalation ? (result.suggestedSubject || message) : undefined,
       }]);
     } catch {
-      setMessages(previous => [...previous, { role: "assistant", text: "No pude consultar la carta. Inténtalo de nuevo en un momento." }]);
+      setMessages(previous => [...previous, { role: "assistant", text: english ? "I couldn’t load the menu. Please try again in a moment." : "No pude consultar la carta. Inténtalo de nuevo en un momento." }]);
     } finally {
       setPending(false);
     }
@@ -110,7 +117,7 @@ export function SupportAssistant() {
     if (saving) return;
     const message = ticketBody.trim();
     if (message.length < 6) {
-      setError("Escribe una consulta de al menos seis caracteres.");
+      setError(english ? "Please enter a message of at least six characters." : "Escribe una consulta de al menos seis caracteres.");
       ticketField.current?.focus();
       return;
     }
@@ -121,20 +128,20 @@ export function SupportAssistant() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          subject: subject || "Consulta desde la carta",
+          subject: subject || (english ? "Menu enquiry" : "Consulta desde la carta"),
           message,
         }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok || !result.ticketCode) {
-        setError(result.error || "No se pudo registrar la consulta. Vuelve a intentarlo.");
+        setError(english ? "Your message could not be saved. Please try again." : result.error || "No se pudo registrar la consulta. Vuelve a intentarlo.");
         return;
       }
       setTicketCode(result.ticketCode);
       setTicketBody("");
       setView("saved");
     } catch {
-      setError("Revisa la conexión y vuelve a registrar la consulta.");
+      setError(english ? "Check your connection and try sending your message again." : "Revisa la conexión y vuelve a registrar la consulta.");
     } finally {
       setSaving(false);
     }
@@ -142,63 +149,69 @@ export function SupportAssistant() {
 
   return (
     <div className="no-print">
-      <button ref={launcher} type="button" title="Pregúntale a Rosi" aria-label="Pregúntale a Rosi" aria-haspopup="dialog"
+      <button ref={launcher} type="button" title={english ? "Ask Rosi" : "Pregúntale a Rosi"} aria-label={english ? "Ask Rosi" : "Pregúntale a Rosi"} aria-haspopup="dialog"
         onClick={() => {
-          setContext(currentHelpContext());
+          setContext(currentHelpContext(helpContexts));
           dialog.current?.showModal();
         }}
         className="help-launcher" data-compact={compact}>
-        <Image src={avatarSrc} alt="" width={36} height={36} unoptimized />
-        <span><span className="help-verb">Pregúntale a </span>Rosi</span>
+        <RosiPortrait pose="gatita" width={36} height={36} />
+        <span><span className="help-verb">{english ? "Ask " : "Pregúntale a "}</span>Rosi</span>
       </button>
-      <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => launcher.current?.focus({ preventScroll: true })}
+      <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => {
+        if (openGuide.current) {
+          openGuide.current = false;
+          window.dispatchEvent(new Event("rosi:tour"));
+        } else launcher.current?.focus({ preventScroll: true });
+      }}
         className="fixed top-auto right-3 bottom-[max(.75rem,env(safe-area-inset-bottom))] left-auto m-0 w-[min(24rem,calc(100%-1.5rem))] max-w-none overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl sm:right-6 sm:bottom-6">
         <div className="rosi-panel" data-expanded={messages.length > 0 || view === "ticket"}>
           <div className="flex shrink-0 items-center gap-3 bg-[#61340e] px-4 py-2 text-white">
-            <Image src={avatarSrc} alt="" width={36} height={36} unoptimized className="size-9 rounded-full bg-white object-contain" />
+            <RosiPortrait pose="gatita" width={36} height={36} className="size-9 rounded-full bg-white object-contain" />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
-            <button type="button" aria-label="Cerrar ayuda" onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
+            <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
           {view === "chat" ? (
             <>
-              <div ref={log} role="log" tabIndex={0} aria-label="Conversación con Rosi" className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
+              <div ref={log} role="log" tabIndex={0} aria-label={english ? "Conversation with Rosi" : "Conversación con Rosi"} className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain p-4">
                 {messages.length === 0 && <p className="text-base">{context.greeting}</p>}
                 {messages.map((message, index) => (
                   <div key={index} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[#61340e] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-[96%] rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
-                    <span className="sr-only">{message.role === "user" ? "Tú" : "Rosi"}. </span>
+                    <span className="sr-only">{message.role === "user" ? (english ? "You" : "Tú") : "Rosi"}. </span>
                     <p className="whitespace-pre-line wrap-anywhere text-sm leading-relaxed">{message.text}</p>
                     {!!message.products?.length && <ul className="mt-2 space-y-1 text-sm">
-                      {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && " · Agotado"}</li>)}
+                      {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && (english ? " · Sold out" : " · Agotado")}</li>)}
                     </ul>}
-                    {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject)} className={pill + " mt-2"}>Dejar esta consulta</button>}
+                    {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject)} className={pill + " mt-2"}>{english ? "Send this enquiry" : "Dejar esta consulta"}</button>}
                   </div>
                 ))}
-                {pending && <p className="text-sm">Consultando la carta…</p>}
+                {pending && <p className="text-sm">{english ? "Checking the menu…" : "Consultando la carta…"}</p>}
               </div>
               <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+                <button type="button" className={pill} onClick={() => { openGuide.current = true; dialog.current?.close(); }}>{english ? "Rosi’s tour" : "Guía de Rosi"}</button>
                 {context.prompts.map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
-                <button type="button" className={pill} onClick={() => openTicket()}>Dejar consulta</button>
+                <button type="button" className={pill} onClick={() => openTicket()}>{english ? "Leave a message" : "Dejar consulta"}</button>
               </div>
               <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>
-                <label className="sr-only" htmlFor="rosi-question">Tu pregunta para Rosi</label>
-                <input ref={question} id="rosi-question" name="question" autoComplete="off" required maxLength={500} value={input} onChange={event => setInput(event.target.value)} placeholder="Escribe una pregunta…" className={inputStyle + " min-w-0 flex-1"} />
-                <button type="submit" disabled={pending} aria-label="Enviar pregunta" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#bb1f34] text-white hover:bg-[#92172a] disabled:opacity-60"><Send size={18} aria-hidden="true" /></button>
+                <label className="sr-only" htmlFor="rosi-question">{english ? "Your question for Rosi" : "Tu pregunta para Rosi"}</label>
+                <input ref={question} id="rosi-question" name="question" autoComplete="off" required maxLength={500} value={input} onChange={event => setInput(event.target.value)} placeholder={english ? "Type your question…" : "Escribe una pregunta…"} className={inputStyle + " min-w-0 flex-1"} />
+                <button type="submit" disabled={pending} aria-label={english ? "Send question" : "Enviar pregunta"} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-[#bb1f34] text-white hover:bg-[#92172a] disabled:opacity-60"><Send size={18} aria-hidden="true" /></button>
               </form>
             </>
           ) : (
             <div className="min-h-0 flex-1 overflow-y-auto p-4">
-              <button type="button" disabled={saving} onClick={() => setView("chat")} className={pill + " mb-4 inline-flex items-center gap-2"}><ArrowLeft size={16} aria-hidden="true" /> Volver al chat</button>
+              <button type="button" disabled={saving} onClick={() => setView("chat")} className={pill + " mb-4 inline-flex items-center gap-2"}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to chat" : "Volver al chat"}</button>
               {view === "saved" ? (
                 <p ref={confirmation} tabIndex={-1} role="status" className="rounded-2xl bg-[var(--bg-subtle)] p-4">
-                  <CheckCircle2 aria-hidden="true" size={24} className="mb-2" />Consulta registrada. Tu referencia es <strong>{ticketCode}</strong>.
+                  <CheckCircle2 aria-hidden="true" size={24} className="mb-2" />{english ? "Message received. Your reference is" : "Consulta registrada. Tu referencia es"} <strong>{ticketCode}</strong>.
                 </p>
               ) : (
                 <form onSubmit={saveTicket} className="space-y-3">
-                  <label htmlFor="rosi-ticket" className="block font-display text-xl">Consulta para el equipo</label>
-                  <p id="rosi-ticket-hint" className="text-sm">Esta es una demostración. Escribe un ejemplo sin datos personales.</p>
+                  <label htmlFor="rosi-ticket" className="block font-display text-xl">{english ? "Message for our team" : "Consulta para el equipo"}</label>
+                  <p id="rosi-ticket-hint" className="text-sm">{english ? "This is a demo. Use an example without personal details." : "Esta es una demostración. Escribe un ejemplo sin datos personales."}</p>
                   <textarea ref={ticketField} id="rosi-ticket" name="message" required minLength={6} maxLength={1200} rows={4} autoComplete="off" aria-describedby="rosi-ticket-hint" value={ticketBody} onChange={event => setTicketBody(event.target.value)} className={inputStyle} />
                   {error && <p role="alert" className="text-sm font-medium">{error}</p>}
-                  <button type="submit" disabled={saving} className="min-h-11 cursor-pointer rounded-full bg-[#bb1f34] px-5 py-2 font-bold text-white hover:bg-[#92172a] disabled:opacity-60">{saving ? "Registrando…" : "Registrar consulta"}</button>
+                  <button type="submit" disabled={saving} className="min-h-11 cursor-pointer rounded-full bg-[#bb1f34] px-5 py-2 font-bold text-white hover:bg-[#92172a] disabled:opacity-60">{saving ? (english ? "Sending…" : "Registrando…") : (english ? "Send message" : "Registrar consulta")}</button>
                 </form>
               )}
             </div>

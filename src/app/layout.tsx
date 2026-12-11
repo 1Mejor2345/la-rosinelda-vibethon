@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -69,14 +70,15 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const language = (await headers()).get("x-rosinelda-language") === "en" ? "en" : "es";
   return (
     <html
-      lang="es"
+      lang={language}
       className={`${displayFont.variable} ${uiFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >
