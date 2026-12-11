@@ -8,6 +8,9 @@
   --brand-mango: #f5ce3e;
   --brand-sky: #6bc4e8;
   --brand-cacao: #5c2d14;
+  --brand-cacao-ink: light-dark(#5c2d14, #f5ce3e);
+  --brand-royal-ink: light-dark(#2b5597, #7db4ff);
+  --brand-berry-ink: light-dark(#e81f76, #ff69ab);
 
   --bg-page: light-dark(#fffbf7, #170e0b);
   --bg-surface: light-dark(#ffffff, #241713);

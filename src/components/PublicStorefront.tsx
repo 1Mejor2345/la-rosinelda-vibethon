@@ -17,6 +17,11 @@ import { ThemeToggle } from "./ThemeToggle";
 import { formatUsd } from "@/lib/money";
 import { CATEGORIES } from "@/db/schema";
 import type { ProductDto } from "@/lib/catalog";
+import blobUrls from "@/db/blob-urls.json";
+
+const HERO_IMAGE_URL =
+  (blobUrls as Record<string, string>)["hero_rosinelda.webp"] ||
+  "/images/products/hero_rosinelda.webp";
 
 interface PublicPromotion {
   id: number;
@@ -163,9 +168,9 @@ export function PublicStorefront({
           <div className="lg:col-span-6 space-y-5">
             <div
               className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold"
-              style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao)" }}
+              style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao-ink)" }}
             >
-              <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
+              <Sparkles className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />
               <span>Ibarra, Ecuador · Desde 1988 · 100 % Natural</span>
             </div>
 
@@ -189,8 +194,8 @@ export function PublicStorefront({
                 href="#arma-tu-helado"
                 className="rounded-full px-6 py-3 text-sm font-bold border transition-colors"
                 style={{
-                  borderColor: "var(--brand-royal)",
-                  color: "var(--brand-royal)",
+                  borderColor: "var(--brand-royal-ink)",
+                  color: "var(--brand-royal-ink)",
                   backgroundColor: "var(--bg-surface)",
                 }}
               >
@@ -208,7 +213,7 @@ export function PublicStorefront({
               }}
             >
               <img
-                src="/images/products/hero_rosinelda.webp"
+                src={HERO_IMAGE_URL}
                 alt="Mesa servida en Heladería La Rosinelda con ensalada de frutas, waffle y affogato"
                 className="w-full h-full object-cover"
               />
@@ -228,11 +233,11 @@ export function PublicStorefront({
                   className="w-12 h-12 rounded-xl object-cover shrink-0"
                 />
                 <div className="min-w-0">
-                  <p className="text-[11px] font-bold" style={{ color: "var(--brand-berry)" }}>
+                  <p className="text-[11px] font-bold" style={{ color: "var(--brand-berry-ink)" }}>
                     Favorito de hoy
                   </p>
                   <p className="text-sm font-bold truncate">{iceCreamOfTheDay.name}</p>
-                  <p className="text-xs font-extrabold tabular-nums" style={{ color: "var(--brand-royal)" }}>
+                  <p className="text-xs font-extrabold tabular-nums" style={{ color: "var(--brand-royal-ink)" }}>
                     {formatUsd(iceCreamOfTheDay.priceCents)}
                   </p>
                 </div>
@@ -284,7 +289,7 @@ export function PublicStorefront({
                   </div>
                   {promo.productPriceCents !== null && (
                     <div className="pt-2 flex items-center justify-between text-xs font-bold border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                      <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-royal)" }}>
+                      <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-royal-ink)" }}>
                         <Tag className="w-3.5 h-3.5" />
                         {promo.productName}
                       </span>
@@ -475,7 +480,7 @@ export function PublicStorefront({
 
             {/* Paso 3 */}
             <div className="rounded-2xl border p-4 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-              <h3 className="text-sm font-extrabold" style={{ color: "var(--brand-cacao)" }}>
+              <h3 className="text-sm font-extrabold" style={{ color: "var(--brand-cacao-ink)" }}>
                 3. Toppings artesanales
               </h3>
               {toppings.map((t) => {
@@ -492,7 +497,7 @@ export function PublicStorefront({
                     }}
                   >
                     <span className="flex items-center gap-1.5">
-                      {selected && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-cacao)" }} />}
+                      {selected && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-cacao-ink)" }} />}
                       {t.name}
                     </span>
                     <span className="tabular-nums font-bold">+{formatUsd(t.priceCents)}</span>

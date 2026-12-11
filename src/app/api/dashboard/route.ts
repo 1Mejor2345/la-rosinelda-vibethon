@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDb, getTaxRateBps } from "@/db/client";
 import { requireAuth } from "@/lib/auth";
-import { getEcuadorHourFromIso, getEcuadorTodayBoundsIso } from "@/lib/time";
+import { buildHourlySeries, getEcuadorHourFromIso, getEcuadorTodayBoundsIso } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
@@ -75,14 +75,7 @@ export async function GET() {
        ORDER BY (current_stock / MAX(min_stock, 1)) ASC, name ASC`
     );
 
-    const hours = Array.from({ length: 12 }, (_, idx) => {
-      const hour = 10 + idx; // 10:00 - 21:00
-      return {
-        hour,
-        label: `${String(hour).padStart(2, "0")}h`,
-        totalCents: hourlyMap.get(hour) || 0,
-      };
-    });
+    const hours = buildHourlySeries(hourlyMap);
 
     const topProducts = topRes.rows.map((r) => ({
       productId: Number(r.product_id),

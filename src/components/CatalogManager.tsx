@@ -14,6 +14,11 @@ import { AppShell, type NavUser } from "./AppShell";
 import { CATEGORIES } from "@/db/schema";
 import { dollarsToCents, formatUsd } from "@/lib/money";
 import type { ProductDto } from "@/lib/catalog";
+import blobUrls from "@/db/blob-urls.json";
+
+const DEFAULT_PRODUCT_IMAGE =
+  (blobUrls as Record<string, string>)["copa_rosinelda.webp"] ||
+  "/images/products/copa_rosinelda.webp";
 
 interface SupplyOption {
   id: number;
@@ -56,7 +61,7 @@ export function CatalogManager({
   const [category, setCategory] = useState("copas");
   const [priceStr, setPriceStr] = useState("3.50");
   const [description, setDescription] = useState("");
-  const [imageUrl, setImageUrl] = useState("/images/products/copa_rosinelda.webp");
+  const [imageUrl, setImageUrl] = useState(DEFAULT_PRODUCT_IMAGE);
   const [active, setActive] = useState(true);
   const [featured, setFeatured] = useState(false);
   const [recipes, setRecipes] = useState<Array<{ supplyId: number; qtyRequired: number }>>([]);
@@ -72,7 +77,7 @@ export function CatalogManager({
   const [promoBadge, setPromoBadge] = useState("PROMO");
   const [promoDiscount, setPromoDiscount] = useState("15");
   const [promoProductId, setPromoProductId] = useState<string>("");
-  const [promoImage, setPromoImage] = useState("/images/products/copa_rosinelda.webp");
+  const [promoImage, setPromoImage] = useState(DEFAULT_PRODUCT_IMAGE);
   const [promoActive, setPromoActive] = useState(true);
 
   const reloadAll = async () => {
@@ -93,7 +98,7 @@ export function CatalogManager({
     setCategory("copas");
     setPriceStr("3.50");
     setDescription("");
-    setImageUrl("/images/products/copa_rosinelda.webp");
+    setImageUrl(DEFAULT_PRODUCT_IMAGE);
     setActive(true);
     setFeatured(false);
     setRecipes(supplies[0] ? [{ supplyId: supplies[0].id, qtyRequired: 80 }] : []);
@@ -188,7 +193,7 @@ export function CatalogManager({
       setPromoBadge(pr.badge);
       setPromoDiscount(String(pr.discountPercent));
       setPromoProductId(pr.productId ? String(pr.productId) : "");
-      setPromoImage(pr.imageUrl || "/images/products/copa_rosinelda.webp");
+      setPromoImage(pr.imageUrl || DEFAULT_PRODUCT_IMAGE);
       setPromoActive(pr.active);
     } else {
       setEditingPromoId(null);
@@ -197,7 +202,7 @@ export function CatalogManager({
       setPromoBadge("PROMO");
       setPromoDiscount("15");
       setPromoProductId("");
-      setPromoImage("/images/products/copa_rosinelda.webp");
+      setPromoImage(DEFAULT_PRODUCT_IMAGE);
       setPromoActive(true);
     }
     promoDialogRef.current?.showModal();

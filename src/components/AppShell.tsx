@@ -57,7 +57,7 @@ export function AppShell({ user, children }: AppShellProps) {
     router.refresh();
   };
 
-  const renderLinks = (onNavigate?: () => void) => (
+  const renderLinks = (closeOnClick: boolean) => (
     <nav className="flex flex-col gap-1.5 px-3 py-4" aria-label="Menú interno">
       {NAV_ITEMS.map((item) => {
         const locked = item.adminOnly && user.role !== "admin";
@@ -67,7 +67,7 @@ export function AppShell({ user, children }: AppShellProps) {
           <Link
             key={item.href}
             href={item.href}
-            onClick={onNavigate}
+            onClick={closeOnClick ? () => drawerRef.current?.close() : undefined}
             className="flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors"
             style={{
               backgroundColor: active ? "var(--brand-royal)" : "transparent",
@@ -95,7 +95,7 @@ export function AppShell({ user, children }: AppShellProps) {
 
       <Link
         href="/"
-        onClick={onNavigate}
+        onClick={closeOnClick ? () => drawerRef.current?.close() : undefined}
         className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors"
         style={{
           backgroundColor: "var(--berry-soft)",
@@ -150,7 +150,7 @@ export function AppShell({ user, children }: AppShellProps) {
           <div className="px-4 py-5 border-b" style={{ borderColor: "var(--border-subtle)" }}>
             <RosineldaLogo size="sm" />
           </div>
-          {renderLinks()}
+          {renderLinks(false)}
         </div>
 
         <div className="p-3 border-t space-y-2.5" style={{ borderColor: "var(--border-subtle)" }}>
@@ -218,7 +218,7 @@ export function AppShell({ user, children }: AppShellProps) {
                 <X className="w-4 h-4" />
               </button>
             </div>
-            {renderLinks(closeDrawer)}
+            {renderLinks(true)}
           </div>
 
           <div className="p-4 border-t flex items-center justify-between" style={{ borderColor: "var(--border-subtle)" }}>

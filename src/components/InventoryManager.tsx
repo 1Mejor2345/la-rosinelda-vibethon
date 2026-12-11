@@ -202,7 +202,7 @@ export function InventoryManager({
         {lowCount > 0 && (
           <div
             className="rounded-2xl border p-3.5 flex items-center gap-2.5 text-xs font-semibold"
-            style={{ backgroundColor: "var(--mango-soft)", borderColor: "var(--brand-mango)", color: "var(--brand-cacao)" }}
+            style={{ backgroundColor: "var(--mango-soft)", borderColor: "var(--brand-mango)", color: "var(--brand-cacao-ink)" }}
           >
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>

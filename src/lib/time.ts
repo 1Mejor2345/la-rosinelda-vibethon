@@ -27,6 +27,35 @@ export function getEcuadorHourFromIso(iso: string): number {
   return ec.getUTCHours();
 }
 
+export function buildHourlySeries(
+  hourlyMap: Map<number, number>
+): Array<{ hour: number; label: string; totalCents: number }> {
+  const active = Array.from(hourlyMap.entries())
+    .filter(([, total]) => total > 0)
+    .map(([hr]) => hr);
+
+  let startHour = 10;
+  if (active.length > 0) {
+    const minActive = Math.min(...active);
+    const maxActive = Math.max(...active);
+    if (minActive < 10 || maxActive > 21) {
+      startHour = Math.max(0, Math.min(12, minActive));
+      if (maxActive > startHour + 11) {
+        startHour = Math.max(0, maxActive - 11);
+      }
+    }
+  }
+
+  return Array.from({ length: 12 }, (_, idx) => {
+    const hour = startHour + idx;
+    return {
+      hour,
+      label: `${String(hour).padStart(2, "0")}h`,
+      totalCents: hourlyMap.get(hour) || 0,
+    };
+  });
+}
+
 export function formatEcuadorDateTime(iso: string): string {
   const dt = new Date(iso);
   return new Intl.DateTimeFormat("es-EC", {

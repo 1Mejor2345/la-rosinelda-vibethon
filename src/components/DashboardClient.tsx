@@ -276,7 +276,7 @@ export function DashboardClient({
               {data.iceCreamOfTheDay && (
                 <span
                   className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold"
-                  style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao)" }}
+                  style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao-ink)" }}
                 >
                   <Flame className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
                   Estrella: {data.iceCreamOfTheDay.name}

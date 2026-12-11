@@ -2,7 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { ensureDb, getTaxRateBps } from "@/db/client";
 import { getSession } from "@/lib/auth";
-import { getEcuadorHourFromIso, getEcuadorTodayBoundsIso } from "@/lib/time";
+import { buildHourlySeries, getEcuadorHourFromIso, getEcuadorTodayBoundsIso } from "@/lib/time";
 import { DashboardClient, type DashboardData } from "@/components/DashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -96,10 +96,7 @@ export default async function AdminPanelPage() {
     paymentBreakdown,
     topProducts,
     iceCreamOfTheDay: topProducts[0] || null,
-    hourlySales: Array.from({ length: 12 }, (_, idx) => {
-      const hour = 10 + idx;
-      return { hour, label: `${String(hour).padStart(2, "0")}h`, totalCents: hourlyMap.get(hour) || 0 };
-    }),
+    hourlySales: buildHourlySeries(hourlyMap),
     lowStockSupplies: lowStockRes.rows.map((s) => {
       const currentStock = Number(s.current_stock);
       const minStock = Number(s.min_stock);
