@@ -10,6 +10,8 @@ type ChatMessage = {
   text: string;
   products?: { id: number; name: string; priceFormatted: string; available: boolean }[];
   ticketSubject?: string;
+  ticketQuestion?: string;
+  directionsUrl?: string;
 };
 
 const pill = "cursor-pointer rounded-full border border-[var(--border-subtle)] px-3 py-2 text-sm hover:bg-[var(--bg-subtle)] disabled:opacity-60";
@@ -21,12 +23,21 @@ const englishContexts = {
   catalogo: { greeting: "Can I help you choose something from the menu?", prompts: ["What do you recommend?", "Specials"] },
   "arma-tu-helado": { greeting: "Need a hand building your sundae?", prompts: ["How to build my sundae", "Opening hours"] },
   contacto: { greeting: "Planning a visit?", prompts: ["Get directions", "Opening hours"] },
+  promociones: { greeting: "What would you like to know about our specials?", prompts: ["Specials", "Sundae prices"] },
+  contactanos: { greeting: "How can I help you reach the shop?", prompts: ["Phone number", "Email address"] },
 };
 const spanishContexts = {
   portada: { greeting: "¿Qué te gustaría saber de la heladería?", prompts: ["Promociones", "Horarios"] },
   catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "Promociones"] },
   "arma-tu-helado": { greeting: "¿Te ayudo con la mezcla que estás armando?", prompts: ["Cómo armar mi helado", "Horarios"] },
   contacto: { greeting: "¿Vienes a vernos?", prompts: ["Cómo llegar", "Horarios"] },
+  promociones: { greeting: "¿Qué te gustaría saber sobre las ofertas?", prompts: ["Promociones", "Precios de copas"] },
+  contactanos: { greeting: "¿Cómo quieres contactar al local?", prompts: ["Teléfono", "Correo electrónico"] },
+};
+
+const frequentQuestions = {
+  es: ["Horarios", "Cómo llegar", "Teléfono", "Correo electrónico", "Promociones", "¿Qué me recomiendas?", "Sabores disponibles", "Toppings", "Precios de copas", "Opciones económicas", "Formas de pago", "Cómo armar mi helado"],
+  en: ["Opening hours", "Get directions", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
 };
 
 function currentHelpContext(helpContexts: typeof spanishContexts) {
@@ -48,6 +59,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   const question = useRef<HTMLInputElement>(null);
   const ticketField = useRef<HTMLTextAreaElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
+  const topics = useRef<HTMLDetailsElement>(null);
 
   const [view, setView] = useState<"chat" | "ticket" | "saved">("chat");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -100,6 +112,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   async function ask(text: string) {
     const message = text.trim();
     if (!message || pending) return;
+    if (topics.current) topics.current.open = false;
     setMessages(previous => [...previous, { role: "user", text: message }]);
     setInput("");
     setPending(true);
@@ -116,6 +129,8 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
         text: result.reply,
         products: result.matchedProducts,
         ticketSubject: result.needsEmailEscalation ? (result.suggestedSubject || message) : undefined,
+        ticketQuestion: result.needsEmailEscalation ? message : undefined,
+        directionsUrl: result.directionsUrl,
       }]);
     } catch {
       setMessages(previous => [...previous, { role: "assistant", text: english ? "I couldn’t load the menu. Please try again in a moment." : "No pude consultar la carta. Inténtalo de nuevo en un momento." }]);
@@ -124,10 +139,10 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
     }
   }
 
-  function openTicket(suggestedSubject = "") {
+  function openTicket(suggestedSubject = "", originalQuestion = "") {
     setSubject(suggestedSubject);
     setError("");
-    if (suggestedSubject) setTicketBody(suggestedSubject);
+    if (originalQuestion) setTicketBody(originalQuestion);
     setView("ticket");
   }
 
@@ -207,7 +222,8 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
                       {!!message.products?.length && <ul className="mt-2 space-y-1 text-base">
                         {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && (english ? " · Sold out" : " · Agotado")}</li>)}
                       </ul>}
-                      {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject)} className={pill + " mt-2"}>{english ? "Send this enquiry" : "Dejar esta consulta"}</button>}
+                      {message.directionsUrl && <a href={message.directionsUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1 font-semibold underline"><Route size={16} aria-hidden="true" />Google Maps</a>}
+                      {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject, message.ticketQuestion)} className={pill + " mt-2"}>{english ? "Leave this message" : "Dejar esta consulta"}</button>}
                     </div>
                   ))}
                   {pending && <p className="text-sm">{english ? "Checking the menu…" : "Consultando la carta…"}</p>}
@@ -215,6 +231,14 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
                 <div className="flex flex-wrap gap-1.5 px-4 pb-2">
                   {context.prompts.map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
                   <button type="button" className={pill} onClick={() => openTicket()}>{english ? "Leave a message" : "Dejar consulta"}</button>
+                  <details ref={topics} className="w-full">
+                    <summary className="w-fit cursor-pointer py-2 text-sm font-semibold underline">{english ? "More questions" : "Más preguntas"}</summary>
+                    <div className="flex flex-wrap gap-1.5 pb-1">
+                      {frequentQuestions[english ? "en" : "es"].filter(prompt => !context.prompts.includes(prompt)).map(prompt =>
+                        <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>
+                      )}
+                    </div>
+                  </details>
                 </div>
               </div>
               <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>

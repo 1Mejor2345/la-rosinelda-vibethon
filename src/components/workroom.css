@@ -93,6 +93,10 @@
 .wr-cart { border-top: 5px solid var(--wr-red); }
 .wr-drawer { position: fixed; inset: 0 auto 0 0; margin: 0; height: 100dvh; max-height: none; width: min(300px, 88vw); border: 0; padding: 18px; }
 .wr-drawer[open] { display: flex; flex-direction: column; }
+@media (prefers-reduced-motion: no-preference) {
+  .wr-drawer[open] { animation: wr-open-menu .2s ease-out; }
+  @keyframes wr-open-menu { from { transform: translateX(-100%); } to { transform: none; } }
+}
 .wr-drawer .wr-brand button { margin-left: auto; align-self: flex-start; padding: 8px; }
 .wr-login { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 100dvh; }
 .wr-photo { position: relative; overflow: hidden; min-height: 0; background: #875c38; }

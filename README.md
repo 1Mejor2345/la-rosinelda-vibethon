@@ -8,7 +8,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y consulta tu combinación de ejemplo. Los ingredientes se muestran junto a la base y el simulador calcula un precio referencial con IVA. El Drive no documenta una oferta comercial de combinaciones personalizadas. La caja opera por separado. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
 
-El botón «Ayuda» con el retrato de Rosi abre el chat desde la esquina inferior derecha. En el armador, Rosi puede explicar cómo combinar los ingredientes. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
+En la carta, «Ver más» muestra la siguiente página de productos y mantiene los filtros a la vista. Puedes volver con la flecha anterior. Para pausar o reproducir la película de portada, toca la imagen o enfócala con el teclado y pulsa Espacio.
+
+El botón «Ayuda» con el retrato de Rosi abre el chat desde la esquina inferior derecha. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad de la tienda. Si necesita ayuda del equipo, el botón de su respuesta abre el formulario con tu pregunta ya escrita. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
 
 La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 

@@ -92,7 +92,7 @@ export function AppShell({ user, children }: { user: NavUser; children: ReactNod
           <RosiTour area="staff" path={path} />
           <ThemeToggle />
         </header>
-        <main key={path} id="contenido-interno" tabIndex={-1} className="wr-main">
+        <main key={path} id="contenido-interno" tabIndex={-1} className="wr-main page-enter">
           {children}
         </main>
       </div>

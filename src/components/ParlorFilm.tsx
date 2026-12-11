@@ -121,14 +121,14 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
           type="button"
           className="film-control"
           aria-label={playLabel}
-          title={playLabel}
+          data-paused={started && !playing}
+          data-playing={playing}
           onClick={toggle}
         >
-          {playing ? (
-            <Pause size={15} fill="currentColor" />
-          ) : (
-            <Play size={15} fill="currentColor" />
-          )}
+          <span className="film-control-label" aria-hidden="true">
+            {playing ? <Pause size={14} /> : <Play size={14} />}
+            {playLabel}
+          </span>
         </button>
       )}
     </div>

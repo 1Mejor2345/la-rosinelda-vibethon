@@ -512,7 +512,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
 
           {builderMode ? (
             <div
-              className="rounded-2xl border p-4 sm:p-5 space-y-4"
+              className="page-enter rounded-2xl border p-4 sm:p-5 space-y-4"
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
             >
               <h2 className="font-bold text-base">Arma un helado</h2>
@@ -654,7 +654,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                 ))}
               </div>
 
-              <div className="wr-pos-grid">
+              <div key={category} className="wr-pos-grid page-enter">
                 {filteredProducts.length === 0 && <p className="col-span-full text-sm py-6" role="status">Sin resultados. Prueba otro nombre o categoría.</p>}
                 {filteredProducts.map((p) => {
                   const soldOut = p.maxProducible <= 0;

@@ -275,6 +275,21 @@ async function run() {
   assert.equal(assistant.status, 200);
   assert.equal(assistant.json.poweredBy, "turso-catalog");
   assert.ok((assistant.json.matchedProducts as unknown[]).length);
+  for (const [language, hoursPrompt, directionsPrompt] of [
+    ["es", "Horarios", "Cómo llegar"],
+    ["en", "Opening hours", "Get directions"],
+  ]) {
+    const ask = (message: string) => visitor.req("/api/assistant", {
+      method: "POST", body: JSON.stringify({ message, language }),
+    });
+    const [hours, directions, unknown] = await Promise.all([ask(hoursPrompt), ask(directionsPrompt), ask("¿Hay estacionamiento cubierto?")]);
+    assert.equal(hours.status, 200);
+    assert.notEqual(hours.json.reply, directions.json.reply);
+    assert.equal(hours.json.directionsUrl, undefined);
+    assert.match(String(directions.json.directionsUrl), /^https:\/\/www\.google\.com\/maps\/dir\//);
+    assert.equal(unknown.json.needsEmailEscalation, true);
+    assert.deepEqual(unknown.json.matchedProducts, []);
+  }
   const ticket = await visitor.req("/api/support", {
     method: "POST", body: JSON.stringify({subject: "Consulta de demostración", message: "Consulta ficticia de prueba"}),
   });

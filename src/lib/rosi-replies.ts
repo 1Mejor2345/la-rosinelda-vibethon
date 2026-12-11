@@ -1,0 +1,129 @@
+import type { getPublicCatalogData } from "./catalog";
+import { formatUsd } from "./money";
+
+type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
+type Product = Catalog["products"][number];
+
+const categoryQuestions = [
+  { id: "sabores", match: /\b(sabor(?:es)?|flavou?rs?|scoops?)\b/, es: "Sabores disponibles", en: "Available flavors" },
+  { id: "toppings", match: /\b(toppings?|coberturas?|extras?)\b/, es: "Toppings disponibles", en: "Available toppings" },
+  { id: "copas", match: /\b(copas?|sundaes?)\b/, es: "Copas de la carta", en: "Sundaes on the menu" },
+  { id: "conos", match: /\b(conos?|cones?)\b/, es: "Conos de la carta", en: "Cones on the menu" },
+  { id: "bebidas", match: /\b(bebidas?|drinks?)\b/, es: "Bebidas de la carta", en: "Drinks on the menu" },
+  { id: "postres", match: /\b(postres?|desserts?)\b/, es: "Postres de la carta", en: "Desserts on the menu" },
+];
+
+const commonWords = new Set(("que cual cuales el la los las de en un una uno unos unas del tienen tiene teneis venden hay tambien quiero saber quisiera sobre puedo pedir comprar cuesta cuestan vale valen cuanto cuantos precio precios sale salen por para con me puedes decir hoy disponible disponibles estan esta menu carta es son como " +
+  "the a an your you do does any have sell with of for are is can i we me would like please what which tell about today cost costs price prices much how get buy order on menu there available availability in stock and").split(" "));
+
+function normalized(text: string) {
+  return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function matchingProducts(query: string, products: Product[]) {
+  const exact = products.filter(product => (" " + query + " ").includes(" " + normalized(product.name) + " "));
+  if (exact.length) return exact;
+  const tokens = query.split(" ").filter(token => token.length > 1 && !commonWords.has(token));
+  if (!tokens.length || tokens.every(token => categoryQuestions.some(group => group.match.test(token)))) return [];
+  return products.filter(product => {
+    const name = normalized(product.name).split(" ");
+    const slug = product.slug.split("-");
+    return tokens.every(token => name.includes(token) || slug.includes(token));
+  });
+}
+
+export function replyToQuestion(question: string, data: Catalog, english: boolean) {
+  const q = normalized(question);
+  const { store, products } = data;
+  const available = products.filter(product => product.maxProducible > 0);
+  const treats = available.filter(product => product.category !== "toppings");
+  const t = (es: string, en: string) => english ? en : es;
+  const answer = (reply: string, items: Product[] = [], escalate = false, directionsUrl?: string) => ({
+    reply,
+    matchedProducts: items.map(p => ({
+      id: p.id, name: p.name, category: p.category, priceFormatted: formatUsd(p.priceCents), available: p.maxProducible > 0,
+    })),
+    suggestions: english ? ["Opening hours", "Get directions", "Specials"] : ["Horarios", "Cómo llegar", "Promociones"],
+    needsEmailEscalation: escalate,
+    suggestedSubject: escalate ? question.slice(0, 80) : "",
+    directionsUrl,
+  });
+
+  if (/\b(alerg\w*|allerg\w*|celiac\w*|lactos\w*|gluten|dairy free|dairy allergy|vegana?s?|vegans?|sin azucar|sugar free)\b/.test(q)) {
+    return answer(t("Para confirmar ingredientes, alérgenos o necesidades alimentarias, consulta al equipo antes de elegir un producto.", "Please ask the team to confirm ingredients, allergens or dietary requirements before choosing an item."), [], true);
+  }
+  if (/\b(reserv\w*|booking|domicilios?|delivery|deliver|envios?|catering|cumpleanos?|birthday|wedding|bodas?|eventos?|events?|cotiz\w*|bulk|pedido grande|pedidos grandes|por mayor|reclamos?|quejas?|complaints?)\b/.test(q)) {
+    return answer(t("El equipo del local puede revisar tu solicitud y confirmar los detalles. Déjales un mensaje aquí.", "The shop team can review your request and confirm the details. Leave them a message here."), [], true);
+  }
+  if (/\b(correo|e ?mail)\b/.test(q) && store.contactEmail) return answer(t("Puedes escribirnos a ", "Email us at ") + store.contactEmail + ".");
+  if (/\b(telefono|numero de contacto|llamar|llamo|phone|telephone|call)\b/.test(q) && store.phone && !/demo/i.test(store.phone)) {
+    return answer(t("Llámanos al ", "Call the shop at ") + store.phone + ".");
+  }
+  if (/\b(hablar con|escribir al|contactar al|contact the team|talk to|speak to|leave a message|dejar (un )?mensaje|dejar consulta|encargad[oa]|gerente|manager)\b/.test(q)) {
+    return answer(t("Puedes dejar tu pregunta en el formulario para que la lea el equipo del local.", "Leave your question in the form for the shop team to read."), [], true);
+  }
+  if (/\b(contacto|contact details|contact info)\b/.test(q)) {
+    const contact = [store.phone && !/demo/i.test(store.phone) ? store.phone : "", store.contactEmail].filter(Boolean);
+    if (contact.length) return answer(contact.join(" · "));
+  }
+
+  const hours = /\b(horarios?|horas?|abre[ns]?|abiert[oa]s?|apertura|atienden|atencion|cierr[ae]n?|cierre|hours?|opens?|opening|close[ds]?|closing)\b/.test(q);
+  const directions = /\b(direcciones?|direccion|ubicacion|ubicad[oa]s?|donde (estan|queda|quedan|se encuentra)|como (llego|llegar)|localiz\w*|mapa|maps?|directions?|address|location|located|where (are you|is the shop)|get there|find you)\b/.test(q);
+  if (hours || directions) {
+    const lines = [];
+    if (hours) {
+      // Extract one time only for the single-interval format. A custom
+      // multi-day schedule is always returned intact.
+      const times = store.hours.match(/^[^\d]+·\s*(\d{1,2}:\d{2}(?:\s*[ap]m)?)\s*[–—-]\s*(\d{1,2}:\d{2}(?:\s*[ap]m)?)$/i);
+      const opening = /\b(abre[ns]?|apertura|when do you open|what time do you open)\b/.test(q);
+      const closing = /\b(cierr[ae]n?|cierre|when do you close|what time do you close)\b/.test(q);
+      if (times && opening && !closing) lines.push(t("Abrimos a las ", "We open at ") + times[1] + ".");
+      else if (times && closing && !opening) lines.push(t("Cerramos a las ", "We close at ") + times[2] + ".");
+      else lines.push(t("Horario del local", "Shop hours") + " · " + store.hours + ".");
+    }
+    if (directions) lines.push(t("Nos encuentras en ", "Find us at ") + store.address + ".");
+    const map = directions ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(store.address) : undefined;
+    return answer(lines.join("\n"), [], false, map);
+  }
+  if (/\b(armar|armador|arma tu|combinar|combinacion|simulador|build|builder|customize|customise|custom (sundae|ice cream))\b/.test(q)) {
+    return answer(t("En «Arma tu helado», elige un cono o una copa, marca los sabores y toppings y abre tu ficha. Puedes quitar un extra volviendo a tocarlo. El total del simulador incluye IVA.", "In “Build your sundae”, choose a cone or sundae, select flavors and toppings, then open the summary. Tap an extra again to remove it. The demo total includes VAT."));
+  }
+  if (/\b(promoc\w*|descuentos?|ofertas?|combos?|2x1|specials?|offers?|discounts?|deals?)\b/.test(q)) {
+    if (!data.promotions.length) return answer(t("Hoy no hay promociones activas en la carta.", "There are no active specials on the menu today."));
+    const offers = data.promotions.map(p => "• " + p.title + (p.discountPercent > 0 ? " · " + p.discountPercent + "% " + t("de descuento", "off") : p.subtitle ? " · " + p.subtitle : ""));
+    return answer([t("Promociones vigentes", "Current specials"), ...offers].join("\n"));
+  }
+  if (/\b(iva|impuesto[s]?|vat|tax)\b/.test(q)) return answer(t("La caja del simulador aplica un IVA del ", "The demo checkout applies VAT at ") + store.ivaRateBps / 100 + "%.");
+  if (/\b(facturas?|facturacion|comprobantes?|receipts?|invoices?)\b/.test(q)) return answer(t("La caja genera un comprobante con código QR al completar el cobro. Si tienes una consulta sobre un comprobante, escríbele al equipo.", "The checkout generates a receipt with a QR code after payment. Message the team if you have a question about a receipt."), [], true);
+  if (/\b(pag[oa]\w*|tarjetas?|efectivo|transferencias?|payment|pay|cash|cards?|bank transfer)\b/.test(q)) return answer(t("La caja de demostración admite efectivo, tarjeta y transferencia bancaria.", "The demo checkout accepts cash, cards and bank transfers."));
+
+  const named = matchingProducts(q, products);
+  if (named.length) {
+    if (named.length === 1) {
+      const p = named[0];
+      return answer(p.description || t("Esto es lo que figura en la carta.", "Here is the current menu listing."), [p], p.maxProducible <= 0);
+    }
+    return answer(t("Estas especialidades coinciden con tu búsqueda.", "These items match your search."), named);
+  }
+  const categories = categoryQuestions.filter(group => group.match.test(q));
+  const budget = /\b(asequibles?|barat\w*|economic\w*|affordable|cheap\w*|budget|menor precio|lowest price)\b/.test(q);
+  const byPrice = (items: Product[]) => [...items].sort((a, b) => a.priceCents - b.priceCents).slice(0, 3);
+  if (categories.length) {
+    const items = available.filter(p => categories.some(c => c.id === p.category));
+    const heading = categories.map(c => english ? c.en : c.es).join(" · ");
+    return answer(items.length ? heading : t("Hoy no quedan opciones disponibles de esa categoría.", "There are no available items in that category today."), budget ? byPrice(items) : items);
+  }
+  if (budget || /\b(precios|prices)\b/.test(q)) {
+    const lowest = byPrice(treats);
+    return answer(lowest.length ? t("Estas son las opciones disponibles de menor precio.", "These are the lowest-priced items available.") : t("Hoy no hay opciones disponibles en la carta.", "There are no available items on the menu today."), lowest);
+  }
+  if (/\b(recom\w*|favorit\w*|favourite\w*|estrella|popular|best seller|specialty|especialidad de la casa)\b/.test(q)) {
+    const featured = treats.find(p => p.id === data.iceCreamOfTheDay?.id) ?? treats.find(p => p.featured) ?? treats[0];
+    return featured ? answer(t("Te recomiendo ", "I’d recommend the ") + featured.name + ". " + featured.description, [featured])
+      : answer(t("Hoy no hay especialidades disponibles en la carta.", "There are no specials available on the menu today."));
+  }
+  if (/^(?:ver (?:la |el )?|(?:la |el )?|show (?:me )?(?:the )?|the )?(?:carta|menu)$/.test(q)) {
+    return answer(t("Abre «La carta», elige una categoría y toca una especialidad para ver su descripción, precio y disponibilidad.", "Open “Menu”, choose a category and tap an item to see its description, price and availability."));
+  }
+  return answer(t("Me falta información para responderte. Puedes dejar tu pregunta al equipo de la heladería.", "I don’t have enough information to answer that. You can leave your question for the shop team."), [], true);
+}

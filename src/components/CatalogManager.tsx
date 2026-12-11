@@ -323,7 +323,8 @@ export function CatalogManager({
         {catalogError && <p role="alert" className="wr-error">{catalogError}</p>}
         {tab === "products" ? (
           <div
-            className="rounded-2xl border table-wrapper"
+            key="products"
+            className="page-enter rounded-2xl border table-wrapper"
             tabIndex={0}
             role="region"
             aria-label="Catálogo de productos"
@@ -408,7 +409,7 @@ export function CatalogManager({
             </table>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div key="promotions" className="page-enter grid grid-cols-1 md:grid-cols-3 gap-4">
             {promotions.map((pr) => (
               <article
                 key={pr.id}

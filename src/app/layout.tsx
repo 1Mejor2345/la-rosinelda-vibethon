@@ -79,6 +79,7 @@ export default async function RootLayout({
   return (
     <html
       lang={language}
+      data-scroll-behavior="smooth"
       className={`${displayFont.variable} ${uiFont.variable} h-full antialiased`}
       suppressHydrationWarning
     >

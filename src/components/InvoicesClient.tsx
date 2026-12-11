@@ -198,7 +198,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
             </div>
 
             <div
-              className="rounded-2xl border table-wrapper"
+              className="page-enter rounded-2xl border table-wrapper"
               tabIndex={0}
               role="region"
               aria-label="Lista de facturas"
@@ -281,7 +281,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
           </>
         ) : (
           <div
-            className="rounded-2xl border table-wrapper"
+            className="page-enter rounded-2xl border table-wrapper"
             tabIndex={0}
             role="region"
             aria-label="Historial de intentos de pago"

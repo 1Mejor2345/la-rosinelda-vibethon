@@ -69,6 +69,8 @@ body {
 
 /* Animaciones discretas solo en compositor y respetando prefers-reduced-motion */
 @media (prefers-reduced-motion: no-preference) {
+  html:has(.parlor) { scroll-behavior: smooth; }
+
   .page-enter {
     animation: rosinelda-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }

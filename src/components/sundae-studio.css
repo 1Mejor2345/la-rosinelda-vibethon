@@ -146,6 +146,7 @@
 .studio-ingredients ul {
   width: 100%;
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: thin;
   display: grid;
@@ -157,6 +158,7 @@
 }
 .studio-ingredients li {
   display: grid;
+  overflow: clip;
   justify-items: center;
   width: 100%;
   min-width: 0;
@@ -431,7 +433,7 @@
   outline-offset: 3px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .studio-ingredients li {
+  .studio-ingredients .studio-sample {
     animation: studio-serve 0.45s cubic-bezier(0.18, 0.72, 0.28, 1.04) both;
   }
   .studio-base .studio-piece {

@@ -226,7 +226,8 @@ export function InventoryManager({
 
         {tab === "supplies" ? (
           <div
-            className="rounded-2xl border table-wrapper"
+            key="supplies"
+            className="page-enter rounded-2xl border table-wrapper"
             tabIndex={0}
             role="region"
             aria-label="Stock de insumos"
@@ -288,7 +289,8 @@ export function InventoryManager({
           </div>
         ) : (
           <div
-            className="rounded-2xl border table-wrapper"
+            key="movements"
+            className="page-enter rounded-2xl border table-wrapper"
             tabIndex={0}
             role="region"
             aria-label="Historial de movimientos de inventario"

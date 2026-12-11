@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ImgHTMLAttributes } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { ParlorFooter } from "./ParlorFooter";
 import {
   ArrowDown,
   ArrowUpRight,
-  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   IceCreamBowl,
   Coffee,
   Cherry,
@@ -32,16 +34,17 @@ const localPhotos = new Map(
 function Photo({
   src,
   alt = "",
-  ...props
-}: ImgHTMLAttributes<HTMLImageElement> & { src: string }) {
+  loading = "eager",
+}: { src: string; alt?: string; loading?: "eager" | "lazy" }) {
   // Official Blob images have bundled copies for offline demonstrations.
   return (
-    <img
-      {...props}
+    <Image
       src={src}
       alt={alt}
       width={1400}
       height={785}
+      loading={loading}
+      unoptimized
       onError={(event) => {
         const image = event.currentTarget;
         const fallback = localPhotos.get(src);
@@ -60,7 +63,9 @@ export function PublicStorefront({
   english = false,
 }: Storefront & { english?: boolean }) {
   const [category, setCategory] = useState("all");
-  const [limit, setLimit] = useState(6);
+  const [firstProduct, setFirstProduct] = useState(0);
+  const [pageLayout, setPageLayout] = useState({ rows: 4, columns: 1 });
+  const menuList = useRef<HTMLDivElement>(null);
   const [previewId, setPreviewId] = useState<number | null>(null);
   const [detail, setDetail] = useState<Product | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -86,12 +91,32 @@ export function PublicStorefront({
           ...products.filter((product) => !signatures.includes(product)),
         ]
       : products.filter((product) => product.category === category);
-  const preview =
-    filtered.find((product) => product.id === previewId) ?? filtered[0];
+  const pageSize = pageLayout.rows * pageLayout.columns;
+  const pageStart = Math.floor(Math.min(firstProduct, Math.max(0, filtered.length - 1)) / pageSize) * pageSize;
+  const pageProducts = filtered.slice(pageStart, pageStart + pageSize);
+  const pageEnd = pageStart + pageProducts.length;
+  const preview = pageProducts.find(product => product.id === previewId) ?? pageProducts[0];
+  useEffect(() => {
+    const list = menuList.current;
+    if (!list) return;
+    const measure = () => {
+      const style = getComputedStyle(list);
+      const rowHeight = parseFloat(style.gridAutoRows);
+      const columns = style.gridTemplateColumns.split(" ").length;
+      if (rowHeight > 0) {
+        const rows = Math.max(1, Math.floor(list.clientHeight / rowHeight));
+        setPageLayout(current => current.rows === rows && current.columns === columns ? current : { rows, columns });
+      }
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [products.length]);
   function chooseCategory(id: string) {
     setCategory(id);
     setPreviewId(null);
-    setLimit(6);
+    setFirstProduct(0);
   }
   useEffect(() => {
     if (detail) dialog.current?.showModal();
@@ -144,9 +169,9 @@ export function PublicStorefront({
             ))}
           </div>
         </div>
-        <section id="catalogo" className="parlor-width menu-section">
+        <section id="catalogo" className="parlor-width menu-section" aria-labelledby="menu-title">
           <div className="menu-heading">
-            <h2>
+            <h2 id="menu-title">
               {english ? "The menu" : "La carta"}<span aria-hidden="true">.</span>
             </h2>
             {suggested && (
@@ -189,8 +214,9 @@ export function PublicStorefront({
                   <span>{preview.description}</span>
                 </figcaption>
               </figure>
-              <div className="menu-lines">
-                {filtered.slice(0, limit).map((p) => (
+              <div ref={menuList} className="menu-lines" id="menu-products"
+                style={{ gridTemplateRows: `repeat(${pageLayout.rows}, minmax(0, 1fr))` }}>
+                {pageProducts.map((p) => (
                   <button
                     type="button"
                     className="product-tile"
@@ -226,14 +252,28 @@ export function PublicStorefront({
             </div>
           )}
           {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
-          {limit < filtered.length && (
-            <button
-              type="button"
-              className="more-menu"
-              onClick={() => setLimit(limit + 6)}
-            >
-              {english ? "Show more" : "Ver más productos"} <ChevronDown size={17} />
-            </button>
+          {preview && (
+            <div className="menu-pages">
+              {filtered.length > pageSize && (
+                <button type="button" className="menu-previous" aria-controls="menu-products"
+                  aria-label={english ? "Previous products" : "Productos anteriores"}
+                  aria-disabled={pageStart === 0}
+                  onClick={() => { if (pageStart > 0) setFirstProduct(pageStart - pageSize); }}>
+                  <ChevronLeft size={18} aria-hidden="true" />
+                </button>
+              )}
+              <span aria-live="polite" aria-atomic="true">
+                {pageStart + 1}–{pageEnd} {english ? "of" : "de"} {filtered.length}
+                <span className="sr-only"> {english ? "products" : "productos"}</span>
+              </span>
+              {filtered.length > pageSize && (
+                <button type="button" className="more-menu" aria-controls="menu-products"
+                  aria-disabled={pageEnd >= filtered.length}
+                  onClick={() => { if (pageEnd < filtered.length) setFirstProduct(pageEnd); }}>
+                  {english ? "Show more" : "Ver más"} <ChevronRight size={17} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           )}
         </section>
         <SundaeStudio english={english} products={products} ivaRateBps={store.ivaRateBps} />
