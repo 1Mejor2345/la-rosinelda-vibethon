@@ -5,18 +5,20 @@ import Link from "next/link";
 import {
   CheckCircle2,
   Clock,
-  ExternalLink,
+  Home,
   IceCreamCone,
   MapPin,
-  MessageCircle,
   Phone,
+  Sparkles,
   Store,
   Tag,
+  UtensilsCrossed,
 } from "lucide-react";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { RosiMascot } from "./RosiMascot";
 import { SupportAssistant } from "./SupportAssistant";
+import { ScrollReveal } from "./ScrollReveal";
 import { formatUsd } from "@/lib/money";
 import { CATEGORIES } from "@/db/schema";
 import type { ProductDto } from "@/lib/catalog";
@@ -25,16 +27,6 @@ import blobUrls from "@/db/blob-urls.json";
 const HERO_IMAGE_URL =
   (blobUrls as Record<string, string>)["hero_rosinelda.webp"] ||
   "/images/products/hero_rosinelda.webp";
-
-const OFFICIAL_PALETTE = [
-  { name: "Marrón principal", hex: "#61340E" },
-  { name: "Marrón claro", hex: "#875C38" },
-  { name: "Beige", hex: "#D9C090" },
-  { name: "Rojo", hex: "#BB1F34" },
-  { name: "Amarillo", hex: "#FBD356" },
-  { name: "Celeste", hex: "#7DCBE3" },
-  { name: "Blanco crema", hex: "#FFFFFF" },
-];
 
 interface PublicPromotion {
   id: number;
@@ -74,23 +66,16 @@ export function PublicStorefront({
   store,
   products,
   promotions,
-  iceCreamOfTheDay,
 }: PublicStorefrontProps) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-  const [assistantOpen, setAssistantOpen] = useState(false);
+  const [mobileSection, setMobileSection] = useState<string>("inicio");
 
   const bases = useMemo(
     () => products.filter((p) => p.category === "conos" || p.category === "copas").slice(0, 4),
     [products]
   );
-  const flavors = useMemo(
-    () => products.filter((p) => p.category === "sabores"),
-    [products]
-  );
-  const toppings = useMemo(
-    () => products.filter((p) => p.category === "toppings"),
-    [products]
-  );
+  const flavors = useMemo(() => products.filter((p) => p.category === "sabores"), [products]);
+  const toppings = useMemo(() => products.filter((p) => p.category === "toppings"), [products]);
 
   const [builderBaseId, setBuilderBaseId] = useState<number>(() => bases[0]?.id ?? 0);
   const [builderFlavorIds, setBuilderFlavorIds] = useState<number[]>(() =>
@@ -128,529 +113,479 @@ export function PublicStorefront({
     return products.filter((p) => p.category === selectedCategory);
   }, [products, selectedCategory]);
 
-  const mapsQuery = encodeURIComponent(
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     "Heladería La Rosinelda, Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre, Ibarra, Ecuador"
-  );
+  )}`;
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--bg-page)" }}>
-      {/* Franja superior cálida en Marrón principal */}
-      <div
-        className="text-[11px] font-semibold py-1.5 px-4 text-center text-white"
-        style={{ backgroundColor: "var(--brand-brown)" }}
-      >
-        Ibarra, Ecuador · {store.hours} · Calle Bartolomé García 3-45 y Av. Teodoro Gómez de la Torre
-      </div>
-
-      {/* Encabezado limpio con logo oficial */}
+    <div id="inicio" className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--bg-page)" }}>
+      {/* Navegación Desktop arriba (sticky) · Minimalista en Móvil */}
       <header
         className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{
-          backgroundColor: "color-mix(in srgb, var(--bg-surface) 92%, transparent)",
+          backgroundColor: "color-mix(in srgb, var(--bg-surface) 94%, transparent)",
           borderColor: "var(--border-subtle)",
         }}
       >
-        <div className="mx-auto max-w-6xl px-4 py-2.5 flex items-center justify-between gap-3">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
           <Link href="/" className="shrink-0" aria-label="Inicio La Rosinelda">
-            <RosineldaLogo size="sm" />
+            <RosineldaLogo size="sm" showSubtitle={false} />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold" aria-label="Navegación pública">
-            <a href="#promociones" className="hover:underline">Promociones</a>
-            <a href="#catalogo" className="hover:underline">Carta</a>
-            <a href="#arma-tu-helado" className="hover:underline">Arma tu helado</a>
-            <a href="#historia" className="hover:underline">Nuestra historia</a>
+          <nav className="hidden md:flex items-center gap-8 text-[15px] font-semibold" aria-label="Menú principal">
+            <a href="#promociones" className="hover:opacity-75 transition-opacity">Promos</a>
+            <a href="#catalogo" className="hover:opacity-75 transition-opacity">Carta</a>
+            <a href="#arma-tu-helado" className="hover:opacity-75 transition-opacity">Armar</a>
+            <a href="#nosotros" className="hover:opacity-75 transition-opacity">Nosotros</a>
           </nav>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setAssistantOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold border cursor-pointer transition-colors"
-              style={{
-                borderColor: "var(--border-subtle)",
-                backgroundColor: "var(--bg-subtle)",
-                color: "var(--text-main)",
-              }}
-            >
-              <MessageCircle className="w-3.5 h-3.5" style={{ color: "var(--brand-red)" }} />
-              <span>Ayuda</span>
-            </button>
+          <div className="flex items-center gap-2.5">
             <ThemeToggle />
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-white shadow-xs transition-transform active:scale-95"
-              style={{ backgroundColor: "var(--brand-red)" }}
+              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold border transition-colors"
+              style={{
+                borderColor: "var(--border-subtle)",
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--text-main)",
+              }}
             >
               <Store className="w-4 h-4" />
-              <span>Sistema POS</span>
+              <span>Ingresar</span>
             </Link>
           </div>
         </div>
       </header>
 
       <main className="flex-1 page-enter">
-        {/* Hero artesanal limpio sin superposiciones artificiales */}
-        <section className="border-b" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-subtle)" }}>
-          <div className="mx-auto max-w-6xl px-4 py-10 md:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-5">
-              <p className="text-sm font-bold" style={{ color: "var(--brand-berry-ink)" }}>
-                Heladería, frutería y cafetería en Ibarra desde 1988
-              </p>
+        {/* Hero Aireado y Directo */}
+        <section className="mx-auto max-w-6xl px-4 sm:px-6 py-12 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+          <div className="lg:col-span-6 space-y-6">
+            <p className="text-sm font-bold" style={{ color: "var(--text-muted)" }}>
+              Ibarra, Ecuador · Desde 1988
+            </p>
 
-              <h1 className="font-display text-4xl sm:text-5xl font-bold tracking-tight leading-[1.06]">
-                Helados artesanales y fruta fresca hechos cada día
-              </h1>
+            <h1 className="font-display text-4xl sm:text-5xl lg:text-[52px] font-bold tracking-tight leading-[1.08]">
+              Helados artesanales y fruta fresca
+            </h1>
 
-              <p className="text-base leading-relaxed max-w-xl" style={{ color: "var(--text-muted)" }}>
-                Copas tradicionales, conos crocantes, sabores de paila y de crema, ensaladas de frutas y café pasado preparados con ingredientes naturales de Imbabura.
-              </p>
+            <p className="text-base sm:text-lg leading-relaxed max-w-md" style={{ color: "var(--text-muted)" }}>
+              Copas tradicionales, conos crocantes y café recién pasado hechos cada día.
+            </p>
 
-              <div className="flex flex-wrap items-center gap-3">
-                <a
-                  href="#catalogo"
-                  className="rounded-full px-6 py-3 text-sm font-bold text-white shadow-sm transition-transform active:scale-95"
-                  style={{ backgroundColor: "var(--brand-red)" }}
-                >
-                  Ver carta y precios
-                </a>
-                <a
-                  href="#arma-tu-helado"
-                  className="rounded-full px-6 py-3 text-sm font-bold border transition-colors"
-                  style={{
-                    borderColor: "var(--brand-brown)",
-                    color: "var(--brand-royal-ink)",
-                    backgroundColor: "var(--bg-surface)",
-                  }}
-                >
-                  Armar mi helado
-                </a>
-              </div>
-
-              {iceCreamOfTheDay && (
-                <div
-                  className="inline-flex items-center gap-3 rounded-2xl border p-2.5 pr-4"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                >
-                  <img
-                    src={iceCreamOfTheDay.imageUrl}
-                    alt={iceCreamOfTheDay.name}
-                    className="w-12 h-12 rounded-xl object-cover shrink-0"
-                  />
-                  <div>
-                    <p className="text-[11px] font-bold" style={{ color: "var(--brand-berry-ink)" }}>
-                      Más pedido hoy en local
-                    </p>
-                    <p className="text-sm font-bold">
-                      {iceCreamOfTheDay.name}{" "}
-                      <span className="tabular-nums" style={{ color: "var(--brand-royal-ink)" }}>
-                        {formatUsd(iceCreamOfTheDay.priceCents)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-6">
-              <div
-                className="rounded-2xl overflow-hidden border shadow-md aspect-[16/10]"
-                style={{ borderColor: "var(--brand-beige)" }}
+            <div className="flex flex-wrap items-center gap-4 pt-2">
+              <a
+                href="#catalogo"
+                className="rounded-full px-7 py-3.5 text-base font-bold text-white shadow-sm transition-transform active:scale-95"
+                style={{ backgroundColor: "#BB1F34" }}
               >
-                <img
-                  src={HERO_IMAGE_URL}
-                  alt="Mesa de La Rosinelda en Ibarra con ensalada de frutas, waffle con helado y affogato"
-                  className="w-full h-full object-cover"
-                />
-              </div>
+                Ver la carta
+              </a>
+              <a
+                href="#arma-tu-helado"
+                className="text-base font-bold underline underline-offset-4 hover:opacity-80"
+                style={{ color: "var(--text-main)" }}
+              >
+                Arma tu helado
+              </a>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6">
+            <div
+              className="rounded-3xl overflow-hidden border aspect-[16/10]"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <img
+                src={HERO_IMAGE_URL}
+                alt="Ensalada de frutas, waffle con helado y café en La Rosinelda"
+                className="w-full h-full object-cover"
+              />
             </div>
           </div>
         </section>
 
-        {/* Promociones Activas desde Turso */}
+        {/* Promociones con Reveal */}
         {promotions.length > 0 && (
-          <section id="promociones" className="mx-auto max-w-6xl w-full px-4 py-10">
-            <div className="mb-5">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold">Promociones vigentes</h2>
-              <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-                Disponibles hoy en nuestro local de Ibarra y actualizadas desde administración.
-              </p>
-            </div>
+          <ScrollReveal>
+            <section id="promociones" className="mx-auto max-w-6xl px-4 sm:px-6 py-12 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+              <div className="mb-8">
+                <h2 className="font-display text-3xl font-bold">Promociones</h2>
+              </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {promotions.map((promo) => (
-                <article
-                  key={promo.id}
-                  className="rounded-2xl border overflow-hidden flex flex-col"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                >
-                  <div className="relative h-44 overflow-hidden">
-                    <img
-                      src={promo.imageUrl}
-                      alt={promo.title}
-                      className="w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                    <span
-                      className="absolute top-3 left-3 rounded-full px-3 py-1 text-[11px] font-bold shadow-xs"
-                      style={{ backgroundColor: "var(--brand-yellow)", color: "#61340E" }}
-                    >
-                      {promo.badge} {promo.discountPercent > 0 ? `(${promo.discountPercent}% menos)` : ""}
-                    </span>
-                  </div>
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-2">
-                    <div>
-                      <h3 className="font-display text-lg font-bold">{promo.title}</h3>
-                      <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                        {promo.subtitle}
-                      </p>
-                    </div>
-                    {promo.productPriceCents !== null && (
-                      <div
-                        className="pt-2.5 flex items-center justify-between text-xs font-bold border-t"
-                        style={{ borderColor: "var(--border-subtle)" }}
-                      >
-                        <span className="inline-flex items-center gap-1" style={{ color: "var(--brand-royal-ink)" }}>
-                          <Tag className="w-3.5 h-3.5" />
-                          {promo.productName}
-                        </span>
-                        <span className="tabular-nums text-sm" style={{ color: "var(--brand-berry-ink)" }}>
-                          {formatUsd(promo.productPriceCents)}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                </article>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Carta Completa desde Turso */}
-        <section id="catalogo" className="mx-auto max-w-6xl w-full px-4 py-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-            <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold">Nuestra carta</h2>
-              <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-                Precios reales y stock verificado por receta en cocina.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrar categorías">
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("all")}
-                className="rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-colors"
-                style={{
-                  backgroundColor: selectedCategory === "all" ? "var(--brand-brown)" : "var(--bg-surface)",
-                  color: selectedCategory === "all" ? "#ffffff" : "var(--text-main)",
-                  borderColor: selectedCategory === "all" ? "var(--brand-brown)" : "var(--border-subtle)",
-                }}
-              >
-                Todos ({products.length})
-              </button>
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(cat.id)}
-                  className="rounded-full px-3.5 py-1.5 text-xs font-bold border cursor-pointer transition-colors"
-                  style={{
-                    backgroundColor: selectedCategory === cat.id ? "var(--brand-brown)" : "var(--bg-surface)",
-                    color: selectedCategory === cat.id ? "#ffffff" : "var(--text-main)",
-                    borderColor: selectedCategory === cat.id ? "var(--brand-brown)" : "var(--border-subtle)",
-                  }}
-                >
-                  {cat.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {visibleProducts.map((product) => {
-              const outOfStock = product.maxProducible <= 0;
-              return (
-                <article
-                  key={product.id}
-                  className="rounded-2xl border overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-md"
-                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-                >
-                  <div>
-                    <div className="relative aspect-[16/10] overflow-hidden" style={{ backgroundColor: "var(--bg-subtle)" }}>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {promotions.map((promo) => (
+                  <article
+                    key={promo.id}
+                    className="rounded-2xl border overflow-hidden flex flex-col"
+                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                  >
+                    <div className="relative h-48 overflow-hidden">
                       <img
-                        src={product.imageUrl}
-                        alt={product.name}
+                        src={promo.imageUrl}
+                        alt={promo.title}
                         className="w-full h-full object-cover"
                         loading="lazy"
                       />
                       <span
-                        className="absolute top-2.5 right-2.5 rounded-full px-2.5 py-1 text-[11px] font-bold border"
-                        style={{
-                          backgroundColor: outOfStock ? "var(--berry-soft)" : "var(--sky-soft)",
-                          color: outOfStock ? "var(--brand-berry-ink)" : "var(--brand-sky-ink)",
-                          borderColor: "var(--border-subtle)",
-                        }}
+                        className="absolute top-3 left-3 rounded-full px-3 py-1 text-xs font-bold"
+                        style={{ backgroundColor: "#FBD356", color: "#61340E" }}
                       >
-                        {outOfStock ? "Agotado hoy" : "Disponible"}
+                        {promo.discountPercent > 0 ? `${promo.discountPercent}% OFF` : promo.badge}
                       </span>
                     </div>
-                    <div className="p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-display text-base font-bold leading-snug">{product.name}</h3>
-                        <span
-                          className="text-lg font-bold tabular-nums shrink-0"
-                          style={{ color: "var(--brand-berry-ink)" }}
-                        >
-                          {formatUsd(product.priceCents)}
-                        </span>
+                    <div className="p-5 flex-1 flex flex-col justify-between gap-3">
+                      <div>
+                        <h3 className="font-display text-lg font-bold">{promo.title}</h3>
+                        <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          {promo.subtitle}
+                        </p>
                       </div>
-                      <p className="text-xs mt-1.5 line-clamp-2 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                        {product.description}
-                      </p>
+                      {promo.productPriceCents !== null && (
+                        <p className="text-base font-bold tabular-nums pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+                          {promo.productName} · {formatUsd(promo.productPriceCents)}
+                        </p>
+                      )}
                     </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </section>
+                  </article>
+                ))}
+              </div>
+            </section>
+          </ScrollReveal>
+        )}
 
-        {/* Arma tu Helado */}
-        <section id="arma-tu-helado" className="mx-auto max-w-6xl w-full px-4 py-8">
-          <div
-            className="rounded-3xl border p-5 sm:p-8"
-            style={{ backgroundColor: "var(--bg-subtle)", borderColor: "var(--brand-beige)" }}
-          >
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        {/* Carta Limpia */}
+        <ScrollReveal>
+          <section id="catalogo" className="mx-auto max-w-6xl px-4 sm:px-6 py-12 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8">
               <div>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2">
-                  <IceCreamCone className="w-6 h-6" style={{ color: "var(--brand-red)" }} />
-                  <span>Arma tu helado a tu gusto</span>
-                </h2>
-                <p className="text-sm mt-1" style={{ color: "var(--text-muted)" }}>
-                  Combina base, sabores y toppings con el precio exacto de mostrador.
-                </p>
-              </div>
-              <div
-                className="rounded-2xl px-5 py-3 border flex items-center gap-3 self-start md:self-auto"
-                style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--brand-beige)" }}
-              >
-                <span className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
-                  Total estimado
-                </span>
-                <span className="text-2xl font-bold tabular-nums" style={{ color: "var(--brand-berry-ink)" }}>
-                  {formatUsd(builderTotalCents)}
-                </span>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="rounded-2xl border p-4 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-                <h3 className="font-display text-sm font-bold" style={{ color: "var(--brand-royal-ink)" }}>
-                  Elige tu base
-                </h3>
-                {bases.map((b) => {
-                  const selected = b.id === builderBaseId;
-                  return (
-                    <button
-                      key={b.id}
-                      type="button"
-                      onClick={() => setBuilderBaseId(b.id)}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? "var(--royal-soft)" : "transparent",
-                        borderColor: selected ? "var(--brand-brown)" : "var(--border-subtle)",
-                      }}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        {selected && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-royal-ink)" }} />}
-                        {b.name}
-                      </span>
-                      <span className="tabular-nums font-bold">{formatUsd(b.priceCents)}</span>
-                    </button>
-                  );
-                })}
+                <h2 className="font-display text-3xl font-bold">Nuestra carta</h2>
               </div>
 
-              <div className="rounded-2xl border p-4 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-                <h3 className="font-display text-sm font-bold" style={{ color: "var(--brand-berry-ink)" }}>
-                  Suma hasta 3 sabores
-                </h3>
-                {flavors.map((f) => {
-                  const selected = builderFlavorIds.includes(f.id);
-                  return (
-                    <button
-                      key={f.id}
-                      type="button"
-                      onClick={() => toggleFlavor(f.id)}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? "var(--berry-soft)" : "transparent",
-                        borderColor: selected ? "var(--brand-red)" : "var(--border-subtle)",
-                      }}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        {selected && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />}
-                        {f.name}
-                      </span>
-                      <span className="tabular-nums font-bold">+{formatUsd(f.priceCents)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="rounded-2xl border p-4 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
-                <h3 className="font-display text-sm font-bold" style={{ color: "var(--brand-sky-ink)" }}>
-                  Toppings de la casa
-                </h3>
-                {toppings.map((t) => {
-                  const selected = builderToppingIds.includes(t.id);
-                  return (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => toggleTopping(t.id)}
-                      className="w-full flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
-                      style={{
-                        backgroundColor: selected ? "var(--mango-soft)" : "transparent",
-                        borderColor: selected ? "var(--brand-yellow)" : "var(--border-subtle)",
-                      }}
-                    >
-                      <span className="flex items-center gap-1.5">
-                        {selected && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--brand-cacao-ink)" }} />}
-                        {t.name}
-                      </span>
-                      <span className="tabular-nums font-bold">+{formatUsd(t.priceCents)}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Historia auténtica en Ibarra (SEO local + confianza) */}
-        <section id="historia" className="mx-auto max-w-6xl w-full px-4 py-8">
-          <div
-            className="rounded-3xl border p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-          >
-            <div className="md:col-span-7 space-y-3">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold">
-                Tradición heladera de Ibarra desde 1988
-              </h2>
-              <p className="text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                Nacimos en el corazón de la Ciudad Blanca recogiendo la herencia imbabureña de los helados artesanales de fruta natural. Hoy atendemos cada día con copas clásicas, ensaladas de frutas frescas, postres caseros y café recién pasado.
-              </p>
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href={`https://www.google.com/maps/search/?api=1&query=${mapsQuery}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white"
-                  style={{ backgroundColor: "var(--brand-brown)" }}
-                >
-                  <MapPin className="w-3.5 h-3.5" />
-                  <span>Cómo llegar en Google Maps</span>
-                  <ExternalLink className="w-3 h-3" />
-                </a>
+              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Categorías">
                 <button
                   type="button"
-                  onClick={() => setAssistantOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-                  style={{ borderColor: "var(--brand-red)", color: "var(--brand-berry-ink)" }}
+                  onClick={() => setSelectedCategory("all")}
+                  className="rounded-full px-4 py-2 text-sm font-semibold border cursor-pointer transition-colors"
+                  style={{
+                    backgroundColor: selectedCategory === "all" ? "var(--brand-brown)" : "var(--bg-surface)",
+                    color: selectedCategory === "all" ? "#FFFFFF" : "var(--text-main)",
+                    borderColor: selectedCategory === "all" ? "var(--brand-brown)" : "var(--border-subtle)",
+                  }}
                 >
-                  <MessageCircle className="w-3.5 h-3.5" />
-                  <span>Preguntar o escribir correo</span>
+                  Todos
                 </button>
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategory(cat.id)}
+                    className="rounded-full px-4 py-2 text-sm font-semibold border cursor-pointer transition-colors"
+                    style={{
+                      backgroundColor: selectedCategory === cat.id ? "var(--brand-brown)" : "var(--bg-surface)",
+                      color: selectedCategory === cat.id ? "#FFFFFF" : "var(--text-main)",
+                      borderColor: selectedCategory === cat.id ? "var(--brand-brown)" : "var(--border-subtle)",
+                    }}
+                  >
+                    {cat.label}
+                  </button>
+                ))}
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {visibleProducts.map((product) => {
+                const outOfStock = product.maxProducible <= 0;
+                return (
+                  <article
+                    key={product.id}
+                    className="rounded-2xl border overflow-hidden flex flex-col justify-between transition-shadow hover:shadow-sm"
+                    style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                  >
+                    <div>
+                      <div className="relative aspect-[16/10] overflow-hidden" style={{ backgroundColor: "var(--bg-subtle)" }}>
+                        <img
+                          src={product.imageUrl}
+                          alt={product.name}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                        {outOfStock && (
+                          <span
+                            className="absolute top-3 right-3 rounded-full px-3 py-1 text-xs font-bold"
+                            style={{ backgroundColor: "var(--bg-surface)", color: "var(--text-main)" }}
+                          >
+                            Agotado
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-5 space-y-1.5">
+                        <div className="flex items-baseline justify-between gap-3">
+                          <h3 className="font-display text-lg font-bold leading-snug">{product.name}</h3>
+                          <span className="text-lg font-bold tabular-nums shrink-0" style={{ color: "var(--text-main)" }}>
+                            {formatUsd(product.priceCents)}
+                          </span>
+                        </div>
+                        <p className="text-sm line-clamp-2 leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                          {product.description}
+                        </p>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Arma tu Helado */}
+        <ScrollReveal>
+          <section id="arma-tu-helado" className="mx-auto max-w-6xl px-4 sm:px-6 py-12 border-t" style={{ borderColor: "var(--border-subtle)" }}>
             <div
-              className="md:col-span-5 rounded-2xl p-5 space-y-2.5 border text-xs"
-              style={{ backgroundColor: "var(--sky-soft)", borderColor: "var(--border-subtle)" }}
+              className="rounded-3xl border p-6 sm:p-10"
+              style={{ backgroundColor: "var(--bg-subtle)", borderColor: "var(--border-subtle)" }}
             >
-              <h3 className="font-display text-sm font-bold" style={{ color: "var(--brand-sky-ink)" }}>
-                Horario y dirección en Ibarra
-              </h3>
-              <p className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 shrink-0 mt-0.5" style={{ color: "var(--brand-red)" }} />
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+                <div>
+                  <h2 className="font-display text-3xl font-bold flex items-center gap-2.5">
+                    <IceCreamCone className="w-7 h-7" style={{ color: "var(--text-main)" }} />
+                    <span>Arma tu helado</span>
+                  </h2>
+                </div>
+                <div
+                  className="rounded-2xl px-5 py-3 border flex items-baseline gap-3 self-start sm:self-auto"
+                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+                >
+                  <span className="text-sm font-semibold" style={{ color: "var(--text-muted)" }}>
+                    Total
+                  </span>
+                  <span className="text-2xl font-bold tabular-nums" style={{ color: "var(--text-main)" }}>
+                    {formatUsd(builderTotalCents)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="rounded-2xl border p-5 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+                  <h3 className="font-display text-base font-bold mb-3">1. Base</h3>
+                  {bases.map((b) => {
+                    const selected = b.id === builderBaseId;
+                    return (
+                      <button
+                        key={b.id}
+                        type="button"
+                        onClick={() => setBuilderBaseId(b.id)}
+                        className="w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold border cursor-pointer"
+                        style={{
+                          backgroundColor: selected ? "var(--bg-subtle)" : "transparent",
+                          borderColor: selected ? "var(--brand-brown)" : "var(--border-subtle)",
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          {selected && <CheckCircle2 className="w-4 h-4" />}
+                          {b.name}
+                        </span>
+                        <span className="tabular-nums">{formatUsd(b.priceCents)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-2xl border p-5 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+                  <h3 className="font-display text-base font-bold mb-3">2. Sabores (máx. 3)</h3>
+                  {flavors.map((f) => {
+                    const selected = builderFlavorIds.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => toggleFlavor(f.id)}
+                        className="w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold border cursor-pointer"
+                        style={{
+                          backgroundColor: selected ? "var(--bg-subtle)" : "transparent",
+                          borderColor: selected ? "var(--brand-brown)" : "var(--border-subtle)",
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          {selected && <CheckCircle2 className="w-4 h-4" />}
+                          {f.name}
+                        </span>
+                        <span className="tabular-nums">+{formatUsd(f.priceCents)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="rounded-2xl border p-5 space-y-2.5" style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+                  <h3 className="font-display text-base font-bold mb-3">3. Toppings</h3>
+                  {toppings.map((t) => {
+                    const selected = builderToppingIds.includes(t.id);
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => toggleTopping(t.id)}
+                        className="w-full flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold border cursor-pointer"
+                        style={{
+                          backgroundColor: selected ? "var(--bg-subtle)" : "transparent",
+                          borderColor: selected ? "var(--brand-brown)" : "var(--border-subtle)",
+                        }}
+                      >
+                        <span className="flex items-center gap-2">
+                          {selected && <CheckCircle2 className="w-4 h-4" />}
+                          {t.name}
+                        </span>
+                        <span className="tabular-nums">+{formatUsd(t.priceCents)}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        </ScrollReveal>
+
+        {/* Nosotros */}
+        <ScrollReveal>
+          <section id="nosotros" className="mx-auto max-w-6xl px-4 sm:px-6 py-12 border-t" style={{ borderColor: "var(--border-subtle)" }}>
+            <div className="max-w-2xl space-y-4">
+              <h2 className="font-display text-3xl font-bold">Nuestra historia en Ibarra</h2>
+              <p className="text-base leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                Desde 1988 elaboramos helados artesanales con fruta fresca imbabureña en el corazón de la Ciudad Blanca. Visítanos en familia para disfrutar nuestras copas, ensaladas de frutas y café pasado.
+              </p>
+            </div>
+          </section>
+        </ScrollReveal>
+      </main>
+
+      {/* Footer limpio con dirección, horarios, íconos sociales y mascota fija abajo */}
+      <footer
+        id="contacto"
+        className="border-t pb-24 md:pb-8"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-start">
+            <div className="space-y-2">
+              <RosineldaLogo size="md" showSubtitle={false} />
+              <p className="text-sm" style={{ color: "var(--text-muted)" }}>
+                Heladería, frutería y cafetería · Desde 1988.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 text-sm">
+              <p className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 shrink-0 mt-1" style={{ color: "var(--text-muted)" }} />
                 <span>{store.address}</span>
               </p>
-              <p className="flex items-center gap-2">
-                <Clock className="w-4 h-4 shrink-0" style={{ color: "var(--brand-royal-ink)" }} />
+              <p className="flex items-center gap-2.5" style={{ color: "var(--text-muted)" }}>
+                <Clock className="w-4 h-4 shrink-0" />
                 <span>{store.hours}</span>
               </p>
-              <p className="flex items-center gap-2">
-                <Phone className="w-4 h-4 shrink-0" style={{ color: "var(--brand-red)" }} />
+              <p className="flex items-center gap-2.5" style={{ color: "var(--text-muted)" }}>
+                <Phone className="w-4 h-4 shrink-0" />
                 <span>{store.phone}</span>
               </p>
             </div>
-          </div>
-        </section>
-      </main>
 
-      {/* Footer con espacio inferior (pb-24) para que la mascota Rosi nunca tape texto ni botones */}
-      <footer
-        id="contacto"
-        className="mt-auto border-t pb-24"
-        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-      >
-        <div className="mx-auto max-w-6xl px-4 py-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="space-y-3">
-            <RosineldaLogo size="md" />
-            <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-              Heladería, frutería y cafetería tradicional en Ibarra desde 1988.
-            </p>
-          </div>
+            {/* Íconos sociales y mapa sin texto redundante */}
+            <div className="flex flex-col md:items-end gap-4">
+              <div className="flex items-center gap-2.5">
+                <a
+                  href="https://www.instagram.com/explore/tags/larosinelda/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram de La Rosinelda"
+                  title="Instagram"
+                  className="w-10 h-10 rounded-full border flex items-center justify-center hover:opacity-75 transition-opacity"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-main)" }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                  </svg>
+                </a>
 
-          <div className="space-y-2 text-xs">
-            <h3 className="font-display font-bold text-sm mb-2">Visítanos en Ibarra</h3>
-            <p>{store.address}</p>
-            <p style={{ color: "var(--text-muted)" }}>{store.hours}</p>
-            <p style={{ color: "var(--text-muted)" }}>{store.phone}</p>
-          </div>
+                <a
+                  href="https://www.facebook.com/search/top?q=Heladeria%20La%20Rosinelda%20Ibarra"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook de La Rosinelda"
+                  title="Facebook"
+                  className="w-10 h-10 rounded-full border flex items-center justify-center hover:opacity-75 transition-opacity"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-main)" }}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+                  </svg>
+                </a>
 
-          <div className="space-y-3 flex flex-col items-start md:items-end justify-between">
-            <div className="flex items-center gap-1.5 text-[11px] font-bold">
-              {OFFICIAL_PALETTE.map((swatch) => (
-                <span
-                  key={swatch.hex}
-                  className="inline-block w-3.5 h-3.5 rounded-full border"
-                  style={{ backgroundColor: swatch.hex, borderColor: "var(--brand-beige)" }}
-                  title={`${swatch.name} (${swatch.hex})`}
-                />
-              ))}
-              <span className="ml-1" style={{ color: "var(--text-muted)" }}>
-                Paleta Oficial (7 colores)
-              </span>
+                <a
+                  href={mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Ubicación en Google Maps"
+                  title="Google Maps"
+                  className="w-10 h-10 rounded-full border flex items-center justify-center hover:opacity-75 transition-opacity"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-main)" }}
+                >
+                  <MapPin className="w-4 h-4" />
+                </a>
+
+                <Link
+                  href="/login"
+                  aria-label="Acceso Personal POS"
+                  title="Acceso Personal"
+                  className="w-10 h-10 rounded-full border flex items-center justify-center hover:opacity-75 transition-opacity"
+                  style={{ borderColor: "var(--border-subtle)", color: "var(--text-main)" }}
+                >
+                  <Store className="w-4 h-4" />
+                </Link>
+              </div>
             </div>
-
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => setAssistantOpen(true)}
-                className="rounded-xl px-3.5 py-2 text-xs font-bold border cursor-pointer"
-                style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-subtle)" }}
-              >
-                Atención al Cliente
-              </button>
-              <Link
-                href="/login"
-                className="rounded-xl px-4 py-2 text-xs font-bold border"
-                style={{ borderColor: "var(--border-subtle)" }}
-              >
-                Acceso Personal
-              </Link>
-            </div>
           </div>
+
+          {/* Espacio fijo reservado para la mascota dentro del footer */}
+          <RosiMascot />
         </div>
       </footer>
 
-      {/* Mascota interactiva Rosi en la base y modal de atención IA + correo */}
-      <RosiMascot onOpenAssistant={() => setAssistantOpen(true)} />
-      <SupportAssistant open={assistantOpen} onClose={() => setAssistantOpen(false)} />
+      {/* Barra de navegación inferior en Móvil estilo app */}
+      <nav
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 border-t grid grid-cols-4 py-2 px-2 no-print"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-subtle)",
+        }}
+        aria-label="Navegación móvil"
+      >
+        {(
+          [
+            { id: "inicio", href: "#inicio", label: "Inicio", Icon: Home },
+            { id: "promos", href: "#promociones", label: "Promos", Icon: Tag },
+            { id: "carta", href: "#catalogo", label: "Carta", Icon: UtensilsCrossed },
+            { id: "armar", href: "#arma-tu-helado", label: "Armar", Icon: Sparkles },
+          ] as const
+        ).map(({ id, href, label, Icon }) => {
+          const active = mobileSection === id;
+          return (
+            <a
+              key={id}
+              href={href}
+              onClick={() => setMobileSection(id)}
+              className="flex flex-col items-center justify-center gap-0.5 py-1 text-xs font-semibold"
+              style={{ color: active ? "#BB1F34" : "var(--text-muted)" }}
+            >
+              <Icon className="w-5 h-5" />
+              <span>{label}</span>
+            </a>
+          );
+        })}
+      </nav>
+
+      {/* Asistente flotante estilo TradeBot con avatar 3D */}
+      <SupportAssistant avatarSrc="/mascot/clay-avatar.webp" />
     </div>
   );
 }
