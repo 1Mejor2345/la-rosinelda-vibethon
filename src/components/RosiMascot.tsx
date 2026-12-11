@@ -179,7 +179,7 @@ export function RosiMascot({ onOpenAssistant }: { onOpenAssistant: () => void })
       setFrame((f) => f + 1);
       setXPx((prev) => {
         if (pose === "jump" || pose === "talk") return prev;
-        const maxRight = Math.max(120, Math.min(window.innerWidth - 190, 960));
+        const maxRight = Math.max(16, Math.min(window.innerWidth - (showBubble ? 305 : 175), 920));
         const next = prev + direction * 5;
         if (next >= maxRight) {
           setDirection(-1);
@@ -194,7 +194,7 @@ export function RosiMascot({ onOpenAssistant }: { onOpenAssistant: () => void })
     }, 150);
 
     return () => window.clearInterval(timer);
-  }, [hidden, paused, direction, pose]);
+  }, [hidden, paused, direction, pose, showBubble]);
 
   const handleMascotClick = () => {
     setHopKey((k) => k + 1);
@@ -228,7 +228,7 @@ export function RosiMascot({ onOpenAssistant }: { onOpenAssistant: () => void })
 
   return (
     <div
-      className="fixed bottom-0 inset-x-0 z-40 pointer-events-none no-print"
+      className="fixed bottom-0 inset-x-0 z-40 pointer-events-none no-print overflow-hidden"
       aria-label="Mascota interactiva Rosi"
     >
       <div className="relative h-24 w-full max-w-6xl mx-auto">
@@ -254,7 +254,7 @@ export function RosiMascot({ onOpenAssistant }: { onOpenAssistant: () => void })
 
           {showBubble && (
             <div
-              className="mb-3 max-w-[230px] sm:max-w-[270px] rounded-2xl border px-3 py-2 shadow-md text-xs flex flex-col gap-1.5"
+              className="mb-3 max-w-[205px] sm:max-w-[265px] rounded-2xl border px-3 py-2 shadow-md text-xs flex flex-col gap-1.5"
               style={{
                 backgroundColor: "var(--bg-surface)",
                 borderColor: "var(--brand-beige)",

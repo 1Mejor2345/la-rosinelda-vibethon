@@ -133,7 +133,7 @@ export function PublicStorefront({
   );
 
   return (
-    <div className="min-h-screen flex flex-col page-enter" style={{ backgroundColor: "var(--bg-page)" }}>
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: "var(--bg-page)" }}>
       {/* Franja superior cálida en Marrón principal */}
       <div
         className="text-[11px] font-semibold py-1.5 px-4 text-center text-white"
@@ -189,7 +189,7 @@ export function PublicStorefront({
         </div>
       </header>
 
-      <main className="flex-1">
+      <main className="flex-1 page-enter">
         {/* Hero artesanal limpio sin superposiciones artificiales */}
         <section className="border-b" style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-subtle)" }}>
           <div className="mx-auto max-w-6xl px-4 py-10 md:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">

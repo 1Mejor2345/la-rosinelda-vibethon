@@ -416,6 +416,8 @@ export function SupportAssistant({
             className="flex items-center gap-2"
           >
             <input
+              id="assistant-input"
+              name="assistant-input"
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
