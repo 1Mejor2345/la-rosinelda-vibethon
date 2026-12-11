@@ -3,7 +3,7 @@
 Aplicación web integral (sitio promocional público + punto de venta + facturación + inventario por recetas + panel gerencial) diseñada para **La Rosinelda**, heladería, frutería y cafetería tradicional de **Ibarra, Ecuador** (*desde 1988*), para el **VIBETHON 2026 · IEEE Computer Society UTN SBC**.
 
 - **Repositorio:** `https://github.com/1Mejor2345/la-rosinelda-vibethon`
-- **Producción en Vercel:** *(en proceso de enlace final con Turso Cloud — actualizar tras despliegue)*
+- **Producción en Vercel:** https://la-rosinelda.vercel.app
 
 ---
 
