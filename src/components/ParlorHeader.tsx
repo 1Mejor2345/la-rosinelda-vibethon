@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, MapPin, Ticket } from "lucide-react";
+import Link from "next/link";
+import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, KeyRound, MapPin, Ticket } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { RosineldaLogo } from "./RosineldaLogo";
 
@@ -55,13 +56,17 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
           ))}
         </nav>
         <div className="nav-tools">
+          <Link className="nav-staff" href="/login" hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>
+            <KeyRound size={15} aria-hidden="true" />
+            <span>{english ? "Staff" : "Personal"}</span>
+          </Link>
           <a className="nav-language" href={languagePath + (active && active !== "portada" ? "#" + active : "")}
             hrefLang={english ? "es" : "en"} lang={english ? "es" : "en"} aria-label={language} title={language}>
             <Globe2 size={15} aria-hidden="true" />
             <span className="nav-lang-long">{language}</span><span className="nav-lang-short">{english ? "ES" : "EN"}</span>
           </a>
           <ThemeToggle english={english} />
-          <a className="nav-visit" href="#contacto">
+          <a className="nav-visit" href="#contacto" aria-label={english ? "Visit us" : "Visítanos"} title={english ? "Visit us" : "Visítanos"}>
             <MapPin size={15} aria-hidden="true" />
             <span>{english ? "Visit us" : "Visítanos"}</span>
             <ArrowUpRight size={14} aria-hidden="true" />

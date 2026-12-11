@@ -55,6 +55,24 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
   stroke-width: 2px;
   filter: drop-shadow(0 1px 2px #fff);
 }
+/* A tall section stays in its original layout. The transparent aperture can
+   scroll it with a touch gesture or wheel while the coach remains in view. */
+.rosi-tour-spot[data-scrollable] {
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-width: thin;
+  scrollbar-color: #8f1930 #fff1cd;
+}
+.rosi-tour-spot[data-scrollable]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: calc(100% + var(--reading-overflow));
+}
+.rosi-tour-spot[data-scrollable] .rosi-tour-pointer { display: none; }
 .rosi-tour-card {
   position: absolute;
   inset: 0 auto auto 0;
@@ -78,6 +96,13 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 .rosi-tour-top { justify-content: space-between; gap: .5rem; font-size: .78rem; }
 .rosi-tour-top > span { color: #784425; font-weight: 700; }
 .rosi-tour-top b { padding-inline: .15em; }
+.rosi-tour-top .rosi-reading-hint { display: none; }
+.rosi-tour-spot[data-scrollable] + .rosi-tour-card .rosi-reading-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: .2em;
+  margin-right: auto;
+}
 .rosi-tour-card button {
   justify-content: center;
   gap: .35rem;
@@ -97,7 +122,7 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 .rosi-tour-actions .rosi-tour-next { background: #8f1930; color: #fff; padding-inline: 1rem; }
 .rosi-tour-card button:disabled { opacity: .4; cursor: default; }
 .rosi-tour-card button:enabled:hover { background: #f6e4c9; }
-.rosi-tour-card .rosi-tour-next:hover { background: #681024; }
+.rosi-tour-actions .rosi-tour-next:enabled:hover { background: #681024; color: white; }
 .rosi-tour-dialog button:focus-visible { outline: 3px solid #a41935; outline-offset: 2px; }
 .rosi-tour-dialog .rosi-tour-spot:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -108,6 +133,11 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
   @keyframes rosi-hello { from { transform: translateY(5px); } to { transform: none; } }
 }
 @media (max-width: 420px) { .wr-top .wr-mobile-label { display: none; } }
+@media (max-width: 760px) {
+  .rosi-tour-card { padding-block: 4px 8px; }
+  .rosi-tour-caption img { width: 54px; height: 57px; }
+  .rosi-tour-actions { padding-top: 6px; }
+}
 @media (max-height: 460px) {
   .rosi-tour-card { padding-block: 4px 6px; }
   .rosi-tour-caption img { width: 46px; height: 48px; }

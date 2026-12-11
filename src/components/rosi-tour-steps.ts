@@ -5,10 +5,10 @@ export const storefrontSteps: TourStep[] = [
   { target: ".scoop-button", face: "saludo", es: "Entra a la carta desde aquí.", en: "Start here to explore the menu." },
   { target: ".menu-filters", face: "pensativa", es: "Elige una categoría para filtrar la carta.", en: "Pick a category to filter the menu." },
   { target: ".product-tile", face: "sorpresa", es: "Toca una especialidad para ver su ficha.", en: "Tap a specialty for a closer look." },
-  { target: ".studio-steps", face: "entusiasmo", es: "Combina una base, sabores y toppings en el simulador.", en: "Try a base, flavors and toppings in the ice cream builder." },
-  { target: "#promociones h2", face: "feliz", es: "Aquí encontrarás las promociones vigentes.", en: "Look here for current offers." },
+  { target: ".studio-mix", face: "entusiasmo", es: "Combina una base, sabores y toppings en el simulador.", en: "Try a base, flavors and toppings in the ice cream builder." },
+  { target: "#promociones", face: "feliz", es: "Aquí encontrarás las promociones de la heladería.", en: "Look here for the shop’s specials." },
   { target: ".parlor-visit-link", face: "guino", es: "Abre el mapa para llegar a la heladería.", en: "Open the map for directions to the shop." },
-  { target: ".footer-address a", face: "relajada", es: "Contacta al equipo desde el pie de la página.", en: "Get in touch with the shop from the footer." },
+  { target: ".footer-layout", face: "relajada", es: "Aquí están los contactos y las redes de la heladería.", en: "Find the shop’s contact details and social channels here." },
   { target: ".help-launcher", face: "contenta", es: "Tócame cuando quieras preguntar algo.", en: "Tap me whenever you have a question." },
 ];
 
@@ -48,9 +48,9 @@ const staffSteps: Record<string, TourStep[]> = {
     { target: '[data-tour="attempts"]', face: "sorpresa", es: "Revisa el resultado de cada intento de cobro." },
   ],
   "/cocina": [
-    { target: '[data-stage="preparing"] h2', face: "saludo", es: "Los pedidos cobrados entran en preparación." },
-    { target: '[data-stage="ready"] h2', face: "feliz", es: "Aquí aparecen los pedidos listos para entregar." },
-    { target: '[data-stage="delivered"] h2', face: "contenta", es: "Consulta los pedidos que ya se entregaron." },
+    { target: '[data-stage="preparing"]', face: "saludo", es: "Los pedidos cobrados entran en preparación." },
+    { target: '[data-stage="ready"]', face: "feliz", es: "Aquí aparecen los pedidos listos para entregar." },
+    { target: '[data-stage="delivered"]', face: "contenta", es: "Consulta los pedidos que ya se entregaron." },
   ],
 };
 

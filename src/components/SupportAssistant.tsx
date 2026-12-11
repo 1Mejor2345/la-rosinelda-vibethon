@@ -1,8 +1,9 @@
 "use client";
 
 import { RosiPortrait } from "./RosiPortrait";
+import { RosiTour } from "./RosiTour";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, Send, X } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Route, Send, X } from "lucide-react";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -57,17 +58,8 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   const [saving, setSaving] = useState(false);
   const [ticketCode, setTicketCode] = useState("");
   const [error, setError] = useState("");
-  const [compact, setCompact] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [context, setContext] = useState(helpContexts.portada);
-
-  useEffect(() => {
-    const cover = document.getElementById("portada");
-    if (!cover) return;
-    const observer = new IntersectionObserver(([entry]) => setCompact(!entry.isIntersecting));
-    observer.observe(cover);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     const pane = log.current;
@@ -176,17 +168,17 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
 
   return (
     <div className="no-print">
-      <button ref={launcher} type="button" title={english ? "Ask Rosi" : "Pregúntale a Rosi"} aria-label={english ? "Ask Rosi" : "Pregúntale a Rosi"} aria-haspopup="dialog"
+      <button ref={launcher} type="button" title={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-label={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="rosi-chat"
         onClick={() => {
           setContext(currentHelpContext(helpContexts));
           dialog.current?.showModal();
           setIsOpen(true);
         }}
-        className="help-launcher" data-compact={compact}>
+        className="help-launcher">
         <RosiPortrait pose="gatita" width={36} height={36} />
-        <span><span className="help-verb">{english ? "Ask " : "Pregúntale a "}</span>Rosi</span>
+        <span>{english ? "Help" : "Ayuda"}</span>
       </button>
-      <dialog ref={dialog} aria-labelledby="rosi-chat-title" onClose={() => {
+      <dialog ref={dialog} id="rosi-chat" aria-labelledby="rosi-chat-title" onClose={() => {
         setIsOpen(false);
         if (openGuide.current) {
           openGuide.current = false;
@@ -195,9 +187,12 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
       }}
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
         <div className="rosi-panel" data-expanded={messages.length > 0 || view === "ticket"}>
-          <div className="flex shrink-0 items-center gap-3 bg-[#95134e] px-4 py-2 text-white">
+          <div className="flex shrink-0 items-center gap-2 bg-[#95134e] px-3 py-2 text-white sm:gap-3 sm:px-4">
             <RosiPortrait pose="gatita" width={36} height={36} className="size-9 rounded-full bg-white object-contain" />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
+            <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
+              <Route size={16} aria-hidden="true" />{english ? "Rosi’s tour" : "Guía de Rosi"}
+            </button>
             <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
           {view === "chat" ? (
@@ -218,7 +213,6 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
                   {pending && <p className="text-sm">{english ? "Checking the menu…" : "Consultando la carta…"}</p>}
                 </div>
                 <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-                  <button type="button" className={pill} onClick={() => { openGuide.current = true; dialog.current?.close(); }}>{english ? "Rosi’s tour" : "Guía de Rosi"}</button>
                   {context.prompts.map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
                   <button type="button" className={pill} onClick={() => openTicket()}>{english ? "Leave a message" : "Dejar consulta"}</button>
                 </div>
@@ -249,6 +243,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
           )}
         </div>
       </dialog>
+      <RosiTour area="public" english={english} />
     </div>
   );
 }

@@ -230,7 +230,7 @@ export function DashboardClient({
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <div className="flex items-center justify-between">
-              <h2 data-tour="payments" className="font-bold text-sm flex items-center gap-2">
+              <h2 className="font-bold text-sm flex items-center gap-2">
                 <Receipt className="w-4 h-4" style={{ color: "var(--brand-royal)" }} />
                 Ventas por forma de pago
               </h2>
@@ -239,7 +239,7 @@ export function DashboardClient({
               </span>
             </div>
 
-            <div className="space-y-3">
+            <div data-tour="payments" className="space-y-3">
               {(
                 [
                   ["Efectivo", data.paymentBreakdown.cash, Banknote, "#61340E"],
@@ -266,8 +266,8 @@ export function DashboardClient({
             </div>
 
             {/* Configuración rápida IVA */}
-            <div className="pt-4 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
-              <h3 data-tour="tax" className="text-xs font-bold flex items-center gap-1.5">
+            <div data-tour="tax" className="pt-4 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
+              <h3 className="text-xs font-bold flex items-center gap-1.5">
                 <Settings2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
                 IVA aplicado en caja
               </h3>
@@ -444,11 +444,12 @@ export function DashboardClient({
 
         {/* Consultas recibidas desde Rosi Asistente / Atención Web */}
         <section
+          data-tour="support"
           className="rounded-2xl border p-5 space-y-3"
           style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 data-tour="support" className="font-bold text-sm flex items-center gap-2">
+            <h2 className="font-bold text-sm flex items-center gap-2">
               <MessageSquare className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
               Consultas desde la web
             </h2>

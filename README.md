@@ -8,9 +8,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y consulta tu combinación de ejemplo. Los ingredientes se muestran junto a la base y el simulador calcula un precio referencial con IVA. El Drive no documenta una oferta comercial de combinaciones personalizadas. La caja opera por separado. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
 
-«Pregúntale a Rosi» acompaña el recorrido desde la esquina inferior derecha. En el armador, Rosi puede explicar cómo combinar los ingredientes. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
+El botón «Ayuda» con el retrato de Rosi abre el chat desde la esquina inferior derecha. En el armador, Rosi puede explicar cómo combinar los ingredientes. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
 
-Abre «Guía de Rosi» en el chat o al pie de la página. Rosi ilumina un control en cada paso. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El personal dispone de una guía en la cabecera de cada herramienta. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
+La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 
 La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior permite pasar de la carta al armador y a las promociones.
 
