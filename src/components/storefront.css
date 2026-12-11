@@ -1018,6 +1018,10 @@
   }
 }
 @media (max-width: 355px) {
+  .parlor-nav {
+    width: calc(100% - 1rem);
+    gap: .35rem;
+  }
   .hero-actions {
     gap: 0.7rem;
   }
