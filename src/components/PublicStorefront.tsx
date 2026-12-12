@@ -89,12 +89,13 @@ export function PublicStorefront({
   const pageEnd = pageStart + pageProducts.length;
   useEffect(() => {
     const list = menuList.current;
-    if (!list) return;
+    const section = list?.closest("section");
+    if (!list || !section) return;
     const measure = () => {
       const layout = measureMenu(list);
       if (layout) setPageLayout(current => current?.rows === layout.rows && current.columns === layout.columns ? current : layout);
     };
-    // Size the first page as the menu approaches, once the browser has laid it out.
+    // The section keeps its layout box even while content-visibility skips the grid inside.
     const resize = new ResizeObserver(measure);
     const approaching = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
@@ -102,7 +103,7 @@ export function PublicStorefront({
         approaching.disconnect();
       }
     }, { rootMargin: "280px 0px" });
-    approaching.observe(list);
+    approaching.observe(section);
     return () => {
       approaching.disconnect();
       resize.disconnect();

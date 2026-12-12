@@ -30,23 +30,34 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    // Links in the header work even if the fresh catalog is still arriving.
-    let arriving: MutationObserver | undefined;
-    if (!document.getElementById("contactanos") || !document.getElementById("catalogo")) {
-      arriving = new MutationObserver(() => {
-        const section = document.getElementById(window.location.hash.slice(1));
-        if (section && !section.closest("[hidden]")) section.scrollIntoView({ behavior: "instant" });
-        if (document.getElementById("catalogo") && document.getElementById("contactanos")) arriving?.disconnect();
+    function alignFragment() {
+      const section = document.getElementById(window.location.hash.slice(1));
+      if (section?.getClientRects().length) {
+        arriving.disconnect();
+        section.scrollIntoView();
         schedule();
-      });
-      arriving.observe(document.body, { childList: true, subtree: true });
+      } else if (!section && document.getElementById("catalogo")?.getClientRects().length &&
+                 document.getElementById("contactanos")?.getClientRects().length) {
+        arriving.disconnect();
+      }
     }
+    const arriving = new MutationObserver(alignFragment);
+    function followFragment() {
+      arriving.disconnect();
+      if (!window.location.hash) return;
+      // Streamed elements already have IDs while React is holding them in a hidden container.
+      arriving.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden"] });
+      alignFragment();
+    }
+    followFragment();
     schedule();
+    window.addEventListener("hashchange", followFragment);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
-      arriving?.disconnect();
+      arriving.disconnect();
       cancelAnimationFrame(frame);
+      window.removeEventListener("hashchange", followFragment);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
     };

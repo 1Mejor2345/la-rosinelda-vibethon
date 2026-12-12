@@ -81,6 +81,25 @@ test("el primer clic avanza aunque el navegador aún deba notificar un cambio de
 
 test.describe("gestos táctiles en La carta", () => {
   test.use({ hasTouch: true });
+  test("el enlace espera a que la carta transmitida sea visible a 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto("/");
+    const catalog = page.locator("#catalogo");
+    // React can deliver the section inside a hidden boundary before revealing it.
+    await catalog.evaluate(section => {
+      const boundary = document.createElement("div");
+      boundary.hidden = true;
+      section.replaceWith(boundary);
+      boundary.append(section);
+    });
+    await page.locator('#parlor-main-nav a[href="#catalogo"]').press("Enter");
+    await expect(page).toHaveURL(/#catalogo$/);
+    await catalog.evaluate(section => section.parentElement!.replaceWith(section));
+    await expect.poll(() => catalog.evaluate(section =>
+      Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)),
+    )).toBeLessThan(2);
+  });
+
   for (const width of [320, 390]) {
     test(`las flechas laterales, el deslizamiento y el toque funcionan a ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
@@ -120,6 +139,9 @@ test.describe("gestos táctiles en La carta", () => {
         await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
       }
       const title = await first.locator("strong").innerText();
+      await first.tap();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await page.keyboard.press("Escape");
       await swipe(-60, 3);
       await expect(first.locator("strong")).not.toHaveText(title);
       await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -130,8 +152,6 @@ test.describe("gestos táctiles en La carta", () => {
       await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrollBefore + 15);
       await expect(first.locator("strong")).toHaveText(title);
       await expect(page.getByRole("dialog")).toHaveCount(0);
-      await first.tap();
-      await expect(page.getByRole("dialog")).toBeVisible();
     });
   }
 });
