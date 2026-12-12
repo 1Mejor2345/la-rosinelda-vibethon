@@ -1,5 +1,25 @@
 import { expect, test } from "@playwright/test";
 
+test("el enlace directo y el cambio de idioma conservan la promoción visible con movimiento", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.setViewportSize({ width: 1520, height: 729 });
+  await page.goto("/#promociones");
+  const section = page.locator("#promociones");
+  const expectAligned = async () => {
+    await expect.poll(() => section.evaluate(el =>
+      Math.abs(el.getBoundingClientRect().top - parseFloat(getComputedStyle(el).scrollMarginTop)),
+    )).toBeLessThan(1);
+    await expect(page.locator('#parlor-main-nav [href="#promociones"]')).toHaveAttribute("aria-current", "location");
+  };
+  await expectAligned();
+  await section.locator(".offer-prev").click();
+  await expect(section.locator(".offer-position")).toHaveText("3 / 3");
+  await page.locator(".nav-language").click();
+  await expect(page).toHaveURL(/\/en\?oferta=\d+#promociones$/);
+  await expectAligned();
+  await expect(section.locator("article:not([inert])")).toContainText("Double Scoop Cone");
+});
+
 test("Promociones se alinea con el armador y queda libre de las barras y del chat", async ({ page }) => {
   await page.goto("/");
   const nav = page.locator("#parlor-main-nav");

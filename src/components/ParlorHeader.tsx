@@ -86,6 +86,11 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
         <div className="nav-tools" data-has-order={hasOrder || undefined}>
           {hasOrder && <PickupCartLink english={english} compact />}
           <a className="nav-language" href={languagePath + (active && active !== "portada" ? "#" + active : "")}
+            onClick={event => {
+              if (active !== "promociones") return;
+              const id = document.getElementById(active)?.dataset.offerId;
+              if (id) event.currentTarget.search = new URLSearchParams({ oferta: id }).toString();
+            }}
             hrefLang={english ? "es" : "en"} lang={english ? "es" : "en"} aria-label={language} title={language}>
             <Globe2 size={15} aria-hidden="true" />
             <span className="nav-lang-long">{language}</span><span className="nav-lang-short">{english ? "ES" : "EN"}</span>

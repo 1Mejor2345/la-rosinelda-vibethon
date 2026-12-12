@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
@@ -28,7 +29,10 @@ function slotAt(position: number, active: number, count: number) {
 export function OfferCarousel({ offers, products, english, onOpen }: {
   offers: Offer[]; products: Product[]; english: boolean; onOpen: (product: Product) => void;
 }) {
-  const [index, setIndex] = useState(0);
+  const requestedOffer = useSearchParams().get("oferta");
+  const [index, setIndex] = useState(() =>
+    Math.max(0, offers.findIndex(entry => String(entry.id) === requestedOffer)),
+  );
   const scene = useRef<HTMLDivElement>(null);
   const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
   const count = offers.length;
@@ -96,7 +100,7 @@ export function OfferCarousel({ offers, products, english, onOpen }: {
   }
 
   return (
-    <section className="promos" id="promociones" aria-labelledby="promos-title">
+    <section className="promos" id="promociones" aria-labelledby="promos-title" data-offer-id={offer?.id}>
       <div className="parlor-width offer-inner" data-tour="specials" onKeyDown={navigate}>
         <div className="offer-header">
           <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>

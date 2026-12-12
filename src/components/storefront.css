@@ -375,9 +375,9 @@
   padding-block: var(--section-space);
 }
 @media screen {
-  /* These panels have explicit responsive heights. Reserve their space while
-     the browser skips drawing their contents beyond the nearby viewport. */
-  .menu-section, .studio-board, .offer-scene { content-visibility: auto; }
+  /* Defer only fixed-size artwork. The menu must participate in layout before
+     the browser resolves deep links to sections below its two rows. */
+  .menu-thumb, .studio-board, .offer-scene { content-visibility: auto; }
 }
 .menu-heading,
 .tile-name {
@@ -982,7 +982,6 @@
     height: auto;
     max-height: none;
     row-gap: .3rem;
-    contain-intrinsic-block-size: auto 15rem;
   }
   .parlor .menu-heading h2 { font-size: 1.95rem; }
   .menu-filters { gap: .3rem; }
@@ -1026,7 +1025,6 @@
     max-height: none;
     grid-template-rows: auto;
     row-gap: .8rem;
-    contain-intrinsic-block-size: auto 28rem;
   }
   .menu-section > :is(.menu-heading, .menu-category-tools) { margin-inline: 0; }
   .menu-filters {
@@ -1120,7 +1118,7 @@
     --menu-column-gap: clamp(.75rem, 1.5vw, 1.4rem);
     container: menu / inline-size;
     width: min(calc(100% - 9rem), 82rem);
-    /* Paint containment also clips controls. The arrows live in these gutters. */
+    /* Keep both arrow controls inside the viewport. */
     padding-inline: 3.5rem;
     height: auto;
     max-height: none;
