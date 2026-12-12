@@ -1,5 +1,31 @@
 import { expect, test } from "@playwright/test";
 
+test("los accesos de la cabecera caben con un pedido de dos dígitos en una tableta horizontal", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("rosinelda.pickup.v1", JSON.stringify({
+    lines: [{ productId: 1, quantity: 10 }],
+  })));
+  for (const home of ["/", "/en"]) {
+    await page.goto(home);
+    const tools = page.locator(".nav-tools[data-has-order]");
+    await expect(tools.getByRole("link", { name: /, 10 / })).toBeVisible();
+    for (const width of [761, 1025, 1101]) {
+      await page.setViewportSize({ width, height: 620 });
+      const controls = page.locator(".parlor-nav .parlor-brand, #parlor-main-nav a, .nav-tools > *");
+      const positions = await controls.evaluateAll(elements => elements.map(element => {
+        const { left, right } = element.getBoundingClientRect();
+        return [left, right];
+      }));
+      let last = 0;
+      for (const [left, right] of positions) {
+        expect(left).toBeGreaterThanOrEqual(last - 1);
+        expect(right).toBeGreaterThan(left);
+        expect(right).toBeLessThanOrEqual(width);
+        last = right;
+      }
+    }
+  }
+});
+
 for (const [width, height] of [[1280, 720], [1440, 900]]) {
   test(`la carta muestra ocho especialidades y un filtro horizontal a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
