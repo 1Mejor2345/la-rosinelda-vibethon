@@ -123,6 +123,14 @@ CREATE TABLE IF NOT EXISTS pickup_orders (
   pickup_code TEXT NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS order_tracking (
+  sale_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE CHECK (length(token) = 43),
+  rating INTEGER CHECK (rating IN (1, 2, 3, 4, 5)),
+  rated_at TEXT,
+  CHECK ((rating IS NULL) = (rated_at IS NULL))
+);
+
 CREATE TABLE IF NOT EXISTS sale_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sale_id INTEGER NOT NULL REFERENCES sales(id) ON DELETE CASCADE,
@@ -221,6 +229,7 @@ CREATE TABLE IF NOT EXISTS support_tickets (
 
 CREATE INDEX IF NOT EXISTS idx_products_category_active ON products(category, active);
 CREATE INDEX IF NOT EXISTS idx_sales_created_status ON sales(created_at, status);
+CREATE INDEX IF NOT EXISTS idx_sale_items_sale ON sale_items(sale_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_status_issued ON invoices(status, issued_at);
 CREATE INDEX IF NOT EXISTS idx_payments_status_created ON payments(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_movements_supply_created ON inventory_movements(supply_id, created_at);

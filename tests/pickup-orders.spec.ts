@@ -78,7 +78,8 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
     for (const r of pair) expect(r.status()).toBe(201);
     const receipt = await pair[0].json();
     expect(await pair[1].json()).toEqual(receipt);
-    expect(Object.keys(receipt).sort()).toEqual(["invoiceNumber", "ok", "pickupCode", "subtotalCents", "taxCents", "totalCents"]);
+    expect(Object.keys(receipt).sort()).toEqual(["invoiceNumber", "ok", "pickupCode", "subtotalCents", "taxCents", "totalCents", "trackingToken"]);
+    expect(receipt.trackingToken).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(receipt).toMatchObject({ ok: true, totalCents: withTax(subtotal), subtotalCents: subtotal, pickupCode: expect.stringMatching(/^R-[\dA-F]+$/) });
     expect((await send({ ...body, customerName: "Fresa" }, key)).status()).toBe(409);
     const invoices = await invoicesForCustomer();

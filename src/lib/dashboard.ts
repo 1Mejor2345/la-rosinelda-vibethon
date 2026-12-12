@@ -8,7 +8,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   const { startIso, endIso, dateLabel } = getEcuadorTodayBoundsIso();
   const taxRateBps = await getTaxRateBps(db);
 
-  const [salesRes, rejectedRes, topRes, lowStockRes, ticketsRes] = await Promise.all([
+  const [salesRes, rejectedRes, topRes, lowStockRes, ticketsRes, ratingsRes] = await Promise.all([
     db.execute({
       sql: `SELECT id, total_cents, payment_method, status, created_at
             FROM sales
@@ -44,6 +44,13 @@ export async function getDashboardData(): Promise<DashboardData> {
        ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, id DESC
        LIMIT 8`
     ),
+    db.execute({
+      sql: `SELECT ROUND(AVG(t.rating), 1) AS average, COUNT(*) AS count
+            FROM order_tracking t JOIN sales s ON s.id = t.sale_id
+            WHERE s.status = 'completed' AND t.rating IS NOT NULL
+            AND t.rated_at >= ? AND t.rated_at < ?`,
+      args: [startIso, endIso],
+    }),
   ]);
 
   let todaySalesCents = 0;
@@ -92,6 +99,8 @@ export async function getDashboardData(): Promise<DashboardData> {
       voidedCount,
       averageTicketCents: completedCount > 0 ? Math.round(todaySalesCents / completedCount) : 0,
       rejectedPaymentsToday: Number(rejectedRes.rows[0]?.cnt || 0),
+      ratingCount: Number(ratingsRes.rows[0].count),
+      ratingAverage: ratingsRes.rows[0].average === null ? null : Number(ratingsRes.rows[0].average),
     },
     paymentBreakdown,
     topProducts,

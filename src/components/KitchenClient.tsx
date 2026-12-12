@@ -1,9 +1,11 @@
 "use client";
 
-import React, { useEffect, useEffectEvent, useState } from "react";
-import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
+import { CheckCircle2, Clock, RefreshCw, ShoppingBag, Store } from "lucide-react";
 import { AppShell, type NavUser } from "./AppShell";
 import type { KitchenOrder } from "@/lib/kitchen";
+
+const localTime = new Intl.DateTimeFormat("es-EC", { timeStyle: "short", timeZone: "America/Guayaquil" });
 
 export function KitchenClient({
   user,
@@ -14,22 +16,35 @@ export function KitchenClient({
 }) {
   const [orders, setOrders] = useState<KitchenOrder[]>(initialOrders);
   const [refreshing, setRefreshing] = useState(false);
-
+  const read = useRef<AbortController | null>(null);
+  const [disconnected, setDisconnected] = useState(false);
   const [error, setError] = useState("");
   const [updating, setUpdating] = useState<number | null>(null);
 
-  const reload = async () => {
-    setError("");
-    setRefreshing(true);
+  const reload = async (manual = false) => {
+    if (read.current) return;
+    const request = new AbortController();
+    read.current = request;
+    const deadline = window.setTimeout(() => request.abort(), 10000);
+    if (manual) {
+      setError("");
+      setRefreshing(true);
+    }
     try {
-      const res = await fetch("/api/kitchen", { cache: "no-store", signal: AbortSignal.timeout(10000) });
+      const res = await fetch("/api/kitchen", { cache: "no-store", signal: request.signal });
       if (!res.ok) throw new Error();
       const data = await res.json();
+      if (read.current !== request) return;
+      setDisconnected(false);
       setOrders(data.orders);
     } catch {
-      setError("No pudimos cargar los pedidos. Pulsa Actualizar para reintentar.");
+      if (read.current === request) setDisconnected(true);
     } finally {
-      setRefreshing(false);
+      window.clearTimeout(deadline);
+      if (read.current === request) {
+        read.current = null;
+        if (manual) setRefreshing(false);
+      }
     }
   };
 
@@ -37,15 +52,22 @@ export function KitchenClient({
     if (!document.hidden && !refreshing && updating === null) void reload();
   });
   useEffect(() => {
-    const timer = window.setInterval(poll, 15000);
+    const timer = window.setInterval(poll, 3000);
+    window.addEventListener("online", poll);
     document.addEventListener("visibilitychange", poll);
     return () => {
+      read.current?.abort();
+      read.current = null;
       window.clearInterval(timer);
+      window.removeEventListener("online", poll);
       document.removeEventListener("visibilitychange", poll);
     };
   }, []);
 
-  const advance = async (saleId: number, kitchenStatus: "preparing" | "ready" | "delivered") => {
+  const advance = async (saleId: number, kitchenStatus: "ready" | "delivered") => {
+    // A background read started before the tap must never undo a confirmed change.
+    read.current?.abort();
+    read.current = null;
     setUpdating(saleId);
     setError("");
     try {
@@ -53,11 +75,18 @@ export function KitchenClient({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ saleId, kitchenStatus }),
+        signal: AbortSignal.timeout(10000),
       });
+      if (response.status === 409 || response.status === 404) {
+        setError("Este pedido cambió en otra pantalla. Comprueba la lista actualizada.");
+        await reload();
+        return;
+      }
       if (!response.ok) throw new Error();
-      await reload();
+      setOrders(current => current.map(order => order.saleId === saleId ? { ...order, kitchenStatus } : order));
     } catch {
-      setError("No pudimos actualizar el pedido. Revisa su estado e intenta otra vez.");
+      setError("No pudimos confirmar el cambio. Revisa el estado del pedido antes de reintentar.");
+      await reload();
     } finally {
       setUpdating(null);
     }
@@ -71,25 +100,25 @@ export function KitchenClient({
     color: string;
   }> = [
     { key: "preparing", title: "En preparación", next: "ready", nextLabel: "Marcar listo", color: "var(--brand-berry)" },
-    { key: "ready", title: "Listo para entregar", next: "delivered", nextLabel: "Marcar entregado", color: "var(--brand-royal)" },
+    { key: "ready", title: "Listo para retirar", next: "delivered", nextLabel: "Marcar entregado", color: "var(--brand-royal)" },
     { key: "delivered", title: "Entregado", color: "#15803d" },
   ];
 
   return (
     <AppShell user={user}>
       <div className="space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold flex items-center gap-2">
               Cocina y despacho
             </h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Pedidos de hoy y recogidas pendientes. Se actualizan automáticamente.
+              Pedidos de hoy y recogidas pendientes. Actualización cada 3 segundos.
             </p>
           </div>
           <button
             type="button"
-            onClick={reload}
+            onClick={() => reload(true)}
             disabled={refreshing || updating !== null}
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
@@ -100,6 +129,11 @@ export function KitchenClient({
         </div>
 
         {error && <p role="alert" className="wr-error">{error}</p>}
+        {disconnected && <p role="status" className="wr-error">Sin conexión con cocina. Mostramos la última lista disponible mientras reintentamos.</p>}
+        <p className="sr-only" role="status">
+          En preparación, {orders.filter(order => order.kitchenStatus === "preparing").length}.
+          Listos para retirar, {orders.filter(order => order.kitchenStatus === "ready").length}.
+        </p>
         <div className="wr-kitchen grid grid-cols-1 md:grid-cols-3 gap-4">
           {columns.map((col) => {
             const list = orders.filter((o) => o.kitchenStatus === col.key);
@@ -131,19 +165,28 @@ export function KitchenClient({
                     {list.map((order) => (
                       <article
                         key={order.saleId}
-                        className="rounded-xl border p-3 space-y-2"
+                        aria-labelledby={`order-${order.saleId}`}
+                        className="rounded-xl border p-3 space-y-2 [overflow-wrap:anywhere]"
                         style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}
                       >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-mono font-bold">{order.invoiceNumber}</span>
-                          <span className="inline-flex items-center gap-1 text-[11px]" style={{ color: "var(--text-muted)" }}>
-                            <Clock className="w-3 h-3" />
-                            {new Intl.DateTimeFormat("es-EC", { timeStyle: "short", timeZone: "America/Guayaquil" }).format(new Date(order.createdAt))}
+                        <div className="flex flex-wrap items-center justify-between gap-1 text-xs" style={{ color: "var(--text-muted)" }}>
+                          <span className="inline-flex items-center gap-1 font-semibold">
+                            {order.pickupCode ? <ShoppingBag aria-hidden="true" size={14} /> : <Store aria-hidden="true" size={14} />}
+                            {order.pickupCode ? "Web" : "Caja"}
                           </span>
+                          <time dateTime={order.createdAt} className="inline-flex items-center gap-1">
+                            <Clock aria-hidden="true" className="w-3 h-3" />
+                            {localTime.format(new Date(order.createdAt))}
+                          </time>
                         </div>
-                        <p className="text-xs font-semibold">{order.customerName}</p>
-                        {order.pickupCode && <p className="text-xs font-bold" style={{ color: "var(--brand-berry-ink)" }}>Recogida en tienda · {order.pickupCode}</p>}
-                        <ul className="space-y-1 text-xs">
+                        <h3 id={`order-${order.saleId}`} className="font-mono text-lg font-bold leading-tight" style={{ color: "var(--brand-berry-ink)" }}>
+                          <span className="sr-only">Pedido </span>{order.pickupCode ?? order.invoiceNumber.slice(-4)}
+                        </h3>
+                        <p className="flex flex-wrap items-center justify-between gap-1 text-xs">
+                          <strong>{order.customerName}</strong>
+                          <span className="tabular-nums" style={{ color: "var(--text-muted)" }}>{order.invoiceNumber}</span>
+                        </p>
+                        <ul className="space-y-1 border-t pt-2 text-sm" style={{ borderColor: "var(--border-subtle)" }}>
                           {order.items.map((it, idx) => (
                             <li key={idx} className="flex justify-between">
                               <span>
@@ -156,13 +199,15 @@ export function KitchenClient({
                         {col.next && col.nextLabel && (
                           <button
                             type="button"
+                            aria-describedby={`order-${order.saleId}`}
+                            aria-busy={updating === order.saleId}
                             disabled={updating !== null || refreshing}
                             onClick={() => advance(order.saleId, col.next!)}
-                            className="w-full rounded-xl py-2 text-xs font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                            className="w-full min-h-11 rounded-xl py-2 text-sm font-bold text-white inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-70"
                             style={{ backgroundColor: col.color }}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            {col.nextLabel}
+                            {updating === order.saleId ? <RefreshCw aria-hidden="true" size={15} className="animate-spin" /> : <CheckCircle2 aria-hidden="true" size={15} />}
+                            {updating === order.saleId ? "Guardando…" : col.nextLabel}
                           </button>
                         )}
                       </article>

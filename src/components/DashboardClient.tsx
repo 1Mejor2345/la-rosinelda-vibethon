@@ -15,6 +15,7 @@ import {
   Receipt,
   RefreshCw,
   Settings2,
+  Star,
   TrendingUp,
 } from "lucide-react";
 import { AppShell, type NavUser } from "./AppShell";
@@ -29,6 +30,8 @@ export interface DashboardData {
     voidedCount: number;
     averageTicketCents: number;
     rejectedPaymentsToday: number;
+    ratingAverage: number | null;
+    ratingCount: number;
   };
   paymentBreakdown: {
     cash: { totalCents: number; count: number };
@@ -164,15 +167,30 @@ export function DashboardClient({
               {new Intl.DateTimeFormat("es-EC", { dateStyle: "full", timeZone: "UTC" }).format(new Date(data.dateLabel + "T12:00:00Z"))}
             </p>
           </div>
+          <div role="status" className="flex items-center gap-2 rounded-xl px-2 min-[380px]:px-3 py-2 sm:ml-auto" style={{ background: "var(--mango-soft)" }}>
+            <Star aria-hidden="true" size={21} fill="var(--brand-yellow)" style={{ color: "var(--brand-royal-ink)" }} />
+            <div className="text-xs">
+              <p className="font-bold">Calificación de hoy</p>
+              {data.kpis.ratingAverage === null ? (
+                <p style={{ color: "var(--text-muted)" }}>Sin respuestas</p>
+              ) : (
+                <p className="tabular-nums">
+                  <strong>{data.kpis.ratingAverage.toLocaleString("es-EC", { minimumFractionDigits: 1 })} / 5</strong>
+                  {" · "}{data.kpis.ratingCount} {data.kpis.ratingCount === 1 ? "respuesta" : "respuestas"}
+                </p>
+              )}
+            </div>
+          </div>
           <button
             type="button"
             onClick={refresh}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
+            aria-label="Actualizar cifras"
+            className="inline-flex items-center gap-1.5 rounded-full px-2 min-[380px]:px-4 py-2 text-xs font-bold border cursor-pointer"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            Actualizar cifras
+            <span>Actualizar<span className="max-[380px]:hidden"> cifras</span></span>
           </button>
         </div>
 
@@ -197,7 +215,8 @@ export function DashboardClient({
               {data.kpis.completedCount}
             </p>
             <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
-              {data.kpis.voidedCount} anuladas · {data.kpis.rejectedPaymentsToday} pagos rechazados
+              {data.kpis.voidedCount} {data.kpis.voidedCount === 1 ? "anulada" : "anuladas"} ·{" "}
+              {data.kpis.rejectedPaymentsToday} {data.kpis.rejectedPaymentsToday === 1 ? "pago rechazado" : "pagos rechazados"}
             </p>
           </div>
 

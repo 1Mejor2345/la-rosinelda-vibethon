@@ -22,7 +22,9 @@ export async function getKitchenOrders() {
           LEFT JOIN pickup_orders p ON p.sale_id = s.id
           WHERE s.status = 'completed' AND (
             (s.created_at >= ? AND s.created_at < ?) OR
-            (p.sale_id IS NOT NULL AND s.kitchen_status IN ('preparing', 'ready'))
+            (s.kitchen_status IN ('preparing', 'ready') AND (
+              p.sale_id IS NOT NULL OR EXISTS (SELECT 1 FROM order_tracking t WHERE t.sale_id = s.id)
+            ))
           )
           ORDER BY s.created_at DESC, s.id DESC, si.id`,
     args: [startIso, endIso],

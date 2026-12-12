@@ -21,9 +21,12 @@ export async function GET(
 
     const db = await ensureDb();
     const res = await db.execute({
-      sql: `SELECT i.*, p.received_cents, p.change_cents, p.reference, p.card_last4, u.name AS cashier_name
+      sql: `SELECT i.*, p.received_cents, p.change_cents, p.reference, p.card_last4, u.name AS cashier_name,
+                   t.token AS tracking_token, po.pickup_code
             FROM invoices i
             JOIN sales s ON s.id = i.sale_id
+            LEFT JOIN order_tracking t ON t.sale_id = s.id
+            LEFT JOIN pickup_orders po ON po.sale_id = s.id
             LEFT JOIN payments p ON p.sale_id = s.id AND p.status = 'approved'
             LEFT JOIN users u ON u.id = s.cashier_id
             WHERE i.id = ?`,
@@ -43,6 +46,8 @@ export async function GET(
       invoice: {
         id: Number(row.id),
         invoiceNumber: String(row.invoice_number),
+        trackingToken: row.tracking_token ? String(row.tracking_token) : null,
+        pickupCode: row.pickup_code ? String(row.pickup_code) : null,
         saleId: Number(row.sale_id),
         customerName: String(row.customer_name),
         customerIdNumber: String(row.customer_id_number),
@@ -64,7 +69,7 @@ export async function GET(
         cashierName: row.cashier_name ? String(row.cashier_name) : "Cajero",
         items: itemsRes.rows.map(invoiceItem),
       },
-    });
+    }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (err) {
     console.error("GET /api/invoices/[id] error:", err);
     return NextResponse.json({ error: "Error cargando factura." }, { status: 500 });

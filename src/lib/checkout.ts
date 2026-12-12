@@ -335,19 +335,24 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
   });
   const paymentId = Number(payRes.lastInsertRowid);
 
-  const movements: InStatement[] = [];
+  // The QR belongs to this sale, even when a lost response is retried or a receipt is reprinted.
+  const trackingToken = randomBytes(32).toString("base64url");
+  const statements: InStatement[] = [{
+    sql: "INSERT INTO order_tracking (sale_id, token) VALUES (?, ?)",
+    args: [saleId, trackingToken],
+  }];
   for (const [supplyId, reqItem] of requiredBySupply.entries()) {
     const before = reqItem.available;
     const after = Number((before - reqItem.required).toFixed(3));
-    movements.push({
+    statements.push({
       sql: "UPDATE supplies SET current_stock = ?, updated_at = ? WHERE id = ?",
       args: [after, now, supplyId],
     });
-    movements.push({
+    statements.push({
       sql: "INSERT INTO sale_consumptions (sale_id, supply_id, qty_consumed) VALUES (?, ?, ?)",
       args: [saleId, supplyId, reqItem.required],
     });
-    movements.push({
+    statements.push({
       sql: `INSERT INTO inventory_movements (supply_id, movement_type, qty_delta, stock_before, stock_after, invoice_id, user_id, note, created_at)
             VALUES (?, 'sale_out', ?, ?, ?, ?, ?, ?, ?)`,
       args: [
@@ -362,15 +367,17 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
       ],
     });
   }
-  if (movements.length) await db.batch(movements);
-
-  if (pickup) {
-    const pickupCode = `R-${randomBytes(5).toString("hex").toUpperCase()}`;
-    await db.execute({
+  const pickupCode = pickup ? `R-${randomBytes(5).toString("hex").toUpperCase()}` : null;
+  if (pickupCode) {
+    statements.push({
       sql: "INSERT INTO pickup_orders (sale_id, pickup_code) VALUES (?, ?)",
       args: [saleId, pickupCode],
     });
-    return NextResponse.json({ ok: true, pickupCode, invoiceNumber, subtotalCents: totals.subtotalCents, taxCents: totals.taxCents, totalCents: totals.totalCents }, { status: 201 });
+  }
+  await db.batch(statements);
+
+  if (pickupCode) {
+    return NextResponse.json({ ok: true, pickupCode, trackingToken, invoiceNumber, subtotalCents: totals.subtotalCents, taxCents: totals.taxCents, totalCents: totals.totalCents }, { status: 201 });
   }
   return NextResponse.json(
     {
@@ -388,6 +395,7 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
       invoice: {
         id: invoiceId,
         invoiceNumber,
+        trackingToken,
         customerName,
         customerIdNumber,
         cashierName: cashier.name,
@@ -423,10 +431,13 @@ export async function runCheckout(body: CheckoutInput, key: string | null, staff
           if (row.signature !== signature) {
             return NextResponse.json({ error: "Ese intento pertenece a otro pedido.", code: "attempt_conflict" }, { status: 409 });
           }
-          return NextResponse.json(JSON.parse(String(row.result)), { status: Number(row.http_status) });
+          return NextResponse.json(JSON.parse(String(row.result)), {
+            status: Number(row.http_status), headers: { "Cache-Control": "private, no-store" },
+          });
         }
       }
       const response = await checkout(tx, cashier, body, staff === null);
+      response.headers.set("Cache-Control", "private, no-store");
       if (key && (response.ok || response.status === 402)) {
         await tx.execute({
           sql: "INSERT INTO checkout_attempts (cashier_id, attempt_key, signature, http_status, result) VALUES (?, ?, ?, ?, ?)",
