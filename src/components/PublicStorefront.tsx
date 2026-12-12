@@ -92,12 +92,29 @@ export function PublicStorefront({
     const list = menuList.current;
     const section = list?.closest("section");
     if (!list || !section) return;
+    const heading = section.querySelector<HTMLElement>(".menu-heading");
+    const title = section.querySelector<HTMLElement>("#menu-title");
+    const pick = section.querySelector<HTMLElement>(".menu-pick");
+    const order = section.querySelector<HTMLElement>(".full-menu-link");
     const measure = () => {
       const columns = measureMenu(list);
       if (columns) setColumnCount(columns);
+      if (heading && title && pick && order) {
+        // Keep the three natural widths independent of the current row.
+        // A longer product name or a font change can move the pick as well.
+        const gap = parseFloat(getComputedStyle(heading).columnGap);
+        const required = title.offsetWidth + pick.offsetWidth + order.offsetWidth + 2 * gap;
+        section.toggleAttribute("data-pick-below", required > list.clientWidth);
+      }
     };
     // The section keeps its layout box even while content-visibility skips the grid inside.
     const resize = new ResizeObserver(measure);
+    if (pick && title && order) {
+      resize.observe(title);
+      resize.observe(pick);
+      resize.observe(order);
+      resize.observe(section);
+    }
     const approaching = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         resize.observe(list);
@@ -109,7 +126,7 @@ export function PublicStorefront({
       approaching.disconnect();
       resize.disconnect();
     };
-  }, [products.length]);
+  }, [products.length, suggested?.id]);
   function chooseCategory(id: string) {
     setCategory(id);
     setFirstProduct(0);

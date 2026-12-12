@@ -1,20 +1,24 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("la recomendación cierra las cuatro tarjetas en móvil y comparte la cabecera en escritorio", async ({ page }) => {
+test("la recomendación cierra las cuatro o seis tarjetas cuando no cabe en la cabecera", async ({ page }) => {
   await page.goto("/#catalogo");
   const catalog = page.locator("#catalogo");
   const pick = catalog.locator(".menu-pick");
   await expect(pick).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
-  for (const [width, height] of [[320, 568], [390, 844], [1280, 720]]) {
+  for (const [width, height] of [[320, 568], [320, 715], [390, 568], [390, 844], [550, 568], [560, 715], [690, 910], [1280, 720]]) {
     await page.setViewportSize({ width, height });
-    const mobile = width < 560;
-    await expect(catalog.locator(".product-tile")).toHaveCount(mobile ? 4 : 8);
+    await expect(catalog.locator(".product-tile")).toHaveCount(width < 560 ? 4 : width < 700 ? 6 : 8);
     const layout = await catalog.evaluate(section => {
+      section.scrollIntoView({ block: "start", behavior: "instant" });
       const box = (selector: string) => section.querySelector(selector)!.getBoundingClientRect();
       const pick = box(".menu-pick");
+      const clear = [pick.left + 20, pick.left + pick.width / 2, pick.right - 12].every(x =>
+        document.elementFromPoint(x, pick.top + pick.height / 2)?.closest(".menu-pick")
+      );
       return {
+        clear,
         aboveCards: pick.bottom <= box(".menu-browser").top,
         besideTitle: pick.left > box("#menu-title").right && pick.right < box(".full-menu-link").left,
         belowCards: pick.top > box(".menu-browser").bottom,
@@ -22,7 +26,8 @@ test("la recomendación cierra las cuatro tarjetas en móvil y comparte la cabec
       };
     });
     expect(layout.inBounds).toBe(true);
-    if (mobile) expect(layout.belowCards).toBe(true);
+    expect(layout.clear, `La recomendación debe quedar libre a ${width} × ${height}`).toBe(true);
+    if (width < 700) expect(layout.belowCards).toBe(true);
     else expect(layout.aboveCards && layout.besideTitle).toBe(true);
   }
 });
