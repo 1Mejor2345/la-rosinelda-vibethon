@@ -14,7 +14,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 En «Arma tu helado», elige una base, sabores y toppings. «Mostrar en caja» reúne la combinación y su precio estimado con IVA en una ficha para enseñarla al personal. El local confirma la disponibilidad antes de registrar un pedido. La carta, los precios y las promociones se consultan en Turso.
 
-En la portada, usa los filtros o entra en «Carta completa» para recorrer todos los productos de una vez. En las fichas y en la carta completa, «Ver video» reproduce el clip oficial del producto. El navegador pide el archivo cuando se abre el reproductor. Para pausar la película de portada, toca la imagen o enfócala con el teclado y pulsa Espacio.
+En «Todo» aparecen primero los productos con video. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir. «Carta completa» permite recorrer todos los productos por categoría.
+
+En «Promociones», desliza la vitrina o usa sus flechas para consultar el descuento de cada producto y abrir su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo.
 
 «Ayuda» abre el chat de Rosi desde la barra inferior en móvil y desde la esquina inferior derecha en escritorio. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
@@ -184,6 +186,13 @@ erDiagram
         TEXT url
     }
     products ||--o| product_videos : "presenta"
+    product_gallery_media {
+        INTEGER product_id PK, FK
+        INTEGER position PK
+        TEXT kind
+        TEXT url
+    }
+    products ||--o{ product_gallery_media : "tiene"
     products ||--o{ product_recipes : "consume"
     supplies ||--o{ product_recipes : "compone"
     products |o--o{ promotions : "destaca"
@@ -225,7 +234,9 @@ La navegación pública y el botón de Ayuda usan el rojo oficial del logo. El p
 
 El Drive incluye [20 videos individuales y dos montajes generales](https://drive.google.com/drive/folders/1JyISBocBttEAw_zro25TZTreVhTd1mZP). Dieciséis clips corresponden a productos de la carta actual. Se sirven desde Vercel Blob en H.264 de 800 × 450, con una copia local de respaldo. La carga de datos vincula los clips a sus productos en Turso. Para añadirlos a una base que ya tiene catálogo, ejecuta `npm run db:seed -- --product-videos`.
 
-La película de portada reúne ocho tomas oficiales en 13,92 segundos. Pasa por la Copa Rosinelda, el latte frío, el banana split, el granizado, el waffle, el crepe de frutas, las fresas con crema y la Copa Amor. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El concurso incluye el constructor de helados entre las ideas opcionales (p. 5).
+Las fichas de la Copa Tropical, el Banana Split y el Heladito de Palo incluyen una segunda fotografía oficial. Para incorporar estas vistas a una base existente, ejecuta `npm run db:seed -- --gallery-photos`.
+
+La portada abre con una vista completa de la Copa Rosinelda y combina los planos generales con detalles de ocho especialidades. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
 La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, la edición de los videos originales y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
@@ -255,7 +266,7 @@ Playwright crea una base libSQL de prueba en `.next/`, la carga con los datos in
 
 GitHub Actions ejecuta la misma suite en cada solicitud de integración y en cada actualización de `main`. Para ejecutar únicamente las pruebas de API sobre un servidor de pruebas que ya esté abierto, usa `npm run verify`. Puedes indicar su dirección con `VERIFY_URL`. Por defecto se utiliza `http://127.0.0.1:3099`.
 
-Tras superar las pruebas en `main`, GitHub Actions mide la portada de producción con Lighthouse 13.8.0 en tres visitas móviles y tres de escritorio, publica cada resultado en el resumen y guarda los informes HTML y JSON en el artefacto `lighthouse-production`.
+Tras superar las pruebas en `main`, GitHub Actions inicia tres máquinas nuevas. Cada una ejecuta primero una visita móvil a producción y después una de escritorio, con un perfil nuevo de Chrome en cada visita. Lighthouse 13.8.0 publica los resultados individuales y guarda los informes HTML y JSON en los artefactos `lighthouse-production-1`, `-2` y `-3`.
 
 ## Infraestructura del concurso
 

@@ -1,11 +1,67 @@
+import { Suspense } from "react";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { ParlorHeader } from "./ParlorHeader";
+import { ParlorFilm } from "./ParlorFilm";
+import { ParlorVisit } from "./ParlorVisit";
+import { ParlorFooter } from "./ParlorFooter";
+import { CategoryStrip } from "./CategoryStrip";
+import "./storefront.css";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { PublicStorefront } from "@/components/PublicStorefront";
 import { englishCatalog } from "@/lib/english-catalog";
 import { SITE_NAME, SITE_ORIGIN, SUNDAE_IMAGE, publicPages } from "@/lib/public-seo";
 
-export async function StorefrontPage({ english = false }: { english?: boolean }) {
-  const catalog = await getPublicCatalogData();
-  const data = english ? await englishCatalog(catalog) : catalog;
+type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
+
+export function StorefrontPage({ english = false }: { english?: boolean }) {
+  const catalog = getPublicCatalogData();
+  const localized = english ? catalog.then(englishCatalog) : catalog;
+  return (
+    <div className="parlor" id="inicio">
+      <a className="parlor-skip" href="#catalogo">{english ? "Skip to menu" : "Saltar a la carta"}</a>
+      <ParlorHeader english={english} />
+      <main>
+        <section id="portada" className="parlor-hero">
+          <div className="hero-copy">
+            <p className="hero-origin">
+              <span aria-hidden="true" /> {english ? "Ice cream in Ibarra" : "Heladería de Ibarra"}
+            </p>
+            <h1>
+              {english ? "The joy" : "El placer"}
+              <br />
+              {english ? "of a scoop" : "de saborear"}
+            </h1>
+            <p className="hero-intro">
+              {english ? "Ice cream sundaes, fresh fruit and coffee. Get a taste of our house specialties, one spoonful at a time." : "Copas de helado, fruta fresca y café. Los sabores de nuestra casa, desde la primera cucharada."}
+            </p>
+            <div className="hero-actions">
+              <a className="scoop-button" href="#catalogo">
+                {english ? "Browse the menu" : "Ver la carta"} <ArrowDown size={18} />
+              </a>
+              <a className="hero-secondary" href="#arma-tu-helado">
+                {english ? "Build my sundae" : "Crear mi helado"} <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+          <ParlorFilm english={english} />
+        </section>
+        <Suspense fallback={<CategoryStrip english={english} />}>
+          <CatalogSections catalog={catalog} localized={localized} english={english} />
+        </Suspense>
+      </main>
+      <Suspense fallback={null}><Footer catalog={localized} english={english} /></Suspense>
+    </div>
+  );
+}
+
+async function Footer({ catalog, english }: { catalog: Promise<Catalog>; english: boolean }) {
+  return <ParlorFooter store={(await catalog).store} english={english} />;
+}
+
+async function CatalogSections({ catalog: source, localized, english }: {
+  catalog: Promise<Catalog>; localized: Promise<Catalog>; english: boolean;
+}) {
+  const [catalog, data] = await Promise.all([source, localized]);
 
   const { store } = catalog;
   const ibarraAddress = store.address.match(/^(.+),\s*Ibarra,\s*Imbabura(?:,\s*Ecuador)?$/i);
@@ -64,11 +120,12 @@ export async function StorefrontPage({ english = false }: { english?: boolean })
       />
       <PublicStorefront
         english={english}
-        store={data.store}
+        ivaRateBps={data.store.ivaRateBps}
         products={data.products}
         promotions={data.promotions}
         iceCreamOfTheDay={data.iceCreamOfTheDay}
       />
+      <ParlorVisit english={english} store={data.store} />
     </>
   );
 }

@@ -124,7 +124,7 @@ export async function getPublicCatalogData() {
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
   // One read transaction gives the storefront a fresh, consistent snapshot in one round trip.
-  const [productRes, recipeRes, promoRes, settingsRes, topRes, videoRes] = await db.batch([
+  const [productRes, recipeRes, promoRes, settingsRes, topRes, videoRes, galleryRes] = await db.batch([
     productQuery(true),
     recipeQuery,
     `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
@@ -145,9 +145,19 @@ export async function getPublicCatalogData() {
       args: [startIso, endIso],
     },
     "SELECT v.product_id, v.url FROM product_videos v JOIN products p ON p.id = v.product_id WHERE p.active = 1",
+    `SELECT m.product_id, m.kind, m.url FROM product_gallery_media m JOIN products p ON p.id = m.product_id
+     WHERE p.active = 1 ORDER BY m.product_id, m.position`,
   ], "read");
   const products = productsWithRecipes(productRes, recipeRes);
   const videoByProduct = new Map(videoRes.rows.map(row => [Number(row.product_id), String(row.url)]));
+  const galleryByProduct = new Map<number, { kind: "photo" | "video"; url: string }[]>();
+  for (const row of galleryRes.rows) {
+    const id = Number(row.product_id);
+    const media = galleryByProduct.get(id) ?? [];
+    const kind = row.kind === "video" ? "video" : "photo";
+    media.push({ kind, url: kind === "photo" ? getCatalogImageUrl(row.url) : String(row.url) });
+    galleryByProduct.set(id, media);
+  }
 
   const settingsMap: Record<string, string> = {};
   for (const r of settingsRes.rows) {
@@ -177,6 +187,7 @@ export async function getPublicCatalogData() {
       offerPercent: product.offerPercent,
       imageUrl: product.imageUrl,
       videoUrl: videoByProduct.get(product.id) ?? null,
+      galleryMedia: galleryByProduct.get(product.id) ?? [],
       featured: product.featured,
       maxProducible: product.maxProducible,
     })),

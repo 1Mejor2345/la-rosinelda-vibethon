@@ -6,7 +6,7 @@ export const storefrontSteps: TourStep[] = [
   { target: ".menu-filters", face: "pensativa", es: "Elige una categoría para filtrar la carta.", en: "Pick a category to filter the menu." },
   { target: ".product-tile", face: "sorpresa", es: "Toca una especialidad para ver su ficha.", en: "Tap a specialty for a closer look." },
   { target: ".studio-mix", face: "entusiasmo", es: "Combina una base, sabores y toppings en el simulador.", en: "Try a base, flavors and toppings in the ice cream builder." },
-  { target: "#promociones", face: "feliz", es: "Aquí encontrarás las promociones de la heladería.", en: "Look here for the shop’s specials." },
+  { target: '[data-tour="specials"]', face: "feliz", es: "Desliza o usa las flechas para ver las promociones.", en: "Swipe or use the arrows to browse the specials." },
   { target: ".parlor-visit-link", face: "guino", es: "Abre el mapa para llegar a la heladería.", en: "Open the map for directions to the shop." },
   { target: ".footer-layout", face: "relajada", es: "Aquí están los contactos y las redes de la heladería.", en: "Find the shop’s contact details and social channels here." },
   { target: ".help-launcher", face: "contenta", es: "Tócame cuando quieras preguntar algo.", en: "Tap me whenever you have a question." },

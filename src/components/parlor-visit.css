@@ -50,18 +50,7 @@
 }
 .parlor-location-map {
   --map-paper: light-dark(#eee9de, #efdec0);
-  --map-block: light-dark(#e1dacf, #e7cda7);
-  --map-building: light-dark(#d0c8bd, #d9bd98);
-  --map-park: light-dark(#cddcc6, #c9d0a4);
-  --map-trees: light-dark(#b6cfb0, #b7c393);
   --map-road: light-dark(#fffdfa, #fff7e6);
-  --map-avenue: light-dark(#f9d5e0, #ffe499);
-  --map-avenue-edge: light-dark(#c091a3, #ab8250);
-  --map-letter: light-dark(#58494e, #644a36);
-  --map-pin: light-dark(var(--brand-red), #a71930);
-  --map-tag: light-dark(#fffdfa, #432519);
-  --map-tag-text: light-dark(#7b1847, #fff4dc);
-  --map-tag-edge: light-dark(#bd889d, transparent);
   position: relative;
   overflow: hidden;
   margin: 0;
@@ -72,12 +61,13 @@
     0 7px 0 light-dark(#8123420c, #16465638);
 }
 .parlor-location-art,
-.parlor-location-art > svg {
+.parlor-location-art > img {
   display: block;
 }
-.parlor-location-art > svg {
+.parlor-location-art > img {
   width: 100%;
   height: clamp(14rem, 24vw, 22rem);
+  object-fit: cover;
 }
 .parlor-location-map figcaption {
   position: absolute;
@@ -103,7 +93,7 @@
     grid-template-columns: 1fr;
     gap: 1.65rem;
   }
-  .parlor-location-art > svg {
+  .parlor-location-art > img {
     height: clamp(12rem, 45vw, 16rem);
   }
 }

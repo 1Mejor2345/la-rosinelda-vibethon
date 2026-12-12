@@ -43,6 +43,15 @@ CREATE TABLE IF NOT EXISTS product_videos (
   url TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS product_gallery_media (
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL CHECK (position > 0),
+  kind TEXT NOT NULL CHECK (kind IN ('photo', 'video')),
+  url TEXT NOT NULL,
+  PRIMARY KEY (product_id, position),
+  UNIQUE (product_id, url)
+);
+
 CREATE TABLE IF NOT EXISTS supplies (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   code TEXT NOT NULL UNIQUE,

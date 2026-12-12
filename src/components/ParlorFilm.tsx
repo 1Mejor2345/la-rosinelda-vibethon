@@ -27,7 +27,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
     // Select once, so rotating a phone never restarts a running film.
     const compact = window.matchMedia("(max-width: 760px), (max-width: 1024px) and (pointer: coarse)").matches;
     const localFilm = compact ? "/escenas/vitrina-movil.mp4" : "/escenas/vitrina.mp4";
-    const hostedFilm = archive + (compact ? "vitrina-movil-2f214f9e4b34.mp4" : "vitrina-dc11dfc2616f.mp4");
+    const hostedFilm = archive + (compact ? "vitrina-movil-b16dc88a8818.mp4" : "vitrina-a3a569875f87.mp4");
     video.src = process.env.NODE_ENV === "production" ? hostedFilm : localFilm;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (
@@ -113,8 +113,8 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         playsInline
         loop
         preload="none"
-        width={1080}
-        height={900}
+        width={1280}
+        height={720}
         aria-label={english ? "Rosinelda sundae, iced latte, banana split, slush, waffle with ice cream, fruit crêpe, strawberries and cream, and Copa Amor. Silent film." : "Copa Rosinelda, latte frío, banana split, granizado, waffle con helado, crepe de frutas, fresas con crema y Copa Amor. Video sin sonido."}
         onPlaying={() => {
           setPlaying(true);

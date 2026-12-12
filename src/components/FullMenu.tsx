@@ -4,10 +4,9 @@ import { ArrowLeft, Globe2 } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
-import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { publicPages } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
-import { ProductFilm } from "./ProductFilm";
+import { FullMenuItems } from "./FullMenuItems";
 import { ThemeToggle } from "./ThemeToggle";
 import styles from "./full-menu.module.css";
 
@@ -41,25 +40,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
             {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}
           </nav>
         </div>
-        <div className={styles.groups}>
-          {sections.map(section => (
-            <section key={section.id} aria-labelledby={section.id}>
-              <h2 id={section.id}>{section.label}</h2>
-              <ul>
-                {section.products.map(product => (
-                  <li key={product.id} id={"producto-" + product.slug}>
-                    <div><h3>{product.name}</h3><span>{formatUsd(saleUnitPrice(product))}</span></div>
-                    {product.offerPercent > 0 && <p className={styles.offer}>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</p>}
-                    <p>{product.description}</p>
-                    {product.videoUrl && <ProductFilm url={product.videoUrl} slug={product.slug} name={product.name} english={english} />}
-                    {product.maxProducible <= 0 && <strong>{english ? "Sold out" : "Agotado"}</strong>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          {!sections.length && <p>{english ? "There are no items on the menu yet." : "Aún no hay productos en la carta."}</p>}
-        </div>
+        <FullMenuItems sections={sections} english={english} />
       </main>
     </div>
   );

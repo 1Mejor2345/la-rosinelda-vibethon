@@ -9,6 +9,9 @@ for (const [home, menu, name, colorScheme] of [
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme });
     await page.goto(home);
+    const nextOffer = page.getByRole("button", { name: home === "/" ? "Siguiente promoción" : "Next offer" });
+    await nextOffer.focus();
+    await page.keyboard.press("End");
     const offer = page.locator("#promociones").getByRole("button", { name: new RegExp(name) });
     await expect(offer).toContainText("$2.20");
     await offer.click();

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { seedDatabase } from "./seed-core";
 import { ensureDb } from "./client";
-import { seedProductVideos } from "./product-videos";
+import { seedGalleryPhotos, seedProductVideos } from "./product-videos";
 
 function loadLocalEnv() {
   for (const filename of [".env.local", ".env"]) {
@@ -28,6 +28,11 @@ function loadLocalEnv() {
 
 async function main() {
   loadLocalEnv();
+  if (process.argv.includes("--gallery-photos")) {
+    const results = await seedGalleryPhotos(await ensureDb());
+    console.log("Fotos adicionales vinculadas:", results.reduce((sum, result) => sum + result.rowsAffected, 0));
+    return;
+  }
   if (process.argv.includes("--product-videos")) {
     const results = await seedProductVideos(await ensureDb());
     console.log("Videos vinculados:", results.reduce((sum, result) => sum + result.rowsAffected, 0));

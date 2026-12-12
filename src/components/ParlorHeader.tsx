@@ -10,7 +10,6 @@ import { SupportAssistant } from "./SupportAssistant";
 export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
   useEffect(() => {
-    const sections = document.querySelectorAll<HTMLElement>("main section[id], footer[id]");
     let frame = 0;
     function update() {
       frame = 0;
@@ -24,16 +23,29 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
         return;
       }
       const marker = Math.min(window.innerHeight * .35, 160);
+      const sections = document.querySelectorAll<HTMLElement>("main section[id], footer[id]");
       const current = [...sections].reverse().find(section => section.getBoundingClientRect().top <= marker);
       setActive(current?.id ?? "");
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
+    // Links in the header work even if the fresh catalog is still arriving.
+    let arriving: MutationObserver | undefined;
+    if (!document.getElementById("contactanos") || !document.getElementById("catalogo")) {
+      arriving = new MutationObserver(() => {
+        const section = document.getElementById(window.location.hash.slice(1));
+        if (section && !section.closest("[hidden]")) section.scrollIntoView({ behavior: "instant" });
+        if (document.getElementById("catalogo") && document.getElementById("contactanos")) arriving?.disconnect();
+        schedule();
+      });
+      arriving.observe(document.body, { childList: true, subtree: true });
+    }
     schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
     return () => {
+      arriving?.disconnect();
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
