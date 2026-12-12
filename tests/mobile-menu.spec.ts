@@ -85,16 +85,17 @@ test.describe("gestos táctiles en La carta", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
     const catalog = page.locator("#catalogo");
-    // React can deliver the section inside a hidden boundary before revealing it.
-    await catalog.evaluate(section => {
-      const boundary = document.createElement("div");
-      boundary.hidden = true;
-      section.replaceWith(boundary);
-      boundary.append(section);
-    });
+    const category = catalog.getByRole("button", { name: "Toppings", exact: true });
+    await category.click();
+    await expect(category).toHaveAttribute("aria-pressed", "true");
+    // After hydration, simulate the hidden boundary without moving React's DOM nodes.
+    const boundary = page.locator("main");
+    await boundary.evaluate((element: HTMLElement) => { element.hidden = true; });
+    await expect(catalog).toBeHidden();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.locator('#parlor-main-nav a[href="#catalogo"]').press("Enter");
     await expect(page).toHaveURL(/#catalogo$/);
-    await catalog.evaluate(section => section.parentElement!.replaceWith(section));
+    await boundary.evaluate((element: HTMLElement) => { element.hidden = false; });
     await expect.poll(() => catalog.evaluate(section =>
       Math.abs(section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop)),
     )).toBeLessThan(2);
