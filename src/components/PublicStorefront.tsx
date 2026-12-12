@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { CatalogPhoto } from "./CatalogPhoto";
 import { ParlorFooter } from "./ParlorFooter";
 import {
   ArrowDown,
@@ -16,7 +16,6 @@ import {
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
 import { formatUsd } from "@/lib/money";
-import blobs from "@/db/blob-urls.json";
 import { ParlorHeader } from "./ParlorHeader";
 import { ParlorFilm } from "./ParlorFilm";
 import { ParlorVisit } from "./ParlorVisit";
@@ -26,33 +25,6 @@ import "./storefront.css";
 
 type Storefront = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Storefront["products"][number];
-
-const localPhotos = new Map(
-  Object.entries(blobs).map(([name, url]) => [url, "/images/products/" + name]),
-);
-function Photo({
-  src,
-  alt = "",
-  loading = "eager",
-}: { src: string; alt?: string; loading?: "eager" | "lazy" }) {
-  // Official Blob images have bundled copies for offline demonstrations.
-  return (
-    <Image
-      src={src}
-      alt={alt}
-      width={1400}
-      height={785}
-      loading={loading}
-      unoptimized
-      onError={(event) => {
-        const image = event.currentTarget;
-        const fallback = localPhotos.get(src);
-        if (fallback && image.getAttribute("src") !== fallback)
-          image.src = fallback;
-      }}
-    />
-  );
-}
 
 export function PublicStorefront({
   store,
@@ -215,7 +187,8 @@ export function PublicStorefront({
                   onClick={() => openDetail(p)}
                 >
                   <span className="menu-thumb">
-                    <Photo src={p.imageUrl} alt="" loading="lazy" />
+                    <CatalogPhoto src={p.imageUrl}
+                      sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
                     <span id={`menu-price-${p.id}`} className="menu-price">{formatUsd(p.priceCents)}</span>
                   </span>
                   <span className="menu-text">
@@ -261,9 +234,11 @@ export function PublicStorefront({
             <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
             {orderedOffers.length ? (
               <div className="promo-list">
-                {orderedOffers.map(offer => (
+                {orderedOffers.map((offer, index) => (
                   <article key={offer.id}>
-                    <Photo src={offer.imageUrl} alt="" loading="lazy" />
+                    <CatalogPhoto src={offer.imageUrl} sizes={index === 0
+                      ? "(max-width: 650px) 90vw, (max-width: 1466px) 48vw, 706px"
+                      : "(max-width: 650px) 28vw, (max-width: 1466px) 18vw, 260px"} />
                     <div className="promo-copy">
                       <h3>{offer.title}</h3>
                       {offer.discountPercent > 0 && (
@@ -295,7 +270,7 @@ export function PublicStorefront({
       >
         {detail && (
           <div>
-            <Photo src={detail.imageUrl} alt={detail.name} />
+            <CatalogPhoto src={detail.imageUrl} alt={detail.name} loading="eager" sizes="(max-width: 510px) 92vw, 470px" />
             <button
               className="dish-close"
               type="button"

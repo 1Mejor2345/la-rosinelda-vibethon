@@ -1,9 +1,11 @@
 "use client";
 
 import { RosiPortrait } from "./RosiPortrait";
-import { RosiTour } from "./RosiTour";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, Route, Send, X } from "lucide-react";
+
+const PublicTour = dynamic(() => import("./RosiTour").then(module => module.RosiTour));
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -71,6 +73,8 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   const [ticketCode, setTicketCode] = useState("");
   const [error, setError] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [hasOpened, setHasOpened] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [context, setContext] = useState(helpContexts.portada);
 
   useEffect(() => {
@@ -103,11 +107,11 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   }, [isOpen]);
 
   useEffect(() => {
-    if (!dialog.current?.open) return;
+    if (!isOpen || !dialog.current?.open) return;
     if (view === "ticket") ticketField.current?.focus();
     if (view === "saved") confirmation.current?.focus();
     if (view === "chat") question.current?.focus();
-  }, [view]);
+  }, [isOpen, view]);
 
   async function ask(text: string) {
     const message = text.trim();
@@ -186,6 +190,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
       <button ref={launcher} type="button" title={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-label={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="rosi-chat"
         onClick={() => {
           setContext(currentHelpContext(helpContexts));
+          setHasOpened(true);
           dialog.current?.showModal();
           setIsOpen(true);
         }}
@@ -197,7 +202,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
         setIsOpen(false);
         if (openGuide.current) {
           openGuide.current = false;
-          window.dispatchEvent(new Event("rosi:tour"));
+          setTourOpen(true);
         } else launcher.current?.focus({ preventScroll: true });
       }}
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
@@ -210,7 +215,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
             </button>
             <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
-          {view === "chat" ? (
+          {hasOpened && (view === "chat" ? (
             <>
               <div ref={log} tabIndex={0} role="region" aria-label={english ? "Chat history and shortcuts" : "Historial y opciones del chat"} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 <div role="log" aria-label={english ? "Conversation with Rosi" : "Conversación con Rosi"} className="space-y-3 p-4">
@@ -264,10 +269,10 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
                 </form>
               )}
             </div>
-          )}
+          ))}
         </div>
       </dialog>
-      <RosiTour area="public" english={english} />
+      {tourOpen && <PublicTour area="public" english={english} onFinish={() => setTourOpen(false)} />}
     </div>
   );
 }

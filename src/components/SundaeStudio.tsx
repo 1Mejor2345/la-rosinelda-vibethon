@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import { CatalogPhoto } from "./CatalogPhoto";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
@@ -94,24 +94,8 @@ function PicturePiece({
       className={"studio-piece" + (cut ? "" : " studio-whole-photo")}
       style={cut ? { aspectRatio: cut.aspectRatio } : undefined}
     >
-      {cut?.scoopStyle && <span className="studio-single-scoop" style={cut.scoopStyle} />}
-      <Image
-        alt=""
-        src={cut?.scoopStyle ? "/images/products/cono_artesanal.webp" : product.imageUrl}
-        width={1400}
-        height={785}
-        unoptimized
-        style={cut?.imageStyle}
-        onError={(e) => {
-          const name = fileName(product.imageUrl);
-          const backup = "/images/products/" + name;
-          if (
-            product.imageUrl.includes("/rosinelda/products/") &&
-            e.currentTarget.getAttribute("src") !== backup
-          )
-            e.currentTarget.src = backup;
-        }}
-      />
+      {cut?.scoopStyle && <CatalogPhoto src={product.imageUrl} sizes="640px" style={cut.scoopStyle} />}
+      <CatalogPhoto src={product.imageUrl} sizes="640px" style={cut?.imageStyle} />
     </span>
   );
 }
@@ -159,17 +143,13 @@ function IngredientList({
               return (
                 <li key={product.id} title={name}>
                   <span className={original ? "studio-sample studio-sample-detail" : "studio-sample"}>
-                    <Image
-                      src={product.imageUrl} alt="" width={1344} height={756} unoptimized
+                    <CatalogPhoto
+                      src={product.imageUrl} sizes={original ? "280px" : "64px"}
                       style={original ? {
                         width: (1344 / detail.size) * 100 + "%",
                         left: (-detail.x / detail.size) * 100 + "%",
                         top: (-detail.y / detail.size) * 100 + "%",
                       } : undefined}
-                      onError={event => {
-                        if (original && localPhoto && event.currentTarget.getAttribute("src") !== localPhoto)
-                          event.currentTarget.src = localPhoto;
-                      }}
                     />
                   </span>
                   <span className="studio-ingredient-name">{name}</span>

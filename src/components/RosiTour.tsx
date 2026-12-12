@@ -6,7 +6,7 @@ import { stepsForStaff, storefrontSteps, type TourStep } from "./rosi-tour-steps
 import { RosiPortrait } from "./RosiPortrait";
 import "./rosi-tour.css";
 
-type Props = { area: "public" | "staff"; english?: boolean; path?: string };
+type Props = { area: "public" | "staff"; english?: boolean; path?: string; onFinish?: () => void };
 type Spot = { left: number; top: number; width: number; height: number };
 const subscribe = () => () => {};
 
@@ -40,7 +40,7 @@ function scrollContainers(target: HTMLElement) {
   return containers;
 }
 
-export function RosiTour({ area, english = false, path = "" }: Props) {
+export function RosiTour({ area, english = false, path = "", onFinish }: Props) {
   const descriptionId = useId();
   const hydrated = useSyncExternalStore(subscribe, () => true, () => false);
   const modal = useRef<HTMLDialogElement>(null);
@@ -69,10 +69,9 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
     setSteps(available);
   }, [area, path]);
 
-  useEffect(() => {
-    if (area !== "public") return;
-    window.addEventListener("rosi:tour", start);
-    return () => window.removeEventListener("rosi:tour", start);
+  const attachDialog = useCallback((element: HTMLDialogElement | null) => {
+    modal.current = element;
+    if (element && area === "public") start();
   }, [area, start]);
 
   useLayoutEffect(() => {
@@ -223,6 +222,7 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
       previous.focus?.getClientRects().length && previous.focus !== document.body ? previous.focus : launch.current;
     focus?.focus({ preventScroll: true });
     window.scrollTo({ left: previous.x, top: previous.y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    onFinish?.();
   }
 
   function advance() {
@@ -237,7 +237,7 @@ export function RosiTour({ area, english = false, path = "" }: Props) {
         <RosiPortrait pose="gatita" width={32} height={32} alt="" />
         {label}
       </button>}
-      <dialog ref={modal} className="rosi-tour-dialog" aria-label={label} aria-describedby={step ? descriptionId : undefined} onClose={restore}
+      <dialog ref={attachDialog} className="rosi-tour-dialog" aria-label={label} aria-describedby={step ? descriptionId : undefined} onClose={restore}
         onKeyDown={event => {
           if (event.key === "ArrowRight" && !last) { event.preventDefault(); advance(); }
           if (event.key === "ArrowLeft" && index > 0) { event.preventDefault(); setAutomatic(false); setIndex(index - 1); }

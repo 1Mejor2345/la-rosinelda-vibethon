@@ -113,10 +113,6 @@
   max-width: none;
   position: absolute;
 }
-.studio-single-scoop {
-  position: absolute;
-  background: url("/images/products/cono_artesanal.webp") no-repeat center / 100% 100%;
-}
 .studio-whole-photo img {
   position: static;
   display: block;

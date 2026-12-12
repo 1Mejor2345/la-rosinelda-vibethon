@@ -6,7 +6,6 @@ import Image from "next/image";
 
 const archive =
   "https://ksfqqygte5j5jk6b.public.blob.vercel-storage.com/rosinelda/escenas/";
-const localFilm = "/escenas/vitrina.mp4";
 const localStill = "/escenas/vitrina.webp";
 
 export function ParlorFilm({ english = false }: { english?: boolean }) {
@@ -15,11 +14,6 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
-  const [source, setSource] = useState(
-    process.env.NODE_ENV === "production"
-      ? archive + "vitrina-42f6bc56996f.mp4"
-      : localFilm,
-  );
   const [still, setStill] = useState(
     process.env.NODE_ENV === "production"
       ? archive + "vitrina-3b3364c43a4e.webp"
@@ -29,18 +23,25 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
   useEffect(() => {
     const video = film.current;
     if (!video) return;
+    // Select once, so rotating a phone never restarts a running film.
+    const compact = window.matchMedia("(max-width: 760px), (max-width: 1024px) and (pointer: coarse)").matches;
+    const localFilm = compact ? "/escenas/vitrina-movil.mp4" : "/escenas/vitrina.mp4";
+    const hostedFilm = archive + (compact ? "vitrina-movil-964e70b82885.mp4" : "vitrina-42f6bc56996f.mp4");
+    video.src = process.env.NODE_ENV === "production" ? hostedFilm : localFilm;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
     let visible = false;
+    let coverReady = false;
+    let frame = 0;
     function sync() {
       if (!video) return;
       if (
         visible &&
         !document.hidden &&
         (playbackChoice.current === "play" ||
-          (playbackChoice.current === null && !motion.matches && !connection?.saveData))
+          (playbackChoice.current === null && coverReady && !motion.matches && !connection?.saveData))
       ) {
         void video.play().catch(() => {});
       } else {
@@ -52,19 +53,45 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
       sync();
     });
     observer.observe(video);
+    // Give the eager cover a paint before the much larger film can use the network.
+    function afterLoad() {
+      frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          coverReady = true;
+          sync();
+        });
+      });
+    }
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
     const followPreference = () => {
       playbackChoice.current = null;
       sync();
     };
+    function recoverFilm() {
+      if (!video) return;
+      setStarted(false);
+      setPlaying(false);
+      if (video.getAttribute("src") === localFilm) {
+        setFailed(true);
+        return;
+      }
+      video.src = localFilm;
+      sync();
+    }
+    video.addEventListener("error", recoverFilm);
     motion.addEventListener("change", followPreference);
     document.addEventListener("visibilitychange", sync);
     return () => {
       observer.disconnect();
+      window.removeEventListener("load", afterLoad);
+      cancelAnimationFrame(frame);
+      video.removeEventListener("error", recoverFilm);
       motion.removeEventListener("change", followPreference);
       document.removeEventListener("visibilitychange", sync);
       video.pause();
     };
-  }, [source]);
+  }, []);
 
   function toggle() {
     const video = film.current;
@@ -87,23 +114,18 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         preload="none"
         width={1200}
         height={1000}
-        src={source}
         aria-label={english ? "Rosinelda sundae, affogato, banana split, slush, waffle, fruit crepe, strawberries and cream, and Copa Amor. Silent film." : "Copa Rosinelda, affogato, banana split, granizado, waffle, crepe de frutas, fresas con crema y Copa Amor. Video sin sonido."}
         onPlaying={() => {
           setPlaying(true);
           setStarted(true);
         }}
         onPause={() => setPlaying(false)}
-        onError={() => {
-          setStarted(false);
-          if (source !== localFilm) setSource(localFilm);
-          else setFailed(true);
-        }}
       />
       {!started && (
         <Image
           fill
-          unoptimized
+          unoptimized={still === localStill}
+          sizes="(max-width: 680px) 100vw, 50vw"
           loading="eager"
           fetchPriority="high"
           className="film-still"

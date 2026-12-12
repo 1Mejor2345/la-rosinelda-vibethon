@@ -1,4 +1,5 @@
 import { getCatalogImageUrl } from "@/lib/catalog-image";
+import type { ResultSet } from "@libsql/client";
 import { ensureDb } from "@/db/client";
 import { getEcuadorTodayBoundsIso } from "./time";
 
@@ -25,24 +26,20 @@ export interface ProductDto {
   updatedAt: string;
 }
 
-export async function loadProductsWithRecipes(activeOnly = false): Promise<ProductDto[]> {
-  const db = await ensureDb();
-  const prodRes = await db.execute({
-    sql: `SELECT id, slug, name, category, description, price_cents, image_url, active, featured, updated_at
+function productQuery(activeOnly: boolean) {
+  return `SELECT id, slug, name, category, description, price_cents, image_url, active, featured, updated_at
           FROM products
           ${activeOnly ? "WHERE active = 1" : ""}
-          ORDER BY featured DESC, category ASC, name ASC`,
-    args: [],
-  });
+          ORDER BY featured DESC, category ASC, name ASC`;
+}
 
-  const recRes = await db.execute(
-    `SELECT pr.product_id, pr.supply_id, pr.qty_required,
+const recipeQuery = `SELECT pr.product_id, pr.supply_id, pr.qty_required,
             s.name AS supply_name, s.unit AS supply_unit, s.current_stock
      FROM product_recipes pr
      JOIN supplies s ON s.id = pr.supply_id
-     ORDER BY s.name ASC`
-  );
+     ORDER BY s.name ASC`;
 
+function productsWithRecipes(prodRes: ResultSet, recRes: ResultSet): ProductDto[] {
   const recipesByProduct = new Map<number, RecipeItemDto[]>();
   for (const r of recRes.rows) {
     const pid = Number(r.product_id);
@@ -83,20 +80,26 @@ export async function loadProductsWithRecipes(activeOnly = false): Promise<Produ
   });
 }
 
+export async function loadProductsWithRecipes(activeOnly = false): Promise<ProductDto[]> {
+  const db = await ensureDb();
+  const [products, recipes] = await db.batch([productQuery(activeOnly), recipeQuery], "read");
+  return productsWithRecipes(products, recipes);
+}
+
 export async function getPublicCatalogData() {
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
-  const [products, promoRes, settingsRes, topRes] = await Promise.all([
-    loadProductsWithRecipes(true),
-    db.execute(
-      `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
+  // One read transaction gives the storefront a fresh, consistent snapshot in one round trip.
+  const [productRes, recipeRes, promoRes, settingsRes, topRes] = await db.batch([
+    productQuery(true),
+    recipeQuery,
+    `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
        FROM promotions pr
        LEFT JOIN products p ON p.id = pr.product_id
        WHERE pr.active = 1 AND (pr.product_id IS NULL OR p.active = 1)
-       ORDER BY pr.id DESC`
-    ),
-    db.execute("SELECT key, value FROM settings"),
-    db.execute({
+       ORDER BY pr.id DESC`,
+    "SELECT key, value FROM settings",
+    {
       sql: `SELECT si.product_id, p.name AS product_name, p.image_url, p.price_cents, SUM(si.quantity) AS units
        FROM sale_items si
        JOIN sales s ON s.id = si.sale_id
@@ -106,8 +109,9 @@ export async function getPublicCatalogData() {
        ORDER BY units DESC, si.product_id
        LIMIT 1`,
       args: [startIso, endIso],
-    }),
-  ]);
+    },
+  ], "read");
+  const products = productsWithRecipes(productRes, recipeRes);
 
   const settingsMap: Record<string, string> = {};
   for (const r of settingsRes.rows) {

@@ -6,7 +6,7 @@ import { SITE_ORIGIN, SITE_NAME } from "@/lib/public-seo";
 import { RouteProgressBar } from "@/components/RouteProgressBar";
 
 const displayFont = localFont({
-  src: "../../public/fonts/MyriadPro-Bold.otf",
+  src: "../../public/fonts/MyriadPro-Bold.woff2",
   variable: "--font-display",
   weight: "700",
   display: "swap",
