@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const origin = "https://la-rosinelda.vercel.app";
-const pagePairs = [["/", "/en"], ["/carta", "/en/menu"]] as const;
+const pagePairs = [["/", "/en"], ["/carta", "/en/menu"], ["/galeria", "/en/gallery"]] as const;
 
 test("las páginas del sitemap declaran sus canónicas y entregan la carta en el HTML inicial", async ({ request, page }) => {
   const sitemap = await request.get("/sitemap.xml");
@@ -42,5 +42,5 @@ test("las páginas del sitemap declaran sus canónicas y entregan la carta en el
       if (pair[0] === "/carta") expect(markup.dishes).toBeGreaterThan(0);
     }
   }
-  expect(titles.size).toBe(4);
+  expect(titles.size).toBe(pagePairs.length * 2);
 });

@@ -5,6 +5,7 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 | Para el jurado | Dónde probarlo |
 | --- | --- |
 | Sitio promocional | [Portada](https://la-rosinelda.vercel.app/) · [Carta completa](https://la-rosinelda.vercel.app/carta) · [Video del waffle](https://la-rosinelda.vercel.app/carta#producto-waffle-fresas-helado) |
+| Archivo visual del local | [Entre cucharadas](https://la-rosinelda.vercel.app/galeria) · [Videos](https://la-rosinelda.vercel.app/galeria#videos) |
 | Acceso por rol | [Entrada del personal](https://la-rosinelda.vercel.app/login) · Administrador `admin@rosinelda.ec` / `Admin123!` · Cajero `cajero@rosinelda.ec` / `Cajero123!` |
 | Punto de venta, pago y facturación | [Caja](https://la-rosinelda.vercel.app/pos) · [Facturas](https://la-rosinelda.vercel.app/facturacion) · [Ejemplo de una venta de $6.27](#recorrido-de-la-venta) |
 | Catálogo, inventario y panel | [Catálogo](https://la-rosinelda.vercel.app/admin/catalogo) · [Inventario](https://la-rosinelda.vercel.app/admin/inventario) · [Panel](https://la-rosinelda.vercel.app/admin/panel) |
@@ -19,6 +20,8 @@ En «Todo» aparecen primero los productos con video. Las flechas laterales y el
 En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 
 «Ayuda» abre el chat de Rosi desde la barra inferior en móvil y desde la esquina inferior derecha en escritorio. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
+
+En «Te esperamos en Ibarra», pulsa «Explorar mapa» para acercarte al local o alejarte hasta ver Ecuador. Los botones Local, Ibarra, Imbabura y Ecuador cambian la escala. El mapa carga cartografía del propio sitio cuando lo abres. Las atribuciones y licencias están en [las fuentes del mapa](public/cartografia/fuentes.txt).
 
 La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 
@@ -222,7 +225,7 @@ El servidor calcula el IVA y los descuentos en centavos. En una sola transacció
 
 ## Identidad visual y uso de IA
 
-El material del concurso se conserva en la carpeta local `recursos_oficiales_concurso/`. Contiene las bases, el documento de branding, la guía visual, el logo vectorial, Myriad Pro Bold, piezas gráficas y veinte fotografías de producto. [Material original de La Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
+La carpeta local `recursos_oficiales_concurso/` conserva las bases, el documento de branding, la guía visual, el logo vectorial y Myriad Pro Bold. El álbum público recoge las 21 piezas de «Artes fotográficos», las 24 fotografías únicas de producto y los 22 videos. Cada pieza enlaza al original. [Material original de La Rosinelda](https://drive.google.com/drive/folders/1WhP_0C_lXEAQc6H4IK0sZdtAuNAv_fCa)
 
 Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vibe Pack pide aplicar la identidad suministrada y mostrar una interacción en la aplicación y en el pitch (p. 3). La guía específica de la heladería detalla los siete tonos de su logo, Myriad Pro y Open Sans como respaldo (pp. 1–2). La firma horizontal procede de la sección 05 del manual de marca. En la cabecera y el pie se usa la variante con letras blancas que aparece sobre fucsia en la portada del manual.
 
@@ -230,9 +233,9 @@ Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vi
 | --- | --- | --- | --- | --- | --- | --- |
 | `#61340E` | `#875C38` | `#D9C090` | `#BB1F34` | `#FBD356` | `#7DCBE3` | `#FFFFFF` |
 
-La navegación pública y el botón de Ayuda usan el rojo oficial del logo. El pie de página y la barra lateral del personal usan el marrón oficial. El rosa pálido de la portada y el pequeño detalle fucsia sobre el lema proceden de las piezas impresas de la marca.
+Myriad Pro Bold se usa en titulares y Open Sans en texto de lectura y etiquetas del mapa. La navegación pública y el botón de Ayuda llevan el rojo oficial del logo. El pie y la barra lateral del personal usan el marrón oficial. El documento de branding incluye una paleta de merchandising con fucsia `#E81F76` y especifica Harrington para la identidad gráfica. Las portadas del álbum conservan la tipografía, los colores y el encuadre de los artes entregados.
 
-El Drive incluye [20 videos individuales y dos montajes generales](https://drive.google.com/drive/folders/1JyISBocBttEAw_zro25TZTreVhTd1mZP). Dieciséis clips corresponden a productos de la carta actual. Se sirven desde Vercel Blob en H.264 de 800 × 450, con una copia local de respaldo. La carga de datos vincula los clips a sus productos en Turso. Para añadirlos a una base que ya tiene catálogo, ejecuta `npm run db:seed -- --product-videos`.
+El álbum reúne [20 videos individuales y dos montajes completos](https://drive.google.com/drive/folders/1JyISBocBttEAw_zro25TZTreVhTd1mZP), uno horizontal y otro vertical. Los videos se sirven desde Vercel Blob con respaldo local y se descargan al abrir el reproductor. Dieciséis clips también están en las fichas de los productos correspondientes de la carta. Para vincularlos en una base que ya tiene catálogo, ejecuta `npm run db:seed -- --product-videos`.
 
 Las fichas de la Copa Tropical, el Banana Split y el Heladito de Palo incluyen una segunda fotografía oficial. Para incorporar estas vistas a una base existente, ejecuta `npm run db:seed -- --gallery-photos`.
 
@@ -270,7 +273,7 @@ Tras superar las pruebas en `main`, GitHub Actions inicia tres máquinas nuevas.
 
 ## Infraestructura del concurso
 
-El [sitemap XML](https://la-rosinelda.vercel.app/sitemap.xml) enumera la portada y la carta completa en español e inglés. La carta se enlaza desde el pie de la portada y entrega productos, precios y descripciones en el HTML. [Carta en español](https://la-rosinelda.vercel.app/carta) · [Carta en inglés](https://la-rosinelda.vercel.app/en/menu)
+El [sitemap XML](https://la-rosinelda.vercel.app/sitemap.xml) enumera la portada, la carta completa y el álbum en español e inglés. La carta entrega productos, precios y descripciones en el HTML. [Carta en español](https://la-rosinelda.vercel.app/carta) · [Carta en inglés](https://la-rosinelda.vercel.app/en/menu)
 
 La propiedad de Google Search Console usa el prefijo de URL `https://la-rosinelda.vercel.app/`. El archivo de verificación en `public/` y la etiqueta en la portada permiten acreditar y conservar la propiedad. En Search Console, el informe «Sitemaps» permite enviar `sitemap.xml` y «Inspección de URLs» muestra si Google ya ha indexado una página. [Ayuda de Google sobre verificación](https://support.google.com/webmasters/answer/9008080?hl=es)
 

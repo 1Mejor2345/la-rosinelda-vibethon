@@ -3,18 +3,14 @@
   width: var(--signature-width, 9.625rem);
   max-width: 100%;
   height: auto;
-  --signature-name: light-dark(#61340e, #fff);
-  --signature-caption: light-dark(#7dcbe3, #fff);
 }
 .rosinelda-signature--reverse {
-  --signature-name: #fff;
-  --signature-caption: #fff;
+  color-scheme: dark;
 }
 .rosinelda-signature--sm { --signature-width: 8.25rem; }
 .rosinelda-signature--lg { --signature-width: 12rem; }
 @media print {
   .rosinelda-signature {
-    --signature-name: #61340e;
-    --signature-caption: #7dcbe3;
+    color-scheme: light;
   }
 }

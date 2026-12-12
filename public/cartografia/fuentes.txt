@@ -1,0 +1,33 @@
+La Rosinelda · Fuentes del mapa / Map sources
+
+El mapa sirve estos archivos desde la propia web. Los datos se han seleccionado y simplificado para mostrar la ubicación del local en cuatro escalas. Cartografía de referencia. Para indicaciones actualizadas, abre la ficha del local en Google Maps.
+
+Calles, carreteras, edificios, parques, lagos y localidades de Ibarra e Imbabura
+© OpenStreetMap contributors. Open Data Commons Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+Los extractos derivados pueden descargarse y reutilizarse bajo ODbL:
+https://la-rosinelda.vercel.app/cartografia/barrio.geojson
+https://la-rosinelda.vercel.app/cartografia/ibarra.geojson
+https://la-rosinelda.vercel.app/cartografia/imbabura.geojson
+Barrio: OpenStreetMap API 0.6, área (-78.1320, 0.3345, -78.1130, 0.3535).
+Ciudad: OpenStreetMap/Overpass, vías en (0.303, -78.171, 0.385, -78.088), con parques del centro y aguas circundantes.
+Red regional: vías primarias, troncales y secundarias en (-0.10, -78.80, 0.95, -77.75).
+
+Países y ciudades de referencia: Natural Earth, dominio público.
+https://www.naturalearthdata.com/about/terms-of-use/
+https://github.com/nvkelso/natural-earth-vector/tree/master/geojson
+Datasets: 1:50m Admin 0 – Countries, 1:10m Populated Places (Simple).
+
+Provincias del Ecuador: geoBoundaries gbOpen/ECU/ADM1, geoBoundaries y Wikimedia Commons.
+Licencia del conjunto: CC0 1.0 Universal.
+https://www.geoboundaries.org/api/current/gbOpen/ECU/ADM1/
+https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/ECU/ADM1/geoBoundaries-ECU-ADM1_simplified.geojson
+https://creativecommons.org/publicdomain/zero/1.0/
+Países, provincias y ciudades de referencia:
+https://la-rosinelda.vercel.app/cartografia/ecuador.geojson
+
+Marcador de La Rosinelda: 0.342831, -78.1209187.
+Ficha del local: https://maps.app.goo.gl/UY7VBBdhLwzWZHse6
+Motor del mapa: Leaflet 1.9.4, licencia BSD de dos cláusulas.
+https://leafletjs.com/

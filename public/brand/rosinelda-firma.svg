@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 270 76">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      :root { --signature-name: #fff; --signature-caption: #fff; }
+    }
+  </style>
   <!-- Horizontal signature from section 05, Variantes Branding. -->
   <symbol id="firma" viewBox="0 0 270 76">
     <path fill="var(--signature-caption,#7dcbe3)" d="M20.582,57.725L21.927,57.725L21.927,62.218L21.958,62.218C22.172,61.847 22.509,61.519 22.921,61.296C23.319,61.073 23.793,60.924 24.297,60.924C25.291,60.924 26.881,61.519 26.881,64.003L26.881,68.289L25.536,68.289L25.536,64.153C25.536,62.992 25.093,62.010 23.823,62.010C22.952,62.010 22.264,62.605 22.019,63.319C21.943,63.498 21.927,63.692 21.927,63.945L21.927,68.289L20.582,68.289L20.582,57.725Z"/>

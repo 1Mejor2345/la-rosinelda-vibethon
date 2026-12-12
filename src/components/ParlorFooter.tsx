@@ -22,6 +22,7 @@ export function ParlorFooter({ store, english = false }: { store: Store; english
         </address>
         <div className="footer-channels">
           <a href={publicPages.menu[english ? "en" : "es"]}>{english ? "Full menu" : "Carta completa"}</a>
+          <a href={publicPages.gallery[english ? "en" : "es"]}>{english ? "Photo & film album" : "Álbum de la heladería"}</a>
           {store.facebookUrl && <a href={store.facebookUrl} target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
               <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.4c0-3.03 1.8-4.71 4.53-4.71 1.32 0 2.7.24 2.7.24V7.9h-1.52c-1.5 0-1.97.94-1.97 1.9v2.27h3.35l-.54 3.49h-2.81V24C19.61 23.1 24 18.1 24 12.07Z" />

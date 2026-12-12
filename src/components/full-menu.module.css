@@ -69,5 +69,5 @@
 @media (max-width: 760px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
   .index img { max-height: 12rem; object-fit: cover; object-position: center 42%; }
-  .bar svg[role="img"], .bar a:first-child > svg { max-width: 32vw; }
+  .bar a:first-child > img { max-width: 32vw; }
 }

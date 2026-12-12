@@ -594,7 +594,7 @@
   padding-left: clamp(1rem, 2vw, 2rem);
   border-left: 1px solid #d680a5;
 }
-.footer-brand svg { width: clamp(7.25rem, 10vw, 9.5rem); }
+.footer-brand .rosinelda-signature { width: clamp(7.25rem, 10vw, 9.5rem); }
 @media (max-width: 940px) {
   .parlor-footer { padding: 1.25rem 5%; }
   .footer-layout {
@@ -621,7 +621,7 @@
     border: 0;
     border-top: 1px solid #d680a5;
   }
-  .footer-brand svg { width: 6.75rem; }
+  .footer-brand .rosinelda-signature { width: 6.75rem; }
 }
 @media screen {
   .help-widget { display: contents; }

@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { ParlorHeader } from "./ParlorHeader";
 import { ParlorFilm } from "./ParlorFilm";
 import { ParlorVisit } from "./ParlorVisit";
+import { AlbumPreview } from "./AlbumPreview";
 import { ParlorFooter } from "./ParlorFooter";
 import { CategoryStrip } from "./CategoryStrip";
 import "./storefront.css";
@@ -125,6 +126,7 @@ async function CatalogSections({ catalog: source, localized, english }: {
         promotions={data.promotions}
         iceCreamOfTheDay={data.iceCreamOfTheDay}
       />
+      <AlbumPreview english={english} />
       <ParlorVisit english={english} store={data.store} />
     </>
   );

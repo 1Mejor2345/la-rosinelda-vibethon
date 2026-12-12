@@ -1,30 +1,9 @@
-import Image from "next/image";
 import { ArrowUpRight, Clock3, MapPin } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
+import { NeighborhoodMap } from "./NeighborhoodMap";
 import "./parlor-visit.css";
 
 type Store = Awaited<ReturnType<typeof getPublicCatalogData>>["store"];
-
-function NeighborhoodMap({ href, english }: { href: string; english: boolean }) {
-  // Local cartography derived from OpenStreetMap. The pin uses the shop's Google Maps location.
-  return (
-    <figure className="parlor-location-map" aria-label={english ? "Location of La Rosinelda in Ibarra" : "Ubicación de La Rosinelda en Ibarra"}>
-      <a
-        className="parlor-location-art"
-        href={href}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={english ? "View La Rosinelda on Google Maps" : "Ver La Rosinelda en Google Maps"}
-        tabIndex={-1}
-      >
-        <Image src="/brand/mapa-ibarra.svg" alt="" width={520} height={260} loading="lazy" unoptimized />
-      </a>
-      <figcaption>
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
-      </figcaption>
-    </figure>
-  );
-}
 
 export function ParlorVisit({ store, english = false }: { store: Store; english?: boolean }) {
   const address = store.address
@@ -54,7 +33,7 @@ export function ParlorVisit({ store, english = false }: { store: Store; english?
             {english ? "View on Google Maps" : "Ver en Google Maps"} <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </div>
-        {atMappedAddress && <NeighborhoodMap href={mapLink} english={english} />}
+        {atMappedAddress && <NeighborhoodMap listing={mapLink} english={english} />}
       </div>
     </section>
   );
