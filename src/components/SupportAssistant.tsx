@@ -4,30 +4,22 @@ import dynamic from "next/dynamic";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, X } from "lucide-react";
 import { RosiPortrait } from "./RosiPortrait";
-import type { HelpSection } from "./RosiConversation";
+import { currentStorefrontSection, type StorefrontSection } from "./storefront-section";
+import "./support-assistant.css";
 
 const loadConversation = () => import("./RosiConversation");
 const Conversation = lazy(loadConversation);
 const PublicTour = dynamic(() => import("./RosiTour").then(module => module.RosiTour));
-const helpSections: HelpSection[] = ["portada", "catalogo", "arma-tu-helado", "promociones", "contacto", "contactanos"];
 const iconButton = "grid size-11 shrink-0 cursor-pointer place-items-center rounded-full hover:bg-white/15";
 
-function currentSection(): HelpSection {
-  const center = window.innerHeight / 2;
-  return helpSections.find(id => {
-    const bounds = document.getElementById(id)?.getBoundingClientRect();
-    return bounds && bounds.top <= center && bounds.bottom > center;
-  }) ?? "portada";
-}
-
-export function SupportAssistant({ english = false }: { english?: boolean }) {
+export function SupportAssistant({ english = false, page = "storefront" }: { english?: boolean; page?: "storefront" | "menu" | "album" }) {
   const openGuide = useRef(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [hasOpened, setHasOpened] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [section, setSection] = useState<HelpSection>("portada");
+  const [section, setSection] = useState<StorefrontSection>("portada");
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -55,7 +47,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
         onFocus={() => { void loadConversation().catch(() => {}); }}
         onPointerEnter={() => { void loadConversation().catch(() => {}); }}
         onClick={() => {
-          setSection(currentSection());
+          setSection(page === "menu" ? "catalogo" : page === "album" ? "galeria" : currentStorefrontSection());
           setHasOpened(true);
           dialog.current?.showModal();
           setIsOpen(true);
@@ -76,9 +68,9 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
           <div className="flex shrink-0 items-center gap-2 bg-[var(--brand-red)] px-3 py-2 text-white sm:gap-3 sm:px-4">
             <RosiPortrait pose="gatita" width={36} height={36} className="size-9 rounded-full bg-white object-contain" />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
-            <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
+            {page === "storefront" && <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
               <Route size={16} aria-hidden="true" />{english ? "Rosi’s tour" : "Guía de Rosi"}
-            </button>
+            </button>}
             <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
           {hasOpened && (

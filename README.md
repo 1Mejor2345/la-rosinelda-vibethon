@@ -19,13 +19,13 @@ En «Todo» aparecen primero los productos con video. Las flechas laterales y el
 
 En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 
-«Ayuda» abre el chat de Rosi desde la barra inferior en móvil y desde la esquina inferior derecha en escritorio. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
+El botón flotante «Ayuda» abre el chat de Rosi en la portada, la carta completa y el álbum. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
 En «Te esperamos en Ibarra», pulsa «Explorar mapa» para acercarte al local o alejarte hasta ver Ecuador. Los botones Local, Ibarra, Imbabura y Ecuador cambian la escala. El mapa carga cartografía del propio sitio cuando lo abres. Las atribuciones y licencias están en [las fuentes del mapa](public/cartografia/fuentes.txt).
 
 La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 
-La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior permite pasar de la carta al armador y a las promociones.
+La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior da acceso a la carta, al armador de helados, a las promociones y al álbum.
 
 ### Recorrido de la venta
 

@@ -1,20 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, Camera, ChevronDown, ExternalLink, Film, Play, X } from "lucide-react";
 import type { AlbumGroup, AlbumItem } from "@/lib/album";
 import styles from "./album.module.css";
 
 function MediaCard({ item, onOpen, english }: { item: AlbumItem; onOpen: () => void; english: boolean }) {
   const isFilm = item.group === "videos";
+  const seconds = Math.round(item.duration ?? 0);
   return <button type="button" className={styles.card} aria-haspopup="dialog" id={item.id} onClick={onOpen}>
-    <span className={styles.frame} data-portrait={item.height > item.width}>
+    <span className={styles.frame}>
       <Image src={item.preview} unoptimized width={item.width} height={item.height} alt="" loading="lazy" />
       {isFilm && <span className={styles.play}><Play size={18} fill="currentColor" aria-hidden="true" /></span>}
     </span>
     <span className={styles.caption}><span className="sr-only">{isFilm ? (english ? "Play " : "Reproducir ") : (english ? "Enlarge " : "Ampliar ")}</span>{item.title}
-      {isFilm && <small>{item.height > item.width ? "Vertical" : "Horizontal"} · {Math.floor((item.duration ?? 0) / 60)}:{String(Math.floor((item.duration ?? 0) % 60)).padStart(2, "0")}</small>}
+      {isFilm && <small>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</small>}
     </span>
   </button>;
 }
@@ -57,7 +58,7 @@ function Viewer({ items, position, select, close, english }: {
   return <dialog ref={dialog} className={styles.viewer} aria-labelledby="album-item-title"
     onCancel={event => { event.preventDefault(); close(); }} onKeyDown={keys}
     onClick={event => { if (event.target === dialog.current) close(); }}>
-    <div className={styles.viewerPanel}>
+    <div className={styles.viewerPanel} style={{ "--piece-ratio": item.width / item.height } as CSSProperties}>
       <header>
         <span>{position + 1} / {items.length}</span>
         <button type="button" ref={closeButton} aria-label={english ? "Close viewer" : "Cerrar visor"} onClick={close}><X size={21} /></button>
@@ -113,7 +114,7 @@ export function AlbumBrowser({ items, initialId, english }: { items: AlbumItem[]
     {groups.map(({ id, label }) => {
       const entries = items.filter(item => item.group === id);
       if (!entries.length) return null;
-      const limit = id === "videos" ? 5 : 6;
+      const limit = id === "videos" ? 4 : 6;
       function cards(list: AlbumItem[]) {
         return list.map(item => <MediaCard item={item} english={english} key={item.id} onOpen={() => open(item.id)} />);
       }
@@ -121,7 +122,7 @@ export function AlbumBrowser({ items, initialId, english }: { items: AlbumItem[]
         <div className={styles.sectionTitle}><h2 id={"heading-" + id}>{label}</h2>
           <span>{id === "videos" ? <Film size={17} /> : <Camera size={17} />} {entries.length}</span>
         </div>
-        <div className={styles.grid} data-lead={id === "videos"}>{cards(entries.slice(0, limit))}</div>
+        <div className={id === "videos" ? styles.filmSpread : styles.grid} data-opening>{cards(entries.slice(0, limit))}</div>
         {entries.length > limit && <details className={styles.more} open={entries.slice(limit).some(item => item.id === initialId) || undefined}>
           <summary>
             <span>{english ? "Show all" : "Ver"} {entries.length} {label.toLowerCase()}</span>

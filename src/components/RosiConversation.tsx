@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, CheckCircle2, Route, Send } from "lucide-react";
+import type { StorefrontSection } from "./storefront-section";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -18,6 +19,7 @@ const inputStyle = "w-full rounded-xl border border-[var(--text-muted)] bg-[var(
 const englishContexts = {
   portada: { greeting: "What would you like to know about the shop?", prompts: ["Specials", "Opening hours"] },
   catalogo: { greeting: "Can I help you choose something from the menu?", prompts: ["What do you recommend?", "Specials"] },
+  galeria: { greeting: "Spotted something you like in the album? Ask me about the menu.", prompts: ["Sundae prices", "Available flavors"] },
   "arma-tu-helado": { greeting: "Need a hand building your sundae?", prompts: ["How to build my sundae", "Opening hours"] },
   contacto: { greeting: "Planning a visit?", prompts: ["Get directions", "Opening hours"] },
   promociones: { greeting: "What would you like to know about our specials?", prompts: ["Specials", "Sundae prices"] },
@@ -26,6 +28,7 @@ const englishContexts = {
 const spanishContexts = {
   portada: { greeting: "¿Qué te gustaría saber de la heladería?", prompts: ["Promociones", "Horarios"] },
   catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "Promociones"] },
+  galeria: { greeting: "¿Viste algo que te gustó en el álbum? Pregúntame por la carta.", prompts: ["Precios de copas", "Sabores disponibles"] },
   "arma-tu-helado": { greeting: "¿Te ayudo con la mezcla que estás armando?", prompts: ["Cómo armar mi helado", "Horarios"] },
   contacto: { greeting: "¿Vienes a vernos?", prompts: ["Cómo llegar", "Horarios"] },
   promociones: { greeting: "¿Qué te gustaría saber sobre las ofertas?", prompts: ["Promociones", "Precios de copas"] },
@@ -37,12 +40,10 @@ const frequentQuestions = {
   en: ["Opening hours", "Get directions", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
 };
 
-export type HelpSection = keyof typeof spanishContexts;
-
 export default function RosiConversation({ english, isOpen, section }: {
   english: boolean;
   isOpen: boolean;
-  section: HelpSection;
+  section: StorefrontSection;
 }) {
   const context = (english ? englishContexts : spanishContexts)[section];
   const log = useRef<HTMLDivElement>(null);

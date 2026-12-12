@@ -8,6 +8,7 @@ import { publicPages, SITE_ORIGIN } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { FullMenuItems } from "./FullMenuItems";
 import { ThemeToggle } from "./ThemeToggle";
+import { SupportAssistant } from "./SupportAssistant";
 import styles from "./full-menu.module.css";
 
 export async function FullMenu({ english = false }: { english?: boolean }) {
@@ -43,6 +44,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
         </div>
         <FullMenuItems sections={sections} english={english} />
       </main>
+      <SupportAssistant english={english} page="menu" />
     </div>
   );
 }

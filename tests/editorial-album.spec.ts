@@ -38,3 +38,28 @@ test("el montaje vertical espera a que abras el visor y reproduce su respaldo en
   await expect(video).toHaveCount(0);
   await expect(portrait).toBeFocused();
 });
+
+test("cada encuadre ocupa su espacio en el mosaico y el visor", async ({ page }) => {
+  await page.route("**/*.mp4", route => route.abort());
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 800 });
+    await page.goto("/galeria#videos");
+    const feature = page.locator("#videos button:visible").first();
+    const portrait = page.locator("#film-coleccion-vertical");
+    for (const [card, ratio] of [[feature, 16 / 9], [portrait, 9 / 16]] as const) {
+      const image = card.locator("img");
+      await image.scrollIntoViewIfNeeded();
+      await image.evaluate(el => (el as HTMLImageElement).decode());
+      for (const element of [image, image.locator("..")]) {
+        const box = await element.boundingBox();
+        expect(box!.width / box!.height).toBeCloseTo(ratio, 2);
+      }
+    }
+    const cover = page.locator("#cover-portada-1-01");
+    await cover.click();
+    const enlarged = page.getByRole("dialog").getByRole("img");
+    const screen = await enlarged.locator("..").boundingBox();
+    expect(screen!.width / screen!.height).toBeCloseTo(4 / 5, 2);
+    await page.keyboard.press("Escape");
+  }
+});

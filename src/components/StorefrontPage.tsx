@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { ParlorHeader } from "./ParlorHeader";
+import { SupportAssistant } from "./SupportAssistant";
 import { ParlorFilm } from "./ParlorFilm";
 import { ParlorVisit } from "./ParlorVisit";
 import { AlbumPreview } from "./AlbumPreview";
@@ -51,6 +52,7 @@ export function StorefrontPage({ english = false }: { english?: boolean }) {
         </Suspense>
       </main>
       <Suspense fallback={null}><Footer catalog={localized} english={english} /></Suspense>
+      <SupportAssistant english={english} />
     </div>
   );
 }

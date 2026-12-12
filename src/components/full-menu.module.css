@@ -67,7 +67,19 @@
   .index { position: sticky; top: 1.5rem; }
 }
 @media (max-width: 760px) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 1.7rem; }
-  .index img { max-height: 12rem; object-fit: cover; object-position: center 42%; }
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 1.35rem; padding-block: .75rem 5rem; }
+  .index {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(5.4rem, 26vw, 10rem);
+    grid-template-areas: "back back" "title portrait" "prices portrait" "categories categories";
+    column-gap: .9rem;
+    align-items: center;
+  }
+  .back { grid-area: back; justify-self: start; }
+  .index h1 { grid-area: title; align-self: end; margin: .25rem 0; font-size: clamp(2.15rem, 8.3vw, 3.4rem); }
+  .priceNote { grid-area: prices; align-self: start; margin: 0; font-size: .86rem; }
+  .index img { grid-area: portrait; width: 100%; aspect-ratio: 1; object-fit: cover; object-position: center; border-radius: .8rem; }
+  .index nav { grid-area: categories; margin-top: .9rem; gap: .25rem; }
+  .index nav a { min-height: 44px; padding: .35rem .65rem; }
   .bar a:first-child > img { max-width: 32vw; }
 }

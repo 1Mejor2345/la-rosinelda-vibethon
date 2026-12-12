@@ -24,16 +24,39 @@
 .sectionTitle span { font-variant-numeric: tabular-nums; font-weight: 650; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: clamp(1rem, 2.5vw, 2rem); }
 .card { display: block; width: 100%; min-width: 0; text-align: start; cursor: pointer; }
-.frame { display: grid; place-items: center; position: relative; overflow: hidden; background: light-dark(#eee4d0, #42323a); }
-.frame img { width: 100%; height: 100%; object-fit: contain; }
-.group[data-media="portadas"] .frame { aspect-ratio: 4 / 5; }
-.group:is([data-media="fotografias"], [data-media="videos"]) .frame { aspect-ratio: 16 / 9; }
-.grid[data-lead="true"] > .card:first-child { grid-column: span 2; }
-.grid[data-lead="true"] > .card:nth-child(2) .frame { aspect-ratio: 8 / 9; background: light-dark(#c6e9f1, #27434c); }
+.frame { display: block; position: relative; }
+.frame img { display: block; width: 100%; height: auto; }
 .play { position: absolute; bottom: .7rem; left: .7rem; display: grid; place-items: center; width: 42px; aspect-ratio: 1; color: white; background: #481d23e8; border-radius: 50%; border: 1px solid #fff9; }
 .caption { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .1rem .4rem; margin-top: .4rem; font-size: clamp(1.06rem, 1.6vw, 1.45rem); line-height: 1.14; }
 .caption small { font: 500 .8rem/1.4 var(--font-ui), sans-serif; }
 .card:hover .caption { text-decoration: underline; text-underline-offset: .2em; }
+
+/* A widescreen film, a portrait reel and two stacked clips share one contact sheet.
+   Their native widths at the same overall height are 16/9, 9/16 and 8/9. */
+.filmSpread {
+  display: grid; grid-template-columns: minmax(0, 256fr) minmax(0, 81fr) minmax(0, 128fr);
+  grid-template-areas: "wide portrait upper" "wide portrait lower";
+  background: #231c20; color: white;
+}
+.filmSpread > .card { position: relative; align-self: start; }
+.filmSpread > .card:first-child { grid-area: wide; }
+.filmSpread > .card:nth-child(2) { grid-area: portrait; }
+.filmSpread > .card:nth-child(3) { grid-area: upper; }
+.filmSpread > .card:nth-child(4) { grid-area: lower; }
+.filmSpread .frame { overflow: hidden; }
+.filmSpread .frame::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  box-shadow: inset 0 0 0 1px #fff5;
+  background: linear-gradient(0deg, #1e1418f2, #1e14189c 20%, transparent 54%);
+}
+.filmSpread .play { z-index: 1; bottom: auto; top: .6rem; left: .6rem; }
+.filmSpread .caption {
+  position: absolute; inset: auto 0 0; padding: clamp(.5rem, 1.3vw, 1.1rem); margin: 0;
+  align-items: end; font-size: clamp(.98rem, 1.65vw, 1.55rem); line-height: 1.02; text-shadow: 0 1px 3px #21151a;
+}
+.filmSpread .caption small { line-height: 1.05; font-variant-numeric: tabular-nums; }
+.filmSpread > .card:first-child .caption { font-size: clamp(1.5rem, 3vw, 2.7rem); }
+.filmSpread > .card:focus-visible { z-index: 1; outline: 3px solid var(--brand-yellow); outline-offset: -4px; }
 .more { margin-top: 1.5rem; }
 .more summary { width: fit-content; min-height: 44px; cursor: pointer; color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: .25em; }
 .more summary::-webkit-details-marker { display: none; }
@@ -42,9 +65,10 @@
 .more[open] summary svg { rotate: 180deg; }
 .page :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .bar :focus-visible { outline-color: var(--brand-yellow); }
-.viewer { inset: 0; margin: auto; padding: 0; width: min(92vw, 63rem); max-width: none; max-height: 96dvh; border: 0; border-radius: .85rem; background: #241b20; color: white; overscroll-behavior: contain; }
+.viewer { inset: 0; margin: auto; padding: 0; width: fit-content; max-width: 96vw; max-height: 98dvh; border: 0; overscroll-behavior: contain; }
+.viewer:modal { background: transparent; color: white; }
 .viewer::backdrop { background: #180e14e8; }
-.viewerPanel { display: grid; }
+.viewerPanel { display: grid; min-width: min(19rem, 96vw); }
 .viewerPanel header, .viewerPanel footer { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .3rem .75rem; }
 .viewerPanel header span { padding-left: .45rem; font-size: .85rem; font-variant-numeric: tabular-nums; }
 .viewerPanel button { min-width: 44px; min-height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; }
@@ -53,7 +77,7 @@
 .viewerPanel footer { text-align: center; padding-block: .55rem .8rem; }
 .viewerPanel h2 { font-size: clamp(1.12rem, 2.4vw, 1.8rem); line-height: 1.1; }
 .viewerPanel footer a { text-decoration: underline; text-underline-offset: .2em; min-height: 28px; font-size: .85rem; }
-.screen { display: grid; place-items: center; width: 100%; height: min(72dvh, 47rem); background: #171317; touch-action: pan-y pinch-zoom; }
+.screen { display: grid; place-items: center; justify-self: center; width: min(96vw, 70rem, calc((96dvh - 8.5rem) * var(--piece-ratio))); aspect-ratio: var(--piece-ratio); background: #171317; touch-action: pan-y pinch-zoom; }
 .screen img, .screen video { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .viewer :focus-visible { outline: 3px solid var(--brand-yellow); outline-offset: -2px; }
 .filmError { padding: 2rem; text-align: center; }
@@ -63,11 +87,11 @@
   .bar > div { gap: .6rem; }
   .bar a:first-child > img { max-width: 35vw; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem .8rem; }
-  .grid[data-lead="true"] > .card:first-child { grid-column: span 1; }
-  .grid[data-lead="true"] > .card:nth-child(-n+2) .frame { aspect-ratio: 4 / 5; background: light-dark(#c6e9f1, #27434c); }
+  .group[data-media="fotografias"] .grid[data-opening] > .card:nth-child(3n + 1) { grid-column: 1 / -1; }
+  .filmSpread { grid-template-columns: minmax(0, 81fr) minmax(0, 128fr); grid-template-areas: "wide wide" "portrait upper" "portrait lower"; }
+  .filmSpread .play { width: 27px; left: .35rem; top: .35rem; }
+  .filmSpread .play svg { width: 13px; height: 13px; }
+  .filmSpread .caption { display: grid; gap: .2rem; }
   .contents { gap: .35rem; } .contents a { padding-inline: .65rem; font-size: .9rem; }
-  .viewer { width: 96vw; }
-  .screen { height: min(69dvh, 125vw); }
   .play { width: 33px; left: .4rem; bottom: .4rem; }
 }
-@media (max-height: 480px) { .screen { height: calc(95dvh - 8.3rem); } }

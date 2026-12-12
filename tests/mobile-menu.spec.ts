@@ -4,18 +4,27 @@ for (const [width, height, home, menu, helpLabel] of [
   [320, 568, "/", "/carta", "Ayuda de Rosi"],
   [390, 844, "/en", "/en/menu", "Help from Rosi"],
 ] as const) {
-  test(`la ayuda comparte la barra y la carta completa abre desde ${width}px`, async ({ page }) => {
+  test(`el álbum está en la barra y la ayuda flota al navegar a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto(home);
 
     const dock = page.locator("#parlor-main-nav");
-    const help = dock.getByRole("button", { name: helpLabel });
-    await expect(help).toBeVisible();
+    const help = page.getByRole("button", { name: helpLabel });
+    await expect(dock.getByRole("link")).toHaveCount(4);
+    await expect(dock.getByRole("button")).toHaveCount(0);
+    const album = dock.getByRole("link", { name: home === "/" ? "Álbum" : "Album", exact: true });
+    await album.click();
+    await expect(album).toHaveAttribute("aria-current", "location");
     await expect.poll(async () => {
       const bar = await dock.boundingBox();
       const button = await help.boundingBox();
-      return !!bar && !!button && button.y >= bar.y && button.y + button.height <= bar.y + bar.height + 1;
+      return !!bar && !!button && button.y > 0 && button.y + button.height < bar.y && button.width >= 44 && button.height >= 44;
     }).toBe(true);
+    await help.click();
+    await expect(page.getByText(home === "/" ? /¿Viste algo que te gustó en el álbum/ : /Spotted something you like in the album/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    const contact = page.locator("#contactanos");
+    await expect(contact.locator('a[href*="carta"], a[href*="menu"], a[href*="galeria"], a[href*="gallery"]')).toHaveCount(0);
 
     await dock.locator('a[href="#catalogo"]').click();
     const catalog = page.locator("#catalogo");
@@ -32,6 +41,16 @@ for (const [width, height, home, menu, helpLabel] of [
     await expect(page.getByRole("listitem").first()).toBeVisible();
   });
 }
+
+test("al abrir el álbum en una tableta alta sigue activo aunque el pie también esté visible", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto("/");
+  const link = page.locator('#parlor-main-nav a[href="#galeria"]');
+  await link.click();
+  await expect(page.locator("#contactanos")).toBeInViewport();
+  await expect(link).toHaveAttribute("aria-current", "location");
+  await expect(page.locator(".nav-language")).toHaveAttribute("href", "/en#galeria");
+});
 
 test("las flechas de la carta conservan el foco al cambiar de página con el teclado", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -112,17 +131,24 @@ test.describe("gestos táctiles en La carta", () => {
       const previous = catalog.getByRole("button", { name: "Productos anteriores" });
       const next = catalog.getByRole("button", { name: "Productos siguientes" });
       await expect(previous).toHaveAttribute("aria-disabled", "true");
-      await expect.poll(() => list.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(width === 320 ? 1 : 2);
+      await expect(list.getByRole("button")).toHaveCount(4);
+      await expect.poll(() => list.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(" ").length)).toBe(2);
       const [grid, left, right] = await Promise.all([list.boundingBox(), previous.boundingBox(), next.boundingBox()]);
       if (!grid || !left || !right) throw new Error("Faltan las tarjetas o sus controles");
-      expect(left.x).toBeGreaterThanOrEqual(0);
-      expect(left.x + left.width).toBeLessThanOrEqual(grid.x);
-      expect(right.x).toBeGreaterThanOrEqual(grid.x + grid.width - 1);
-      expect(right.x + right.width).toBeLessThanOrEqual(width);
+      expect(Math.abs(left.x - grid.x)).toBeLessThan(1);
+      expect(Math.abs(right.x + right.width - grid.x - grid.width)).toBeLessThan(1);
+      const [firstRow, secondRow, photo] = await Promise.all([
+        first.boundingBox(), list.getByRole("button").nth(2).boundingBox(), first.locator("img").boundingBox(),
+      ]);
+      if (!firstRow || !secondRow || !photo) throw new Error("Faltan las filas o la foto");
+      expect(photo.width / photo.height).toBeCloseTo(16 / 9, 1);
+      await expect(first.locator("img")).toHaveCSS("object-fit", "contain");
       for (const button of [left, right]) {
         expect(button.width).toBeGreaterThanOrEqual(44);
         expect(button.height).toBeGreaterThanOrEqual(44);
         expect(Math.abs(button.y + button.height / 2 - grid.y - grid.height / 2)).toBeLessThan(1);
+        expect(button.y).toBeGreaterThanOrEqual(firstRow.y + firstRow.height - 1);
+        expect(button.y + button.height).toBeLessThanOrEqual(secondRow.y + 1);
       }
 
       const finger = await page.context().newCDPSession(page);

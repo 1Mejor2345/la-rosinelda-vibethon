@@ -4,6 +4,7 @@ import { publicPages } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { ThemeToggle } from "./ThemeToggle";
 import { AlbumBrowser } from "./AlbumBrowser";
+import { SupportAssistant } from "./SupportAssistant";
 import styles from "./album.module.css";
 
 export function AlbumPage({ english = false, initialId }: { english?: boolean; initialId?: string }) {
@@ -28,5 +29,6 @@ export function AlbumPage({ english = false, initialId }: { english?: boolean; i
       <p className={styles.intro}>{english ? "The visual archive of La Rosinelda, Ibarra." : "El archivo visual de La Rosinelda, Ibarra."}</p>
       <AlbumBrowser items={items} initialId={selected?.id} english={english} />
     </main>
+    <SupportAssistant english={english} page="album" />
   </div>;
 }

@@ -2,10 +2,7 @@
 .layout { width: min(90%, 76rem); margin-inline: auto; display: grid; grid-template-columns: minmax(0, .83fr) minmax(0, 1.17fr); align-items: center; gap: clamp(1.1rem, 5vw, 5rem); }
 .album .copy h2 { margin: 0; font: 700 clamp(3.3rem, 6.6vw, 6.5rem)/.88 var(--font-display), sans-serif; letter-spacing: -.065em; max-width: 9ch; }
 .copy p { margin-top: 1.2rem; font-size: clamp(1rem, 1.45vw, 1.25rem); max-width: 33ch; line-height: 1.45; }
-.links { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; margin-top: 1.4rem; }
-.links a { display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; font-weight: 700; }
-.open { padding: .7rem 1.05rem; background: var(--brand-red); color: white; border-radius: 2rem; }
-.films { text-decoration: underline; text-underline-offset: .23em; }
+.open { display: inline-flex; align-items: center; min-height: 44px; gap: .55rem; margin-top: 1.4rem; padding: .7rem 1.05rem; background: var(--brand-red); color: white; border-radius: 2rem; font-weight: 700; }
 .prints { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 1.1rem .7rem; }
 .prints a { display: block; background: #fff; padding: clamp(.3rem, .6vw, .6rem); box-shadow: .25rem .5rem .8rem #331a122b; }
 .prints a:first-child { z-index: 1; transform: rotate(-5deg) translateX(2%); }
@@ -19,6 +16,6 @@
   .layout { grid-template-columns: 1fr; }
   .album .copy h2 { max-width: none; font-size: clamp(2.65rem, 8.4vw, 3.8rem); }
   .copy p { margin-top: .7rem; max-width: 40ch; }
-  .links { margin-top: .8rem; }
+  .open { margin-top: .8rem; }
   .prints { width: min(100%, 31rem); justify-self: center; }
 }

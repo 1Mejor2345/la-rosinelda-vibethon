@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { ArrowRight, Play } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { editorialPhotos } from "@/lib/editorial-photos";
 import { publicPages } from "@/lib/public-seo";
 import styles from "./album-preview.module.css";
@@ -14,10 +14,7 @@ export function AlbumPreview({ english }: { english: boolean }) {
         <h2 id="album-title">{english ? "Between scoops" : "Entre cucharadas"}</h2>
         <p>{english ? "Original posters, photographs and films from our ice cream shop in Ibarra." :
           "Las portadas originales, las fotografías y los videos de nuestra heladería en Ibarra."}</p>
-        <div className={styles.links}>
-          <a className={styles.open} href={gallery}>{english ? "Open the album" : "Abrir el álbum"} <ArrowRight size={18} /></a>
-          <a className={styles.films} href={gallery + "#videos"}><Play size={16} />{english ? "Watch the films" : "Ver los videos"}</a>
-        </div>
+        <a className={styles.open} href={gallery}>{english ? "Open the album" : "Abrir el álbum"} <ArrowUpRight size={18} aria-hidden="true" /></a>
       </div>
       <div className={styles.prints}>
         {covers.map(photo => photo && <a key={photo.id} href={gallery + "?pieza=cover-" + encodeURIComponent(photo.id)}

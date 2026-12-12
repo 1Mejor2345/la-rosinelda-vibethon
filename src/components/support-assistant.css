@@ -1,0 +1,102 @@
+@media screen {
+  .help-widget { display: contents; }
+}
+.help-launcher {
+  position: fixed;
+  z-index: 30;
+  right: var(--help-right, max(1rem, env(safe-area-inset-right)));
+  bottom: var(--dock-offset, max(1rem, env(safe-area-inset-bottom)));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .5rem;
+  width: var(--help-width, 7.5rem);
+  min-height: 3.5rem;
+  padding: .25rem .65rem .25rem .25rem;
+  border: 2px solid light-dark(#fff8ec, #ffcfdf);
+  border-radius: 99px;
+  background: var(--brand-red);
+  color: white;
+  box-shadow: 0 2px 9px #45142b45;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+}
+.help-launcher:focus-visible { outline: 3px solid var(--brand-yellow); outline-offset: 2px; }
+.rosi-chat {
+  --chat-gap: clamp(.5rem, 2vw, 1.25rem);
+  --chat-bottom: max(var(--chat-gap), env(safe-area-inset-bottom));
+  position: fixed;
+  inset: auto max(var(--chat-gap), env(safe-area-inset-right)) calc(var(--chat-bottom) + var(--rosi-keyboard, 0px)) auto;
+  margin: 0;
+  width: min(32rem, calc(100% - 2 * var(--chat-gap)));
+  max-width: none;
+  max-height: none;
+  --bg-surface: light-dark(#fff, #291e28);
+  --bg-subtle: light-dark(#fff2f5, #3a2a38);
+  --border-subtle: light-dark(#d9c090, #916e81);
+  --text-main: light-dark(#61340e, #fff);
+  --text-muted: light-dark(#875c38, #dfcbd5);
+}
+.rosi-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(var(--rosi-visible-height, 100dvh) - var(--chat-bottom) - max(var(--chat-gap), env(safe-area-inset-top)) - 2px);
+}
+.rosi-panel:has([data-chat-expanded="true"]) { height: min(48rem, 88dvh); }
+#rosi-chat-title { font: 700 1.2rem/1.22 var(--font-display), sans-serif; letter-spacing: -.02em; margin: 0; }
+.rosi-chat-guide {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 36px;
+  padding: .35rem .7rem;
+  border: 1px solid #e8aeca;
+  border-radius: 99px;
+  color: white;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: .84rem;
+  font-weight: 650;
+}
+.rosi-chat-guide:hover { background: #75123f; }
+.rosi-chat-guide:focus-visible { outline: 3px solid #fbd356; outline-offset: 2px; }
+@media(prefers-reduced-motion:no-preference) {
+  .help-launcher img {transition:transform .28s ease-out;}
+  .help-launcher:is(:hover,:focus-visible) img {transform:rotate(-9deg);}
+}
+.help-launcher:hover {
+  background: #841044;
+}
+.help-launcher img {
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  object-fit: contain;
+  background: #fff8e9;
+  border-radius: 50%;
+}
+@media (max-width: 1320px) {
+  .help-launcher {
+    width: var(--help-width, 3.625rem);
+    right: var(--help-right, max(.5rem, env(safe-area-inset-right)));
+    min-height: 4rem;
+    flex-direction: column;
+    gap: 2px;
+    padding: .1875rem;
+    border-radius: 1.15rem;
+    font-size: .8125rem;
+  }
+  .help-launcher img { width: 2.375rem; height: 2.375rem; }
+}
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  .help-launcher {
+    width: 3.25rem;
+    min-height: 3.25rem;
+    border-radius: 1rem;
+    gap: 1px;
+    font-size: .75rem;
+  }
+  .help-launcher img { width: 1.8rem; height: 1.8rem; }
+}

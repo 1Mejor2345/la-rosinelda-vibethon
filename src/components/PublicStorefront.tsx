@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import Link from "next/link";
 import { CatalogPhoto } from "./CatalogPhoto";
 import dynamic from "next/dynamic";
@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  SquareArrowOutUpRight,
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
@@ -28,12 +29,16 @@ function hasVideo(product: Product) {
 
 function measureMenu(list: HTMLDivElement) {
   const style = getComputedStyle(list);
+  if (!list.clientHeight || style.gridTemplateColumns === "none") return null;
+  const columns = style.gridTemplateColumns.split(" ").length;
+  const fixedRows = Number(style.getPropertyValue("--menu-page-rows"));
+  if (fixedRows > 0) return { rows: fixedRows, columns };
   const rowHeight = parseFloat(style.gridAutoRows);
-  if (!list.clientHeight || !rowHeight || style.gridTemplateColumns === "none") return null;
+  if (!rowHeight) return null;
   const rowGap = parseFloat(style.rowGap) || 0;
   return {
     rows: Math.max(1, Math.floor((list.clientHeight + rowGap) / (rowHeight + rowGap))),
-    columns: style.gridTemplateColumns.split(" ").length,
+    columns,
   };
 }
 
@@ -161,15 +166,9 @@ export function PublicStorefront({
             <h2 id="menu-title">
               {english ? "The menu" : "La carta"}
             </h2>
-            {suggested && (
-              <button
-                type="button"
-                className="menu-pick"
-                onClick={event => openDetail(suggested, event.currentTarget)}
-              >
-                {english ? "Today’s pick" : "Sugerencia de hoy"} <ArrowUpRight size={16} />
-              </button>
-            )}
+            <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
+              {english ? "Full menu" : "Carta completa"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
+            </Link>
           </div>
           <div
             className="menu-filters"
@@ -211,7 +210,7 @@ export function PublicStorefront({
                     event.stopPropagation();
                   }
                 }}
-                style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+                style={{ "--measured-rows": rows } as CSSProperties}>
                 {pageProducts.map((p) => (
                   <button
                     type="button"
@@ -222,17 +221,17 @@ export function PublicStorefront({
                   >
                     <span className="menu-thumb">
                       <CatalogPhoto src={p.imageUrl}
-                        sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 355px) 68vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
-                      <span className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
+                        sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
                     </span>
                     <span className="menu-text">
-                      <span className="tile-meta">
+                      <span className="tile-meta" data-sold-out={p.maxProducible <= 0 || undefined}>
                         {p.maxProducible <= 0
                           ? (english ? "Sold out" : "Agotado")
                           : categories.find((c) => c.id === p.category)?.label}
                       </span>
                       <strong>{p.name}</strong>
                     </span>
+                    <span className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
                   </button>
                 ))}
               </div>
@@ -246,17 +245,20 @@ export function PublicStorefront({
             </div>
           )}
           {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
-          {pageProducts.length > 0 && (
-            <div className="menu-pages">
-              <span aria-live="polite" aria-atomic="true">
-                {pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length}
-                <span className="sr-only"> {english ? "products" : "productos"}</span>
-              </span>
-              <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
-                {english ? "Full menu" : "Carta completa"} <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </div>
-          )}
+          <div className="menu-pages">
+            <span className="sr-only" aria-live="polite" aria-atomic="true">
+              {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
+            </span>
+            {suggested && (
+              <button
+                type="button"
+                className="menu-pick"
+                onClick={event => openDetail(suggested, event.currentTarget)}
+              >
+                {english ? "Today’s pick" : "Sugerencia de hoy"} <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </section>
         <SundaeStudio english={english} products={products} ivaRateBps={ivaRateBps} />
         <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
