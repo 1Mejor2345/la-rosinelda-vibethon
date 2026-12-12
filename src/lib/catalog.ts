@@ -2,6 +2,7 @@ import { getCatalogImageUrl } from "@/lib/catalog-image";
 import type { ResultSet } from "@libsql/client";
 import { ensureDb, parseTaxRateBps } from "@/db/client";
 import { getEcuadorTodayBoundsIso } from "./time";
+import { dailyMenuPick } from "./menu-products";
 
 export interface RecipeItemDto {
   supplyId: number;
@@ -120,6 +121,12 @@ export async function getPosCatalog(previousRevision?: string): Promise<PosCatal
   };
 }
 
+export const dailyUnitsSql = `SELECT si.product_id, SUM(si.quantity) AS units
+  FROM sale_items si
+  JOIN sales s ON s.id = si.sale_id
+  WHERE s.status = 'completed' AND s.created_at >= ? AND s.created_at < ?
+  GROUP BY si.product_id`;
+
 export async function getPublicCatalogData() {
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
@@ -133,17 +140,7 @@ export async function getPublicCatalogData() {
        WHERE pr.active = 1 AND (pr.product_id IS NULL OR p.active = 1)
        ORDER BY pr.id DESC`,
     "SELECT key, value FROM settings",
-    {
-      sql: `SELECT si.product_id, p.name AS product_name, p.image_url, p.price_cents, SUM(si.quantity) AS units
-       FROM sale_items si
-       JOIN sales s ON s.id = si.sale_id
-       JOIN products p ON p.id = si.product_id
-       WHERE s.status = 'completed' AND p.active = 1 AND s.created_at >= ? AND s.created_at < ?
-       GROUP BY si.product_id
-       ORDER BY units DESC, si.product_id
-       LIMIT 1`,
-      args: [startIso, endIso],
-    },
+    { sql: dailyUnitsSql, args: [startIso, endIso] },
     "SELECT v.product_id, v.url FROM product_videos v JOIN products p ON p.id = v.product_id WHERE p.active = 1",
     `SELECT m.product_id, m.kind, m.url FROM product_gallery_media m JOIN products p ON p.id = m.product_id
      WHERE p.active = 1 ORDER BY m.product_id, m.position`,
@@ -164,7 +161,7 @@ export async function getPublicCatalogData() {
     settingsMap[String(r.key)] = String(r.value);
   }
 
-  const star = topRes.rows[0];
+  const star = dailyMenuPick(products, new Map(topRes.rows.map(row => [Number(row.product_id), Number(row.units)])));
   return {
     store: {
       name: settingsMap.store_name || "La Rosinelda",
@@ -204,11 +201,11 @@ export async function getPublicCatalogData() {
     })),
     iceCreamOfTheDay: star
       ? {
-          id: Number(star.product_id),
-          name: String(star.product_name),
-          imageUrl: getCatalogImageUrl(star.image_url),
-          priceCents: Number(star.price_cents),
-          unitsSold: Number(star.units),
+          id: star.product.id,
+          name: star.product.name,
+          imageUrl: star.product.imageUrl,
+          priceCents: star.product.priceCents,
+          unitsSold: star.unitsSold,
         }
       : null,
   };

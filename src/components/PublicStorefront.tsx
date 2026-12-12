@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   SquareArrowOutUpRight,
+  Star,
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
@@ -171,6 +172,23 @@ export function PublicStorefront({
             <h2 id="menu-title">
               {english ? "The menu" : "La carta"}
             </h2>
+            {suggested && iceCreamOfTheDay && (
+              <button
+                type="button"
+                className="menu-pick"
+                aria-haspopup="dialog"
+                onClick={event => openDetail(suggested, event.currentTarget)}
+              >
+                <Star size={17} fill="currentColor" aria-hidden="true" />
+                <span>
+                  <small>{iceCreamOfTheDay.unitsSold > 0
+                    ? (english ? "Today’s pick" : "Recomendado del día")
+                    : (english ? "House pick" : "Sugerencia de la casa")}</small>
+                  <strong>{suggested.name}</strong>
+                </span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            )}
             <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
               {english ? "Order for pickup" : "Pedir para recoger"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
             </Link>
@@ -244,20 +262,9 @@ export function PublicStorefront({
             </div>
           )}
           {!filtered.length && !vessel && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
-          <div className="menu-pages">
-            <span className="sr-only" aria-live="polite" aria-atomic="true">
-              {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
-            </span>
-            {!vessel && suggested && (
-              <button
-                type="button"
-                className="menu-pick"
-                onClick={event => openDetail(suggested, event.currentTarget)}
-              >
-                {english ? "Today’s pick" : "Sugerencia de hoy"} <ArrowUpRight size={16} aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
+          </span>
         </section>
         <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
         <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />

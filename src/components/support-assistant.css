@@ -92,16 +92,78 @@
   .help-launcher img { width: 2rem; height: 2rem; }
 }
 .rosi-launch-label { line-height: 1; }
-.rosi-questions { display: grid; gap: .45rem; padding: .35rem 1rem .85rem; }
-.rosi-questions button { display: inline-flex; align-items: center; justify-content: space-between; gap: .45rem; min-height: 40px; padding: .45rem .75rem; border: 1px solid var(--border-subtle); border-radius: .8rem; font-weight: 650; font-size: .88rem; cursor: pointer; text-align: start; }
-.rosi-questions button:hover { background: var(--bg-subtle); }
-.rosi-questions button:disabled { opacity: .65; }
-.rosi-questions svg { flex: none; }
-.rosi-questions > div:first-child { display: grid; gap: .35rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.rosi-questions summary { min-height: 40px; align-content: center; cursor: pointer; font-size: .9rem; font-weight: 700; }
-.rosi-secondary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
-.rosi-secondary details[open] { width: 100%; }
-.rosi-secondary button.rosi-message { border: 0; text-decoration: underline; text-underline-offset: 3px; }
+.rosi-questions {
+  flex: none;
+  padding: .45rem .75rem .55rem;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.rosi-shortcuts, .rosi-carousel, .rosi-questions button {
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+}
+.rosi-shortcuts {
+  justify-content: space-between;
+  margin-bottom: .35rem;
+  color: var(--text-muted);
+}
+.rosi-questions button {
+  justify-content: center;
+  flex: none;
+  min-height: 2.25rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+.rosi-questions button:focus-visible { outline: 2px solid var(--brand-berry-ink); outline-offset: -3px; }
+.rosi-message {
+  padding: .35rem .75rem;
+  font-weight: 700;
+  color: var(--brand-berry-ink);
+  background: var(--bg-subtle);
+}
+.rosi-carousel > button {
+  width: 2.25rem;
+  background: var(--bg-subtle);
+  color: var(--brand-berry-ink);
+}
+.rosi-carousel > button:disabled { opacity: .4; cursor: default; }
+.rosi-prompts {
+  display: flex;
+  gap: .4rem;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  user-select: none;
+  cursor: grab;
+  mask-image: linear-gradient(to right, var(--left-edge, transparent), #000 1rem, #000 calc(100% - 1rem), var(--right-edge, transparent));
+}
+.rosi-carousel > button:disabled + .rosi-prompts { --left-edge: #000; }
+.rosi-prompts:has(+ button:disabled) { --right-edge: #000; }
+.rosi-prompts::-webkit-scrollbar { display: none; }
+.rosi-prompts button {
+  padding: .4rem .8rem;
+  min-height: 2.5rem;
+  max-width: 100%;
+  line-height: 1.2;
+  border: 1px solid var(--border-subtle);
+}
+.rosi-prompts button[aria-disabled="true"] { opacity: .6; cursor: progress; }
+.rosi-prompts:active, .rosi-prompts:active button { cursor: grabbing; }
+@media (hover: hover) {
+  .rosi-questions button:enabled:not([aria-disabled="true"]):hover {
+    background: var(--brand-red);
+    color: #fff;
+    border-color: var(--brand-red);
+    outline-color: #fff;
+  }
+}
+@media (max-width: 375px) {
+  .rosi-questions { padding-inline: .5rem; font-size: .8125rem; }
+  .rosi-prompts button { padding-inline: .55rem; }
+}
 .rosi-typing { display: inline-flex; align-items: center; gap: .45rem; color: var(--text-muted); font-size: .9rem; }
 .rosi-typing i { width: .35rem; height: .35rem; border-radius: 100%; background: currentColor; box-shadow: .5rem 0, 1rem 0; }
 @media (prefers-reduced-motion: no-preference) {

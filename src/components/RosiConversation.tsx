@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Mail, Route, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Mail, Route, Send } from "lucide-react";
 import { publicPages } from "@/lib/public-seo";
 import type { StorefrontSection } from "./storefront-section";
 
@@ -42,6 +42,105 @@ const frequentQuestions = {
   en: ["Opening hours", "Get directions", "How do I order for pickup?", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
 };
 
+function QuickQuestions({ english, prompts, pending, ask, onMessage }: {
+  english: boolean;
+  prompts: string[];
+  pending: boolean;
+  ask: (prompt: string) => void;
+  onMessage: () => void;
+}) {
+  const questions = [...new Set([...prompts, ...frequentQuestions[english ? "en" : "es"]])];
+  const strip = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number } | null>(null);
+  const [tabStop, setTabStop] = useState(0);
+  const [edges, setEdges] = useState({ start: true, end: false });
+
+  useEffect(() => {
+    const row = strip.current!;
+    function updateEdges() {
+      const start = row.scrollLeft <= 1;
+      const end = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+      setEdges(prev => prev.start === start && prev.end === end ? prev : { start, end });
+    }
+    const resize = new ResizeObserver(updateEdges);
+    resize.observe(row);
+    row.addEventListener("scroll", updateEdges);
+    return () => {
+      row.removeEventListener("scroll", updateEdges);
+      resize.disconnect();
+    };
+  }, []);
+
+  function move(direction: -1 | 1) {
+    const row = strip.current!;
+    const frame = row.getBoundingClientRect();
+    const chips = Array.from(row.children, chip => chip.getBoundingClientRect());
+    // Align the first clipped question with the opposite edge, even for long labels.
+    const next = direction === 1
+      ? chips.find(chip => chip.right > frame.right + 1)
+      : chips.reverse().find(chip => chip.left < frame.left - 1);
+    if (!next) return;
+    row.scrollBy({
+      left: direction === 1 ? next.left - frame.left : next.right - frame.right,
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+
+  return (
+    <div className="rosi-questions">
+      <div className="rosi-shortcuts">
+        <span id="rosi-prompts">{english ? "Quick questions" : "Preguntas rápidas"}</span>
+        <button type="button" className="rosi-message" onClick={onMessage}>
+          <Mail size={16} aria-hidden="true" />{english ? "Leave a message" : "Dejar consulta"}
+        </button>
+      </div>
+      <div className="rosi-carousel">
+        <button type="button" aria-label={english ? "Previous questions" : "Preguntas anteriores"} disabled={edges.start} onClick={() => move(-1)}>
+          <ChevronLeft size={19} aria-hidden="true" />
+        </button>
+        <div ref={strip} className="rosi-prompts" role="toolbar" aria-labelledby="rosi-prompts"
+          onPointerDown={event => {
+            // Touch and trackpads already provide native momentum scrolling.
+            if (event.pointerType === "mouse" && event.button === 0) {
+              drag.current = { x: event.clientX, left: event.currentTarget.scrollLeft };
+            }
+          }}
+          onPointerMove={event => {
+            if (!drag.current || !event.buttons) return;
+            const row = event.currentTarget;
+            const dx = event.clientX - drag.current.x;
+            if (!row.hasPointerCapture(event.pointerId)) {
+              if (Math.abs(dx) < 5) return;
+              // Capture on the strip, not the chip, so releasing a drag cannot submit it.
+              row.setPointerCapture(event.pointerId);
+            }
+            row.scrollLeft = drag.current.left - dx;
+          }}
+          onPointerUp={() => { drag.current = null; }}
+          onPointerCancel={() => { drag.current = null; }}
+          onPointerLeave={() => { drag.current = null; }}>
+          {questions.map((prompt, index) => (
+            <button key={prompt} type="button" aria-disabled={pending} tabIndex={index === tabStop ? 0 : -1}
+              onClick={() => ask(prompt)} onFocus={() => setTabStop(index)}
+              onKeyDown={event => {
+                const targets: Record<string, number> = {
+                  ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: questions.length - 1,
+                };
+                const next = targets[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                strip.current?.querySelectorAll("button")[next]?.focus();
+              }}>{prompt}</button>
+          ))}
+        </div>
+        <button type="button" aria-label={english ? "Next questions" : "Preguntas siguientes"} disabled={edges.end} onClick={() => move(1)}>
+          <ChevronRight size={19} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function RosiConversation({ english, isOpen, section }: {
   english: boolean;
   isOpen: boolean;
@@ -53,7 +152,6 @@ export default function RosiConversation({ english, isOpen, section }: {
   const question = useRef<HTMLInputElement>(null);
   const ticketField = useRef<HTMLTextAreaElement>(null);
   const confirmation = useRef<HTMLParagraphElement>(null);
-  const topics = useRef<HTMLDetailsElement>(null);
 
   const [view, setView] = useState<"chat" | "ticket" | "saved">("chat");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -77,13 +175,15 @@ export default function RosiConversation({ english, isOpen, section }: {
     if (!isOpen) return;
     if (view === "ticket") ticketField.current?.focus();
     if (view === "saved") confirmation.current?.focus();
-    if (view === "chat") question.current?.focus();
+    if (view === "chat") {
+      const target = matchMedia("(pointer: coarse)").matches ? log : question;
+      target.current?.focus({ preventScroll: true });
+    }
   }, [isOpen, view]);
 
   async function ask(text: string) {
     const message = text.trim();
     if (!message || pending) return;
-    if (topics.current) topics.current.open = false;
     setMessages(previous => [...previous, { role: "user", text: message }]);
     setInput("");
     setPending(true);
@@ -155,7 +255,7 @@ export default function RosiConversation({ english, isOpen, section }: {
 
   return view === "chat" ? (
     <>
-      <div ref={log} data-chat-expanded={messages.length > 0} tabIndex={0} role="region" aria-label={english ? "Chat history and shortcuts" : "Historial y opciones del chat"} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={log} data-chat-expanded={messages.length > 0} tabIndex={0} role="region" aria-label={english ? "Chat history" : "Historial del chat"} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div role="log" aria-label={english ? "Conversation with Rosi" : "Conversación con Rosi"} className="space-y-3 p-4">
           {messages.length === 0 && <p className="text-base">{context.greeting}</p>}
           {messages.map((message, index) => (
@@ -172,21 +272,8 @@ export default function RosiConversation({ english, isOpen, section }: {
           ))}
           {pending && <p role="status" className="rosi-typing">{english ? "Rosi is typing" : "Rosi está escribiendo"} <i aria-hidden="true" /></p>}
         </div>
-        <div className="rosi-questions">
-          <div>{context.prompts.map(prompt => <button key={prompt} type="button" disabled={pending} onClick={() => ask(prompt)}>{prompt}<ChevronRight size={15} aria-hidden="true" /></button>)}</div>
-          <div className="rosi-secondary">
-          <details ref={topics}>
-            <summary>{english ? "More questions" : "Más preguntas"}</summary>
-            <div className="flex flex-wrap gap-1.5 pb-1">
-              {frequentQuestions[english ? "en" : "es"].filter(prompt => !context.prompts.includes(prompt)).map(prompt =>
-                <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>
-              )}
-            </div>
-          </details>
-          <button type="button" className="rosi-message" onClick={() => openTicket()}><Mail size={15} aria-hidden="true" />{english ? "Leave a message" : "Dejar consulta"}</button>
-          </div>
-        </div>
       </div>
+      <QuickQuestions key={section} english={english} prompts={context.prompts} pending={pending} ask={ask} onMessage={() => openTicket()} />
       <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>
         <label className="sr-only" htmlFor="rosi-question">{english ? "Your question for Rosi" : "Tu pregunta para Rosi"}</label>
         <input ref={question} id="rosi-question" name="question" autoComplete="off" required maxLength={500} value={input} onChange={event => setInput(event.target.value)} placeholder={english ? "Type your question…" : "Escribe una pregunta…"} className={inputStyle + " min-w-0 flex-1"} />

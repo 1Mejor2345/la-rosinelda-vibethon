@@ -15,6 +15,13 @@ for (const [route, language] of [["/carta", "es"], ["/en/gallery", "en"]] as con
     await input.fill(english ? "Opening hours" : "Horarios");
     await input.press("Enter");
     await expect(chat).toContainText(/\b0?9:30\b/);
+    const message = chat.getByRole("button", { name: english ? "Leave a message" : "Dejar consulta", exact: true });
+    const shortcuts = chat.getByRole("toolbar");
+    await shortcuts.getByRole("button").last().focus();
+    await expect(shortcuts.getByRole("button").last()).toBeInViewport({ ratio: .99 });
+    await expect(message).toBeInViewport({ ratio: 1 });
+    await message.click();
+    await expect(chat.getByRole("textbox", { name: english ? "Message for our team" : "Consulta para el equipo" })).toBeFocused();
     await chat.getByRole("button", { name: english ? "Close help" : "Cerrar ayuda" }).click();
     await expect(help).toBeFocused();
   });
