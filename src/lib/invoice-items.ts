@@ -1,4 +1,4 @@
-import type { Row, Transaction } from "@libsql/client";
+import type { InStatement, Row, Transaction } from "@libsql/client";
 
 export interface SaleLine {
   productId: number;
@@ -11,18 +11,26 @@ export interface SaleLine {
   notes: string;
 }
 
-export async function saveSaleItem(tx: Transaction, saleId: number, line: SaleLine) {
-  const item = await tx.execute({
-    sql: `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_cents, line_total_cents, notes)
-          VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    args: [saleId, line.productId, line.name, line.quantity, line.unitPriceCents, line.lineTotalCents, line.notes],
-  });
-  if (line.offerPercent > 0) {
-    await tx.execute({
-      sql: "INSERT INTO sale_item_offers (sale_item_id, list_unit_price_cents, discount_percent) VALUES (?, ?, ?)",
-      args: [Number(item.lastInsertRowid), line.listUnitPriceCents, line.offerPercent],
+export function saveSaleItems(tx: Transaction, saleId: number, lines: SaleLine[]) {
+  const statements: InStatement[] = [];
+  for (const line of lines) {
+    statements.push({
+      sql: `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_cents, line_total_cents, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      args: [saleId, line.productId, line.name, line.quantity, line.unitPriceCents, line.lineTotalCents, line.notes],
     });
+    if (line.offerPercent > 0) {
+      statements.push({
+        sql: "INSERT INTO sale_item_offers (sale_item_id, list_unit_price_cents, discount_percent) VALUES (last_insert_rowid(), ?, ?)",
+        args: [line.listUnitPriceCents, line.offerPercent],
+      });
+    }
   }
+  return tx.batch(statements);
+}
+
+export function saveSaleItem(tx: Transaction, saleId: number, line: SaleLine) {
+  return saveSaleItems(tx, saleId, [line]);
 }
 
 export const invoiceItemsSql = `SELECT si.*, o.list_unit_price_cents, o.discount_percent

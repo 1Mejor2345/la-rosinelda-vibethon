@@ -20,7 +20,7 @@ for (const [home, menu, name, colorScheme] of [
     await expect(details.locator("del")).toHaveText("$2.75");
     await page.keyboard.press("Escape");
     await expect(offer).toBeFocused();
-    await expect(page.locator("#arma-tu-helado output")).toHaveText("$2.53");
+    await expect(page.locator("#arma-tu-helado output")).toHaveText("$2.01");
     await page.goto(menu);
     const entry = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
     await expect(entry).toContainText("$2.20");

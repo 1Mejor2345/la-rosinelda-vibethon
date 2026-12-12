@@ -30,9 +30,13 @@ async function main() {
 
   const productsDir = path.join(process.cwd(), "public", "images", "products");
   const files = fs.readdirSync(productsDir).filter((f) => f.endsWith(".webp")).sort();
-  const outMap: Record<string, string> = {};
+  const mapOut = path.join(process.cwd(), "src", "db", "blob-urls.json");
+  const missingOnly = process.argv.includes("--missing");
+  const outMap: Record<string, string> = missingOnly && fs.existsSync(mapOut)
+    ? JSON.parse(fs.readFileSync(mapOut, "utf8")) : {};
 
   for (const file of files) {
+    if (missingOnly && outMap[file]) continue;
     const fullPath = path.join(productsDir, file);
     const buffer = fs.readFileSync(fullPath);
     const blob = await put(`rosinelda/products/${file}`, buffer, {
@@ -45,7 +49,6 @@ async function main() {
     console.log(`Uploaded ${file} -> ${blob.url}`);
   }
 
-  const mapOut = path.join(process.cwd(), "src", "db", "blob-urls.json");
   fs.writeFileSync(mapOut, JSON.stringify(outMap, null, 2) + "\n", "utf8");
   console.log(`Saved ${Object.keys(outMap).length} Vercel Blob URLs to src/db/blob-urls.json`);
 }

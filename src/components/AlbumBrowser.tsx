@@ -4,6 +4,8 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, Camera, ChevronDown, ExternalLink, Film, Play, X } from "lucide-react";
 import type { AlbumGroup, AlbumItem } from "@/lib/album";
+import { publicPages } from "@/lib/public-seo";
+import { PickupProductAction } from "./PickupProductAction";
 import styles from "./album.module.css";
 
 function MediaCard({ item, onOpen, english }: { item: AlbumItem; onOpen: () => void; english: boolean }) {
@@ -32,13 +34,17 @@ function FilmPlayer({ item, english }: { item: AlbumItem; english: boolean }) {
     }} />;
 }
 
-function Viewer({ items, position, select, close, english }: {
+type AlbumOffers = Record<string, { id: number; maxProducible: number; price: number }>;
+
+function Viewer({ items, position, select, close, english, orderables }: {
   items: AlbumItem[]; position: number; select: (id: string) => void; close: () => void; english: boolean;
+  orderables: AlbumOffers;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
   const start = useRef<{x: number; y: number} | null>(null);
   const item = items[position];
+  const product = item.productSlug ? orderables[item.productSlug] : undefined;
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
@@ -82,11 +88,16 @@ function Viewer({ items, position, select, close, english }: {
         </div>
         <button type="button" aria-label={english ? "Next item" : "Pieza siguiente"} onClick={() => go(1)}><ArrowRight size={20} /></button>
       </footer>
+      <div className={styles.order}>
+        {product ? <PickupProductAction key={product.id} product={product} price={product.price} english={english} />
+          : item.productSlug ? <span>{english ? "Currently off the menu" : "Fuera de carta por ahora"}</span>
+          : <a href={publicPages.menu[english ? "en" : "es"]}>{english ? "Explore the pickup menu" : "Ver opciones para recoger"} <ArrowRight size={16} /></a>}
+      </div>
     </div>
   </dialog>;
 }
 
-export function AlbumBrowser({ items, initialId, english }: { items: AlbumItem[]; initialId?: string; english: boolean }) {
+export function AlbumBrowser({ items, initialId, english, orderables }: { items: AlbumItem[]; initialId?: string; english: boolean; orderables: AlbumOffers }) {
   const [selected, setSelected] = useState(initialId);
   const opener = useRef<string | undefined>(initialId);
   const groups: {id: AlbumGroup; label: string}[] = [
@@ -132,6 +143,6 @@ export function AlbumBrowser({ items, initialId, english }: { items: AlbumItem[]
         </details>}
       </section>;
     })}
-    {current && <Viewer items={peers} position={peers.indexOf(current)} select={setSelected} close={close} english={english} />}
+    {current && <Viewer items={peers} position={peers.indexOf(current)} select={setSelected} close={close} english={english} orderables={orderables} />}
   </>;
 }

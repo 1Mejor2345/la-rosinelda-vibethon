@@ -118,6 +118,11 @@ CREATE TABLE IF NOT EXISTS sales (
   created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS pickup_orders (
+  sale_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
+  pickup_code TEXT NOT NULL UNIQUE
+);
+
 CREATE TABLE IF NOT EXISTS sale_items (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   sale_id INTEGER NOT NULL REFERENCES sales(id) ON DELETE CASCADE,
@@ -229,7 +234,7 @@ export const CATEGORIES = [
   { id: "conos", label: "Conos" },
   { id: "toppings", label: "Toppings" },
   { id: "bebidas", label: "Bebidas" },
-  { id: "postres", label: "Postres y Frutería" },
+  { id: "postres", label: "Cocina y fruta" },
 ] as const;
 
 export type ProductCategory = (typeof CATEGORIES)[number]["id"];

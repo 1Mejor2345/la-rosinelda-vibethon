@@ -3,6 +3,7 @@ import path from "node:path";
 import { seedDatabase } from "./seed-core";
 import { ensureDb } from "./client";
 import { seedGalleryPhotos, seedProductVideos } from "./product-videos";
+import { seedPickupMenu } from "./pickup-menu";
 
 function loadLocalEnv() {
   for (const filename of [".env.local", ".env"]) {
@@ -28,6 +29,11 @@ function loadLocalEnv() {
 
 async function main() {
   loadLocalEnv();
+  if (process.argv.includes("--pickup-menu")) {
+    await seedPickupMenu(await ensureDb());
+    console.log("Catálogo para recoger actualizado.");
+    return;
+  }
   if (process.argv.includes("--gallery-photos")) {
     const results = await seedGalleryPhotos(await ensureDb());
     console.log("Fotos adicionales vinculadas:", results.reduce((sum, result) => sum + result.rowsAffected, 0));

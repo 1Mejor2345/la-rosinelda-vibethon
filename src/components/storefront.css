@@ -8,7 +8,7 @@
   --mango: var(--brand-yellow);
   /* A small accent from the printed uniforms. Navigation uses the logo red. */
   --fuchsia: #e81f76;
-  --help-width: 7.5rem;
+  --help-width: 9rem;
   --help-right: max(1rem, env(safe-area-inset-right));
   --help-clearance: calc(var(--help-width) + var(--help-right) + .375rem);
   --section-space: clamp(2.7rem, 5vw, 5.5rem);
@@ -397,8 +397,9 @@
   text-decoration: underline;
 }
 .menu-filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(var(--filter-columns, 4), minmax(0, 1fr));
+  width: min(100%, 38rem);
   gap: .2rem .35rem;
   margin: 0;
 }
@@ -773,6 +774,14 @@
   .nav-language { min-width: 32px; }
   .nav-language > svg { display: none; }
 }
+@media (max-width: 560px), (min-width: 761px) and (max-width: 1000px) and (orientation: landscape) {
+  .nav-tools[data-has-order] .nav-staff { min-width: 36px; justify-content: center; }
+  .nav-tools[data-has-order] .nav-staff span { display: none; }
+}
+@media (max-width: 360px) {
+  .parlor-nav:has([data-has-order]) { gap: .18rem; width: 97%; }
+  .parlor-nav:has([data-has-order]) .parlor-brand { --signature-width: 5.25rem; }
+}
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .parlor-nav nav {
     position: fixed;
@@ -968,14 +977,9 @@
   }
   .menu-section > :is(.menu-heading, .menu-filters) { margin-inline: 0; }
   .menu-filters {
-    flex-wrap: nowrap;
     gap: .14rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
   }
-  .menu-filters button { flex-shrink: 0; min-height: 38px; white-space: nowrap; }
+  .menu-filters button { min-height: 38px; white-space: normal; padding: .22rem; line-height: 1.12; }
   .menu-filters button:focus-visible { outline-offset: -3px; }
   .menu-browser, .menu-browser:has(.menu-arrow) {
     position: relative;
@@ -1040,6 +1044,11 @@
     color: #61340e;
     font-size: .78rem;
   }
+}
+@media (max-width: 380px) {
+  .menu-heading { gap: .4rem; }
+  .parlor .menu-heading h2 { font-size: 1.85rem; white-space: nowrap; }
+  .full-menu-link { gap: .35rem; padding-inline: .65rem; font-size: .82rem; }
 }
 @media (min-width: 560px) and (max-width: 1024px) and (orientation: portrait) {
   .menu-section { --menu-columns: 3; row-gap: 1.1rem; }

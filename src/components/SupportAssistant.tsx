@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Route, X } from "lucide-react";
+import { MessageCircleMore, Route, X } from "lucide-react";
 import { RosiPortrait } from "./RosiPortrait";
 import { currentStorefrontSection, type StorefrontSection } from "./storefront-section";
 import "./support-assistant.css";
@@ -43,7 +43,7 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
 
   return (
     <div className="help-widget no-print">
-      <button ref={launcher} type="button" title={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-label={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="rosi-chat"
+      <button ref={launcher} type="button" title={english ? "Chat with Rosi" : "Chat con Rosi"} aria-label={english ? "Chat with Rosi" : "Chat con Rosi"} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="rosi-chat"
         onFocus={() => { void loadConversation().catch(() => {}); }}
         onPointerEnter={() => { void loadConversation().catch(() => {}); }}
         onClick={() => {
@@ -53,8 +53,8 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
           setIsOpen(true);
         }}
         className="help-launcher">
-        <RosiPortrait pose="gatita" width={44} height={44} />
-        <span>{english ? "Help" : "Ayuda"}</span>
+        <span className="rosi-avatar"><RosiPortrait pose="gatita" width={44} height={44} /><MessageCircleMore size={20} aria-hidden="true" /></span>
+        <span className="rosi-launch-label">{english ? "Chat with Rosi" : "Chat con Rosi"}</span>
       </button>
       <dialog ref={dialog} id="rosi-chat" aria-labelledby="rosi-chat-title" onClose={() => {
         setIsOpen(false);

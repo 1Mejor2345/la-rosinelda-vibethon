@@ -1,6 +1,4 @@
-import Image from "next/image";
-import menuCover from "@/assets/carta-copa.webp";
-import { ArrowLeft, Globe2 } from "lucide-react";
+import { ArrowLeft, Globe2, MapPin } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
@@ -9,13 +7,15 @@ import { RosineldaLogo } from "./RosineldaLogo";
 import { FullMenuItems } from "./FullMenuItems";
 import { ThemeToggle } from "./ThemeToggle";
 import { SupportAssistant } from "./SupportAssistant";
+import { PickupCartLink } from "./PickupCartLink";
+import { isSundaeBase } from "@/lib/sundae-order";
 import styles from "./full-menu.module.css";
 
 export async function FullMenu({ english = false }: { english?: boolean }) {
   const catalog = await getPublicCatalogData();
-  const { products } = english ? await englishCatalog(catalog) : catalog;
+  const { products, store } = english ? await englishCatalog(catalog) : catalog;
   const sections = menuCategories(english).map(category => ({
-    ...category, products: products.filter(product => product.category === category.id),
+    ...category, products: products.filter(product => product.category === category.id && !isSundaeBase(product)),
   })).filter(category => category.products.length);
   const language = english ? "en" : "es";
   const otherLanguage = english ? "es" : "en";
@@ -26,25 +26,22 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
       <header className={styles.bar}>
         <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" alt="" /></a>
         <div>
-          <a href={publicPages.menu[otherLanguage]} hrefLang={otherLanguage} lang={otherLanguage}><Globe2 size={16} aria-hidden="true" /> {english ? "Español" : "English"}</a>
+          <a href={publicPages.menu[otherLanguage]} hrefLang={otherLanguage} lang={otherLanguage} aria-label={english ? "Español" : "English"}><Globe2 size={16} aria-hidden="true" /> {english ? "ES" : "EN"}</a>
           <ThemeToggle english={english} />
+          <PickupCartLink english={english} local />
+          <SupportAssistant english={english} page="menu" />
         </div>
       </header>
       <main className={styles.layout} itemScope itemType="https://schema.org/Menu" itemID={SITE_ORIGIN + publicPages.menu[language]}>
         <meta itemProp="inLanguage" content={language} />
-        <div className={styles.index}>
+        <div className={styles.intro}>
           <a href={home + "#catalogo"} className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la tienda"}</a>
-          <h1 itemProp="name">{english ? "Full menu" : "Carta completa"}</h1>
-          <p className={styles.priceNote}>{english ? "Prices before VAT. Current offers are included." : "Precios antes de IVA, con las promociones vigentes aplicadas."}</p>
-          <Image src={menuCover} unoptimized preload fetchPriority="high"
-            alt={english ? "The Rosinelda sundae with ice cream and fresh fruit" : "Copa Rosinelda con helado y fruta fresca"} />
-          <nav aria-label={english ? "Menu categories" : "Categorías de la carta"}>
-            {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}
-          </nav>
+          <h1 itemProp="name">{english ? "Order for pickup" : "Pide para recoger"}</h1>
+          <p><MapPin size={17} aria-hidden="true" />{store.address}</p>
+          <p className={styles.priceNote}>{english ? "Demo shop. Prices before VAT, with current offers applied." : "Tienda de demostración. Precios antes de IVA, con las promociones aplicadas."}</p>
         </div>
-        <FullMenuItems sections={sections} english={english} />
+        <FullMenuItems sections={sections} products={products} taxRateBps={store.ivaRateBps} english={english} />
       </main>
-      <SupportAssistant english={english} page="menu" />
     </div>
   );
 }

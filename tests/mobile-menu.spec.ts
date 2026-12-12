@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 for (const [width, height, home, menu, helpLabel] of [
-  [320, 568, "/", "/carta", "Ayuda de Rosi"],
-  [390, 844, "/en", "/en/menu", "Help from Rosi"],
+  [320, 568, "/", "/carta", "Chat con Rosi"],
+  [390, 844, "/en", "/en/menu", "Chat with Rosi"],
 ] as const) {
   test(`el álbum está en la barra y la ayuda flota al navegar a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
@@ -36,7 +36,10 @@ for (const [width, height, home, menu, helpLabel] of [
     await page.keyboard.press("Escape");
     await expect(help).toBeFocused();
 
-    await catalog.getByRole("link", { name: home === "/" ? "Carta completa" : "Full menu" }).click();
+    const rowCount = await catalog.locator(".menu-filters button").evaluateAll(buttons =>
+      new Set(buttons.map(button => Math.round(button.getBoundingClientRect().top))).size);
+    expect(rowCount).toBe(2);
+    await catalog.getByRole("link", { name: home === "/" ? "Pedir para recoger" : "Order for pickup" }).click();
     await expect(page).toHaveURL(new RegExp(menu + "$"));
     await expect(page.getByRole("listitem").first()).toBeVisible();
   });

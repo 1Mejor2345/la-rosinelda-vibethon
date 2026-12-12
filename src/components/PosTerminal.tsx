@@ -25,11 +25,33 @@ import { InvoiceModal, type InvoiceViewData } from "./InvoiceModal";
 import { CATEGORIES } from "@/db/schema";
 import { computeOrderTotals, dollarsToCents, formatUsd, saleUnitPrice, type DiscountType } from "@/lib/money";
 import type { PosCatalog, ProductDto } from "@/lib/catalog";
+import { ingredientsFor, isSundaeBase, isSundaeFlavor, quoteSundae, type SundaeSelection } from "@/lib/sundae-order";
 
 interface CartLine {
+  key: string;
   product: ProductDto;
   quantity: number;
+  unitPriceCents: number;
+  maximum: number;
+  sundae?: SundaeSelection;
   notes?: string;
+}
+
+function makeLine(product: ProductDto, byId: Map<number, ProductDto>, sundae?: SundaeSelection): CartLine | null {
+  const key = JSON.stringify([product.id, sundae]);
+  const basic = { key, product, quantity: 1, maximum: product.maxProducible, unitPriceCents: saleUnitPrice(product) };
+  if (!sundae) return basic;
+  const quote = quoteSundae(product, sundae, byId);
+  if (!quote) return null;
+  const supplies = new Map<number, { available: number; required: number }>();
+  for (const id of ingredientsFor(product.id, sundae)) {
+    for (const recipe of byId.get(id)!.recipes) {
+      const previous = supplies.get(recipe.supplyId)?.required ?? 0;
+      supplies.set(recipe.supplyId, { available: recipe.currentStock, required: previous + recipe.qtyRequired });
+    }
+  }
+  const maximum = Math.min(basic.maximum, ...Array.from(supplies.values(), s => Math.floor(s.available / s.required)));
+  return { ...basic, ...quote, sundae, maximum };
 }
 
 interface PosTerminalProps {
@@ -84,11 +106,11 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   // Constructor rápido en POS
   const [builderMode, setBuilderMode] = useState(false);
   const bases = useMemo(
-    () => products.filter((p) => (p.category === "conos" || p.category === "copas") && p.maxProducible > 0),
+    () => products.filter((p) => isSundaeBase(p) && p.maxProducible > 0),
     [products]
   );
   const flavors = useMemo(
-    () => products.filter((p) => p.category === "sabores" && p.maxProducible > 0),
+    () => products.filter((p) => isSundaeFlavor(p) && p.maxProducible > 0),
     [products]
   );
   const toppings = useMemo(
@@ -96,8 +118,16 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
     [products]
   );
   const [selBaseId, setSelBaseId] = useState<number>(bases[0]?.id ?? 0);
-  const [selFlavorIds, setSelFlavorIds] = useState<number[]>([]);
+  const [selFlavorId, setSelFlavorId] = useState(0);
+  const [extraIds, setExtraIds] = useState([0, 0]);
   const [selToppingIds, setSelToppingIds] = useState<number[]>([]);
+  const productsById = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+  const selectedBase = bases.find(p => p.id === selBaseId) ?? bases[0];
+  const selectedLine = selectedBase && selFlavorId ? makeLine(selectedBase, productsById, {
+    flavorId: selFlavorId,
+    extraFlavorIds: extraIds.filter(Boolean).sort((a, b) => a - b),
+    toppingIds: [...selToppingIds].sort((a, b) => a - b),
+  }) : null;
 
   const applyCatalog = useEffectEvent((snapshot: PosCatalog) => {
     // An ambiguous network result must keep its exact original order and idempotency key.
@@ -106,15 +136,16 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
     const changes: string[] = [];
     const nextCart = cart.flatMap(line => {
       const product = byId.get(line.product.id);
-      if (!product || !product.maxProducible) {
+      const refreshed = product && makeLine(product, byId, line.sundae);
+      if (!product || !refreshed || !refreshed.maximum) {
         changes.push(`${line.product.name} ya no está disponible`);
         return [];
       }
-      const quantity = Math.min(line.quantity, product.maxProducible);
+      const quantity = Math.min(line.quantity, refreshed.maximum);
       if (quantity < line.quantity) changes.push(`${product.name}: quedan ${quantity}`);
-      if (product.priceCents !== line.product.priceCents) changes.push(`${product.name}: cambió el precio`);
+      if (product.priceCents !== line.product.priceCents || refreshed.unitPriceCents !== line.unitPriceCents) changes.push(`${product.name}: cambió el precio`);
       if (product.offerPercent !== line.product.offerPercent) changes.push(`${product.name}: cambió la promoción`);
-      return [{ ...line, product, quantity }];
+      return [{ ...refreshed, quantity }];
     });
     if (cart.length && snapshot.taxRateBps !== taxRateBps) changes.push(`IVA actualizado al ${snapshot.taxRateBps / 100} %`);
     revision.current = snapshot.revision;
@@ -176,6 +207,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
+      if (isSundaeBase(p)) return false;
       if (category !== "all" && p.category !== category) return false;
       if (q && !p.name.toLowerCase().includes(q) && !p.description.toLowerCase().includes(q)) {
         return false;
@@ -184,24 +216,24 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
     });
   }, [products, category, search]);
 
-  const addToCart = (product: ProductDto, qty = 1, notes?: string) => {
-    if (product.maxProducible <= 0) return;
+  const addToCart = (line: CartLine | null) => {
+    if (!line || line.maximum <= 0) return;
     setCart((prev) => {
-      const existing = prev.find((l) => l.product.id === product.id);
+      const existing = prev.find((l) => l.key === line.key);
       if (existing) {
-        const nextQty = Math.min(product.maxProducible, existing.quantity + qty);
-        return prev.map((l) => (l.product.id === product.id ? { ...l, quantity: nextQty } : l));
+        const nextQty = Math.min(line.maximum, existing.quantity + 1);
+        return prev.map((l) => (l.key === line.key ? { ...l, quantity: nextQty } : l));
       }
-      return [...prev, { product, quantity: Math.min(product.maxProducible, qty), notes }];
+      return [...prev, line];
     });
   };
 
-  const updateCartQty = (productId: number, delta: number) => {
+  const updateCartQty = (key: string, delta: number) => {
     setCart((prev) =>
       prev
         .map((l) => {
-          if (l.product.id !== productId) return l;
-          const next = Math.min(l.product.maxProducible, l.quantity + delta);
+          if (l.key !== key) return l;
+          const next = Math.min(l.maximum, l.quantity + delta);
           return next <= 0 ? null : { ...l, quantity: next };
         })
         .filter((x): x is CartLine => Boolean(x))
@@ -217,7 +249,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const totals = useMemo(
     () =>
       computeOrderTotals({
-        lines: cart.map((l) => ({ unitPriceCents: saleUnitPrice(l.product), quantity: l.quantity })),
+        lines: cart,
         discountType,
         discountValue: discountValueNum,
         taxRateBps,
@@ -229,17 +261,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const cashChangeCents = Math.max(0, cashReceivedCents - totals.totalCents);
 
   const addCustomIceCreamToCart = () => {
-    const base = bases.find((b) => b.id === selBaseId);
-    if (base) addToCart(base, 1, "Base de armado personalizado");
-    for (const fid of selFlavorIds) {
-      const fl = flavors.find((f) => f.id === fid);
-      if (fl) addToCart(fl, 1, "Sabor armado");
-    }
-    for (const tid of selToppingIds) {
-      const tp = toppings.find((t) => t.id === tid);
-      if (tp) addToCart(tp, 1, "Topping armado");
-    }
-    setSelFlavorIds([]);
+    if (!selectedLine?.maximum) return;
+    addToCart(selectedLine);
+    setSelFlavorId(0);
+    setExtraIds([0, 0]);
     setSelToppingIds([]);
     setBuilderMode(false);
   };
@@ -269,8 +294,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
           items: cart.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
-            expectedListUnitPriceCents: l.product.priceCents,
-            expectedOfferPercent: l.product.offerPercent,
+            expectedListUnitPriceCents: l.sundae ? undefined : l.product.priceCents,
+            expectedOfferPercent: l.sundae ? undefined : l.product.offerPercent,
+            expectedUnitPriceCents: l.unitPriceCents,
+            sundae: l.sundae,
             notes: l.notes || "",
           })),
           discountType,
@@ -385,22 +412,23 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
         <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
           {cart.map((line) => (
             <div
-              key={line.product.id}
+              key={line.key}
               className="rounded-xl p-2.5 border flex items-center justify-between gap-2"
               style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
             >
               <div className="min-w-0">
                 <p className="text-xs font-bold truncate">{line.product.name}</p>
                 <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
-                  {formatUsd(saleUnitPrice(line.product))} c/u
-                  {line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
+                  {line.notes && <span className="block">{line.notes}</span>}
+                  {formatUsd(line.unitPriceCents)} c/u
+                  {!line.sundae && line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   aria-label={`Restar ${line.product.name}`}
-                  onClick={() => updateCartQty(line.product.id, -1)}
+                  onClick={() => updateCartQty(line.key, -1)}
                   className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
@@ -410,15 +438,15 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                 <button
                   type="button"
                   aria-label={`Sumar ${line.product.name}`}
-                  disabled={line.quantity >= line.product.maxProducible}
-                  onClick={() => updateCartQty(line.product.id, 1)}
+                  disabled={line.quantity >= line.maximum}
+                  onClick={() => updateCartQty(line.key, 1)}
                   className="w-7 h-7 rounded-lg border flex items-center justify-center cursor-pointer disabled:opacity-40"
                   style={{ borderColor: "var(--border-subtle)" }}
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <span className="w-14 text-right text-xs font-extrabold tabular-nums">
-                  {formatUsd(saleUnitPrice(line.product) * line.quantity)}
+                  {formatUsd(line.unitPriceCents * line.quantity)}
                 </span>
               </div>
             </div>
@@ -599,13 +627,13 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                   {bases.map((b) => (
                     <button
                       key={b.id}
-                      aria-pressed={selBaseId === b.id}
+                      aria-pressed={selectedBase?.id === b.id}
                       type="button"
                       onClick={() => setSelBaseId(b.id)}
                       className="w-full flex justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
                       style={{
-                        backgroundColor: selBaseId === b.id ? "var(--royal-soft)" : "transparent",
-                        borderColor: selBaseId === b.id ? "var(--brand-royal)" : "var(--border-subtle)",
+                        backgroundColor: selectedBase?.id === b.id ? "var(--royal-soft)" : "transparent",
+                        borderColor: selectedBase?.id === b.id ? "var(--brand-royal)" : "var(--border-subtle)",
                       }}
                     >
                       <span>{b.name}</span>
@@ -617,29 +645,22 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                   <p className="text-xs font-extrabold" style={{ color: "var(--brand-berry-ink)" }}>
                     2. Sabores
                   </p>
-                  {flavors.map((f) => {
-                    const active = selFlavorIds.includes(f.id);
-                    return (
-                      <button
-                        key={f.id}
-                        aria-pressed={active}
-                        type="button"
-                        onClick={() =>
-                          setSelFlavorIds((prev) =>
-                            prev.includes(f.id) ? prev.filter((x) => x !== f.id) : [...prev, f.id]
-                          )
-                        }
-                        className="w-full flex justify-between rounded-xl px-3 py-2 text-xs font-semibold border cursor-pointer"
-                        style={{
-                          backgroundColor: active ? "var(--berry-soft)" : "transparent",
-                          borderColor: active ? "var(--brand-berry)" : "var(--border-subtle)",
-                        }}
-                      >
-                        <span>{f.name}</span>
-                        <span className="tabular-nums font-bold">+{formatUsd(saleUnitPrice(f))}{f.offerPercent > 0 && ` (−${f.offerPercent} %)`}</span>
-                      </button>
-                    );
-                  })}
+                  <label className="block text-xs">
+                    Sabor incluido
+                    <select value={selFlavorId} onChange={e => setSelFlavorId(Number(e.target.value))} className="block mt-1 w-full rounded-xl border px-2 py-2" style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}>
+                      <option value={0}>Elige una bola</option>
+                      {flavors.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}
+                    </select>
+                  </label>
+                  {extraIds.map((id, index) => (
+                    <label key={index} className="block text-xs">
+                      Bola extra {index + 1}
+                      <select value={id} onChange={e => setExtraIds(prev => prev.map((old, i) => i === index ? Number(e.target.value) : old))} className="block mt-1 w-full rounded-xl border px-2 py-2" style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}>
+                        <option value={0}>Sin extra</option>
+                        {flavors.map(f => <option key={f.id} value={f.id}>{f.name} · +{formatUsd(saleUnitPrice(f))}</option>)}
+                      </select>
+                    </label>
+                  ))}
                 </div>
                 <div className="space-y-2">
                   <p className="text-xs font-extrabold" style={{ color: "var(--brand-cacao-ink)" }}>
@@ -651,6 +672,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       <button
                         key={t.id}
                         aria-pressed={active}
+                        disabled={!active && selToppingIds.length >= 8}
                         type="button"
                         onClick={() =>
                           setSelToppingIds((prev) =>
@@ -672,12 +694,12 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
               </div>
               <button
                 type="button"
-                disabled={!bases.some((p) => p.id === selBaseId)}
+                disabled={!selectedLine?.maximum}
                 onClick={addCustomIceCreamToCart}
                 className="rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--brand-berry)" }}
               >
-                Agregar combinación al pedido
+                Agregar combinación al pedido {selectedLine && formatUsd(selectedLine.unitPriceCents)}
               </button>
             </div>
           ) : (
@@ -739,7 +761,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       key={p.id}
                       type="button"
                       disabled={soldOut}
-                      onClick={() => addToCart(p, 1)}
+                      onClick={() => addToCart(makeLine(p, productsById))}
                       className="text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-transform active:scale-[0.98] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
                     >

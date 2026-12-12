@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { ensureDb } from "./client";
 import { seedGalleryPhotos, seedProductVideos } from "./product-videos";
+import { seedPickupMenu } from "./pickup-menu";
 import { hashPassword } from "../lib/auth";
 import { computeOrderTotals, saleUnitPrice } from "../lib/money";
 import { saveSaleItem } from "../lib/invoice-items";
@@ -356,6 +357,7 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
 
   await seedProductVideos(db);
   await seedGalleryPhotos(db);
+  await seedPickupMenu(db);
   const prodRows = await db.execute("SELECT id, slug, price_cents, name FROM products");
   const productBySlug = new Map<string, { id: number; priceCents: number; name: string }>();
   for (const r of prodRows.rows) {

@@ -5,8 +5,10 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { menuCategories } from "@/lib/menu-categories";
+import { editorialFilms } from "@/lib/editorial-films";
 import { CatalogPhoto } from "./CatalogPhoto";
 import { ProductFilm } from "./ProductFilm";
+import { PickupProductAction } from "./PickupProductAction";
 import styles from "./product-film.module.css";
 
 export type GalleryProduct = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
@@ -56,7 +58,16 @@ export default function ProductDialog({ product, english, onClose }: {
   }
   return (
     <dialog className={styles.dialog + " dish-dialog"} ref={dialog} aria-labelledby={heading}
-      onClose={event => { if (!event.currentTarget.open) onClose(); }}
+      onClose={event => {
+        if (event.currentTarget.open) return;
+        const viewingCart = event.currentTarget.returnValue === "pickup";
+        onClose();
+        if (viewingCart) requestAnimationFrame(() => {
+          const cart = document.getElementById("pedido");
+          cart?.focus({ preventScroll: true });
+          cart?.scrollIntoView({ block: "start" });
+        });
+      }}
       onClick={event => { if (event.target === dialog.current) dialog.current?.close(); }}
       onKeyDown={event => {
         if (!multiple || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -73,7 +84,7 @@ export default function ProductDialog({ product, english, onClose }: {
             touch.current = event.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
           }} onTouchEnd={swipe} onTouchCancel={() => { touch.current = null; }}>
           {item.kind === "video" ? (
-            <ProductFilm key={item.url} url={item.url} backup={item.url === product.videoUrl ? "/escenas/productos/" + encodeURIComponent(product.slug) + ".mp4" : undefined}
+            <ProductFilm key={item.url} url={item.url} backup={editorialFilms.find(film => film.src === item.url)?.fallbackSrc}
               poster={product.imageUrl} english={english} name={product.name} onUnavailable={() => setUnavailable(current => [...current, item.url])} />
           ) : <CatalogPhoto key={item.url} src={item.url} alt={product.name} loading="eager" sizes="(max-width: 600px) 94vw, 540px" />}
           {multiple && <>
@@ -98,6 +109,7 @@ export default function ProductDialog({ product, english, onClose }: {
             </div>
             <span>{product.maxProducible > 0 ? (english ? "Available in store" : "Disponible en el local") : (english ? "Sold out" : "Agotado")}</span>
           </div>
+          <PickupProductAction product={product} english={english} />
         </div>
       </div>
     </dialog>

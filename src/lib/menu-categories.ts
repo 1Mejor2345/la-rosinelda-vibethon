@@ -2,7 +2,7 @@ import { CATEGORIES } from "@/db/schema";
 
 const englishNames = {
   copas: "Sundaes", sabores: "Flavors", conos: "Cones", toppings: "Toppings",
-  bebidas: "Drinks", postres: "Desserts & fruit",
+  bebidas: "Drinks", postres: "Kitchen & fruit",
 };
 
 export function menuCategories(english: boolean) {

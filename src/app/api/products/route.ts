@@ -47,6 +47,7 @@ export async function POST(req: Request) {
     const body = (await req.json()) as {
       name?: string;
       category?: string;
+      servedByScoop?: boolean;
       description?: string;
       priceCents?: number;
       imageUrl?: string;
@@ -70,7 +71,11 @@ export async function POST(req: Request) {
 
     const db = await ensureDb();
     const now = nowIso();
-    const slug = slugify(name);
+    let slug = slugify(name);
+    if (category === "sabores" && typeof body.servedByScoop === "boolean") {
+      const prefix = body.servedByScoop ? "bola" : "unidad";
+      slug = `${prefix}-${slug.replace(/^bola-/, "")}`;
+    }
 
     const tx = await db.transaction("write");
     let createdId = 0;

@@ -1,0 +1,7 @@
+.actions { display: flex; align-items: center; justify-content: inherit; flex-wrap: wrap; gap: .2rem .85rem; margin-block-start: .85rem; }
+.actions > button, .actions > a { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; font-weight: 700; }
+.actions > button { padding: .55rem 1rem; color: #fff; background: #a00c52; border: 1px solid #ef9ec4; border-radius: 2rem; cursor: pointer; }
+.actions > button:enabled:hover { background: #790c40; color: white; }
+.actions > button:disabled { opacity: .7; cursor: default; }
+.actions > a { text-decoration: underline; text-underline-offset: .2em; }
+.actions > span:not(:empty) { flex-basis: 100%; font-size: .86rem; }

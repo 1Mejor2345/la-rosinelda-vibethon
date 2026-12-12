@@ -1,51 +1,81 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, IceCreamCone, Plus } from "lucide-react";
 import type { GalleryProduct } from "./ProductDialog";
+import { CatalogPhoto } from "./CatalogPhoto";
+import { PickupCheckout } from "./PickupCheckout";
+import { addPickupProduct, pickupCount, usePickupCart } from "@/lib/pickup-cart";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
 import styles from "./full-menu.module.css";
 
 const ProductDialog = dynamic(() => import("./ProductDialog"));
 
-export function FullMenuItems({ sections, english }: {
-  sections: { id: string; label: string; products: GalleryProduct[] }[]; english: boolean;
+export function FullMenuItems({ sections, products, taxRateBps, english }: {
+  sections: { id: string; label: string; products: GalleryProduct[] }[];
+  products: GalleryProduct[]; taxRateBps: number; english: boolean;
 }) {
   const [selected, setSelected] = useState<GalleryProduct | null>(null);
+  const [notice, setNotice] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
-  return (
-    <>
-      <div className={styles.groups}>
+  const cart = usePickupCart();
+  function add(product: GalleryProduct) {
+    if (addPickupProduct(product.id)) {
+      setNotice(english ? product.name + " added to your order." : "Añadiste " + product.name + " a tu pedido.");
+    } else {
+      setNotice(english ? "Review your order to continue." : "Revisa tu pedido para continuar.");
+    }
+  }
+  return <>
+    <div className={styles.orderLayout}>
+      <div className={styles.catalog}>
+        <nav className={styles.categories} style={{ "--category-cols": Math.max(1, Math.ceil(sections.length / 2)) } as CSSProperties}
+          id="categorias" aria-label={english ? "Menu categories" : "Categorías de la carta"}>
+          {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}
+        </nav>
+        <a className={styles.builder} href={(english ? "/en" : "/") + "#arma-tu-helado"}>
+          <IceCreamCone size={18} aria-hidden="true" />{english ? "Build your own sundae" : "Arma tu propio helado"} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
         {sections.map(section => (
-          <section key={section.id} aria-labelledby={section.id} itemProp="hasMenuSection" itemScope itemType="https://schema.org/MenuSection">
+          <section key={section.id} className={styles.group} aria-labelledby={section.id} itemProp="hasMenuSection" itemScope itemType="https://schema.org/MenuSection">
             <h2 id={section.id} itemProp="name">{section.label}</h2>
             <ul>
-              {section.products.map(product => (
-                <li key={product.id} id={"producto-" + product.slug} itemProp="hasMenuItem" itemScope itemType="https://schema.org/MenuItem">
-                  <div>
-                    <h3 itemProp="name"><button type="button" aria-haspopup="dialog" onClick={event => {
-                      trigger.current = event.currentTarget;
-                      setSelected(product);
-                    }}>
-                      {product.name} <ArrowUpRight size={15} aria-hidden="true" />
-                    </button></h3>
-                    <span>{formatUsd(saleUnitPrice(product))}</span>
+              {section.products.map(product => {
+                const quantity = cart.lines.find(line => !line.sundae && line.productId === product.id)?.quantity ?? 0;
+                const soldOut = product.maxProducible <= 0;
+                return <li key={product.id} className={styles.card} id={"producto-" + product.slug} itemProp="hasMenuItem" itemScope itemType="https://schema.org/MenuItem">
+                  <h3 className={styles.cardHeading}><button type="button" className={styles.dish} aria-labelledby={"dish-" + product.id} aria-haspopup="dialog" onClick={event => {
+                    trigger.current = event.currentTarget; setSelected(product);
+                  }}>
+                    <span className={styles.photo}><CatalogPhoto src={product.imageUrl} sizes="(max-width: 560px) 44vw, (max-width: 1100px) 30vw, 275px" /></span>
+                    <span className={styles.dishTitle} id={"dish-" + product.id} itemProp="name">{product.name}</span>
+                  </button></h3>
+                  <p className={styles.description} itemProp="description">{product.description}</p>
+                  <div className={styles.purchase}>
+                    <div className={styles.price}>
+                      <b>{formatUsd(saleUnitPrice(product))}</b>
+                      {product.offerPercent > 0 && <small><del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</small>}
+                    </div>
+                    <button type="button" className={styles.add} aria-label={(english ? "Add " : "Añadir ") + product.name}
+                      disabled={soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 || !!cart.attempt}
+                      onClick={() => add(product)}>
+                      {soldOut ? (english ? "Sold out" : "Agotado") : <><Plus size={16} aria-hidden="true" /> {english ? "Add" : "Añadir"}</>}
+                    </button>
                   </div>
-                  {product.offerPercent > 0 && <p className={styles.offer}>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</p>}
-                  <p itemProp="description">{product.description}</p>
-                  {product.maxProducible <= 0 && <strong>{english ? "Sold out" : "Agotado"}</strong>}
-                </li>
-              ))}
+                </li>;
+              })}
             </ul>
           </section>
         ))}
         {!sections.length && <p>{english ? "There are no items on the menu yet." : "Aún no hay productos en la carta."}</p>}
+        <span className="sr-only" role="status">{notice}</span>
       </div>
-      {selected && <ProductDialog key={selected.id} product={selected} english={english} onClose={() => {
-        setSelected(null);
-        trigger.current?.focus({ preventScroll: true });
-      }} />}
-    </>
-  );
+      <PickupCheckout products={products} taxRateBps={taxRateBps} english={english} />
+    </div>
+    {selected && <ProductDialog key={selected.id} product={selected} english={english} onClose={() => {
+      setSelected(null);
+      trigger.current?.focus({ preventScroll: true });
+    }} />}
+  </>;
 }

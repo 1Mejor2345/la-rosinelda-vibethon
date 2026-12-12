@@ -1,18 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useEffectEvent, useState } from "react";
 import { CheckCircle2, Clock, RefreshCw } from "lucide-react";
 import { AppShell, type NavUser } from "./AppShell";
-
-
-export interface KitchenOrder {
-  saleId: number;
-  invoiceNumber: string;
-  customerName: string;
-  kitchenStatus: "preparing" | "ready" | "delivered";
-  createdAt: string;
-  items: Array<{ name: string; quantity: number; notes: string }>;
-}
+import type { KitchenOrder } from "@/lib/kitchen";
 
 export function KitchenClient({
   user,
@@ -31,7 +22,7 @@ export function KitchenClient({
     setError("");
     setRefreshing(true);
     try {
-      const res = await fetch("/api/kitchen");
+      const res = await fetch("/api/kitchen", { cache: "no-store", signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error();
       const data = await res.json();
       setOrders(data.orders);
@@ -41,6 +32,18 @@ export function KitchenClient({
       setRefreshing(false);
     }
   };
+
+  const poll = useEffectEvent(() => {
+    if (!document.hidden && !refreshing && updating === null) void reload();
+  });
+  useEffect(() => {
+    const timer = window.setInterval(poll, 15000);
+    document.addEventListener("visibilitychange", poll);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", poll);
+    };
+  }, []);
 
   const advance = async (saleId: number, kitchenStatus: "preparing" | "ready" | "delivered") => {
     setUpdating(saleId);
@@ -81,13 +84,13 @@ export function KitchenClient({
               Cocina y despacho
             </h1>
             <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-              Pedidos cobrados del día organizados por estado de entrega.
+              Pedidos de hoy y recogidas pendientes. Se actualizan automáticamente.
             </p>
           </div>
           <button
             type="button"
             onClick={reload}
-            disabled={refreshing}
+            disabled={refreshing || updating !== null}
             className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
@@ -139,11 +142,13 @@ export function KitchenClient({
                           </span>
                         </div>
                         <p className="text-xs font-semibold">{order.customerName}</p>
+                        {order.pickupCode && <p className="text-xs font-bold" style={{ color: "var(--brand-berry-ink)" }}>Recogida en tienda · {order.pickupCode}</p>}
                         <ul className="space-y-1 text-xs">
                           {order.items.map((it, idx) => (
                             <li key={idx} className="flex justify-between">
                               <span>
                                 <strong>×{it.quantity}</strong> {it.name}
+                                {it.notes && <span className="block" style={{ color: "var(--text-muted)" }}>{it.notes}</span>}
                               </span>
                             </li>
                           ))}

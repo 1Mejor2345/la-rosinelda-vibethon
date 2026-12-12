@@ -6,9 +6,12 @@ import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, Images, KeyRound, MapPin,
 import { ThemeToggle } from "./ThemeToggle";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { currentStorefrontSection } from "./storefront-section";
+import { PickupCartLink } from "./PickupCartLink";
+import { usePickupCart } from "@/lib/pickup-cart";
 
 export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
+  const hasOrder = usePickupCart().lines.length > 0;
   useEffect(() => {
     let frame = 0;
     function update() {
@@ -73,7 +76,8 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
             </a>
           ))}
         </nav>
-        <div className="nav-tools">
+        <div className="nav-tools" data-has-order={hasOrder || undefined}>
+          {hasOrder && <PickupCartLink english={english} compact />}
           <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>
             <KeyRound size={15} aria-hidden="true" />
             <span>{english ? "Staff" : "Personal"}</span>

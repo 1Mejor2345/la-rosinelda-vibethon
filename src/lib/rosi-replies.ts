@@ -1,5 +1,6 @@
 import type { getPublicCatalogData } from "./catalog";
 import { formatUsd, saleUnitPrice } from "./money";
+import { isSundaeBase } from "./sundae-order";
 
 type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Catalog["products"][number];
@@ -34,7 +35,8 @@ function matchingProducts(query: string, products: Product[]) {
 
 export function replyToQuestion(question: string, data: Catalog, english: boolean) {
   const q = normalized(question);
-  const { store, products } = data;
+  const { store } = data;
+  const products = data.products.filter(product => !isSundaeBase(product));
   const available = products.filter(product => product.maxProducible > 0);
   const treats = available.filter(product => product.category !== "toppings");
   const t = (es: string, en: string) => english ? en : es;
@@ -86,7 +88,10 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     return answer(lines.join("\n"), [], false, map);
   }
   if (/\b(armar|armador|arma tu|combinar|combinacion|simulador|build|builder|customize|customise|custom (sundae|ice cream))\b/.test(q)) {
-    return answer(t("En «Arma tu helado», elige un cono o una copa, marca los sabores y toppings y abre tu ficha. Puedes quitar un extra volviendo a tocarlo. El total del simulador incluye IVA.", "In “Build your sundae”, choose a cone or sundae, select flavors and toppings, then open the summary. Tap an extra again to remove it. The demo total includes VAT."));
+    return answer(t("Elige cono o copa y un primer sabor, que viene incluido. Puedes sumar hasta dos bolas extra y añadir toppings. Verás el precio de cada extra antes de añadir el helado a tu pedido.", "Choose a cone or cup and one included flavor. You can add up to two extra scoops and optional toppings. Each extra shows its price before you add the ice cream to your order."));
+  }
+  if (/\b(recoger|retiro|retirar|pickup|pick up|takeaway|para llevar|carrito|cart|hacer (un )?pedido|place (an? |my )?order)\b/.test(q)) {
+    return { ...answer(t("Abre «Pedir para recoger» y añade lo que te apetezca. En «Tu pedido» puedes cambiar cantidades, ver el IVA y probar el pago. Al confirmarlo recibirás un código de recogida de demostración.", "Open “Order for pickup” and add your favorites. In “Your order” you can change quantities, see the tax and try the payment. Once confirmed, you’ll receive a demo pickup code.")), pickup: true };
   }
   if (/\b(promoc\w*|descuentos?|ofertas?|combos?|2x1|specials?|offers?|discounts?|deals?)\b/.test(q)) {
     if (!data.promotions.length) return answer(t("Hoy no hay promociones activas en la carta.", "There are no active specials on the menu today."));
@@ -95,7 +100,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   }
   if (/\b(iva|impuesto[s]?|vat|tax)\b/.test(q)) return answer(t("La caja del simulador aplica un IVA del ", "The demo checkout applies VAT at ") + store.ivaRateBps / 100 + "%.");
   if (/\b(facturas?|facturacion|comprobantes?|receipts?|invoices?)\b/.test(q)) return answer(t("La caja genera un comprobante con código QR al completar el cobro. Si tienes una consulta sobre un comprobante, escríbele al equipo.", "The checkout generates a receipt with a QR code after payment. Message the team if you have a question about a receipt."), [], true);
-  if (/\b(pag[oa]\w*|tarjetas?|efectivo|transferencias?|payment|pay|cash|cards?|bank transfer)\b/.test(q)) return answer(t("La caja de demostración admite efectivo, tarjeta y transferencia bancaria.", "The demo checkout accepts cash, cards and bank transfers."));
+  if (/\b(pag[oa]\w*|tarjetas?|efectivo|transferencias?|payment|pay|cash|cards?|bank transfer)\b/.test(q)) return answer(t("Para recoger puedes probar tarjeta o transferencia simuladas. La caja del personal también admite efectivo simulado.", "Pickup orders support simulated cards and transfers. The staff till also accepts simulated cash."));
 
   const named = matchingProducts(q, products);
   if (named.length) {

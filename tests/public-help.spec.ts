@@ -5,7 +5,7 @@ for (const [route, language] of [["/carta", "es"], ["/en/gallery", "en"]] as con
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto(route);
     const english = language === "en";
-    const help = page.getByRole("button", { name: english ? "Help from Rosi" : "Ayuda de Rosi" });
+    const help = page.getByRole("button", { name: english ? "Chat with Rosi" : "Chat con Rosi" });
     await expect(help).toBeInViewport({ ratio: 1 });
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
     await expect(help).toBeInViewport({ ratio: 1 });

@@ -62,6 +62,7 @@ export function CatalogManager({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("copas");
+  const [servedByScoop, setServedByScoop] = useState(true);
   const [priceStr, setPriceStr] = useState("3.50");
   const [description, setDescription] = useState("");
   const [imageUrl, setImageUrl] = useState(DEFAULT_PRODUCT_IMAGE);
@@ -99,6 +100,7 @@ export function CatalogManager({
     setEditingId(null);
     setName("");
     setCategory("copas");
+    setServedByScoop(true);
     setPriceStr("3.50");
     setDescription("");
     setImageUrl(DEFAULT_PRODUCT_IMAGE);
@@ -152,6 +154,7 @@ export function CatalogManager({
       const payload = {
         name,
         category,
+        servedByScoop: !editingId && category === "sabores" ? servedByScoop : undefined,
         priceCents: dollarsToCents(priceStr),
         description,
         imageUrl,
@@ -506,6 +509,12 @@ export function CatalogManager({
                   </option>
                 ))}
               </select>
+              {!editingId && category === "sabores" && (
+                <label className="inline-flex items-center gap-2 mt-2 text-xs font-bold cursor-pointer">
+                  <input type="checkbox" checked={servedByScoop} onChange={e => setServedByScoop(e.target.checked)} />
+                  Ofrecer por bolas en Arma tu helado
+                </label>
+              )}
             </div>
           </div>
 

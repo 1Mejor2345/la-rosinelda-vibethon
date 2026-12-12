@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
+import { isSundaeBase } from "@/lib/sundae-order";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { CategoryStrip } from "./CategoryStrip";
 import { OfferCarousel } from "./OfferCarousel";
@@ -44,7 +45,7 @@ function measureMenu(list: HTMLDivElement) {
 
 export function PublicStorefront({
   ivaRateBps,
-  products,
+  products: allProducts,
   promotions,
   iceCreamOfTheDay,
   english = false,
@@ -59,6 +60,7 @@ export function PublicStorefront({
   const [detail, setDetail] = useState<Product | null>(null);
   const detailTrigger = useRef<HTMLElement | null>(null);
 
+  const products = allProducts.filter(product => !isSundaeBase(product));
   const categories = menuCategories(english).filter((c) =>
     products.some((p) => p.category === c.id),
   );
@@ -156,7 +158,17 @@ export function PublicStorefront({
   }
   function closeDetail() {
     setDetail(null);
-    detailTrigger.current?.focus({ preventScroll: true });
+    const trigger = detailTrigger.current;
+    if (!trigger) return;
+    trigger.focus({ preventScroll: true });
+    // Native dialog focus restoration can leave the tapped card underneath the mobile dock.
+    const dock = document.getElementById("parlor-main-nav");
+    const top = document.querySelector(".parlor-header")?.getBoundingClientRect().bottom ?? 0;
+    const bottom = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.top < top || rect.bottom > bottom) {
+      window.scrollBy({ top: rect.top + rect.height / 2 - (top + bottom) / 2, behavior: "instant" });
+    }
   }
   return (
     <>
@@ -167,11 +179,12 @@ export function PublicStorefront({
               {english ? "The menu" : "La carta"}
             </h2>
             <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
-              {english ? "Full menu" : "Carta completa"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
+              {english ? "Order for pickup" : "Pedir para recoger"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
           <div
             className="menu-filters"
+            style={{ "--filter-columns": Math.ceil((categories.length + 1) / 2) } as CSSProperties}
             role="group"
             aria-label={english ? "Filter menu" : "Filtrar la carta"}
           >
@@ -260,7 +273,7 @@ export function PublicStorefront({
             )}
           </div>
         </section>
-        <SundaeStudio english={english} products={products} ivaRateBps={ivaRateBps} />
+        <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
         <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
       {detail && <ProductDialog key={detail.id} product={detail} english={english} onClose={closeDetail} />}
     </>

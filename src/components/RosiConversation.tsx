@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ArrowLeft, CheckCircle2, Route, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, ChevronRight, Mail, Route, Send } from "lucide-react";
+import { publicPages } from "@/lib/public-seo";
 import type { StorefrontSection } from "./storefront-section";
 
 type ChatMessage = {
@@ -11,6 +12,7 @@ type ChatMessage = {
   ticketSubject?: string;
   ticketQuestion?: string;
   directionsUrl?: string;
+  pickup?: boolean;
 };
 
 const pill = "cursor-pointer rounded-full border border-[var(--border-subtle)] px-3 py-2 text-sm hover:bg-[var(--bg-subtle)] disabled:opacity-60";
@@ -18,7 +20,7 @@ const inputStyle = "w-full rounded-xl border border-[var(--text-muted)] bg-[var(
 
 const englishContexts = {
   portada: { greeting: "What would you like to know about the shop?", prompts: ["Specials", "Opening hours"] },
-  catalogo: { greeting: "Can I help you choose something from the menu?", prompts: ["What do you recommend?", "Specials"] },
+  catalogo: { greeting: "Can I help you choose something from the menu?", prompts: ["What do you recommend?", "How do I order for pickup?"] },
   galeria: { greeting: "Spotted something you like in the album? Ask me about the menu.", prompts: ["Sundae prices", "Available flavors"] },
   "arma-tu-helado": { greeting: "Need a hand building your sundae?", prompts: ["How to build my sundae", "Opening hours"] },
   contacto: { greeting: "Planning a visit?", prompts: ["Get directions", "Opening hours"] },
@@ -27,7 +29,7 @@ const englishContexts = {
 };
 const spanishContexts = {
   portada: { greeting: "¿Qué te gustaría saber de la heladería?", prompts: ["Promociones", "Horarios"] },
-  catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "Promociones"] },
+  catalogo: { greeting: "¿Te ayudo a elegir algo de la carta?", prompts: ["¿Qué me recomiendas?", "¿Cómo pido para recoger?"] },
   galeria: { greeting: "¿Viste algo que te gustó en el álbum? Pregúntame por la carta.", prompts: ["Precios de copas", "Sabores disponibles"] },
   "arma-tu-helado": { greeting: "¿Te ayudo con la mezcla que estás armando?", prompts: ["Cómo armar mi helado", "Horarios"] },
   contacto: { greeting: "¿Vienes a vernos?", prompts: ["Cómo llegar", "Horarios"] },
@@ -36,8 +38,8 @@ const spanishContexts = {
 };
 
 const frequentQuestions = {
-  es: ["Horarios", "Cómo llegar", "Teléfono", "Correo electrónico", "Promociones", "¿Qué me recomiendas?", "Sabores disponibles", "Toppings", "Precios de copas", "Opciones económicas", "Formas de pago", "Cómo armar mi helado"],
-  en: ["Opening hours", "Get directions", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
+  es: ["Horarios", "Cómo llegar", "¿Cómo pido para recoger?", "Teléfono", "Correo electrónico", "Promociones", "¿Qué me recomiendas?", "Sabores disponibles", "Toppings", "Precios de copas", "Opciones económicas", "Formas de pago", "Cómo armar mi helado"],
+  en: ["Opening hours", "Get directions", "How do I order for pickup?", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
 };
 
 export default function RosiConversation({ english, isOpen, section }: {
@@ -100,9 +102,10 @@ export default function RosiConversation({ english, isOpen, section }: {
         ticketSubject: result.needsEmailEscalation ? (result.suggestedSubject || message) : undefined,
         ticketQuestion: result.needsEmailEscalation ? message : undefined,
         directionsUrl: result.directionsUrl,
+        pickup: result.pickup,
       }]);
     } catch {
-      setMessages(previous => [...previous, { role: "assistant", text: english ? "I couldn’t load the menu. Please try again in a moment." : "No pude consultar la carta. Inténtalo de nuevo en un momento." }]);
+      setMessages(previous => [...previous, { role: "assistant", text: english ? "I couldn’t get a reply. Try again or leave the team a message." : "No pude responder. Inténtalo otra vez o deja tu pregunta al equipo.", ticketSubject: message, ticketQuestion: message }]);
     } finally {
       setPending(false);
     }
@@ -163,22 +166,25 @@ export default function RosiConversation({ english, isOpen, section }: {
                 {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && (english ? " · Sold out" : " · Agotado")}</li>)}
               </ul>}
               {message.directionsUrl && <a href={message.directionsUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1 font-semibold underline"><Route size={16} aria-hidden="true" />Google Maps</a>}
+              {message.pickup && <a href={publicPages.menu[english ? "en" : "es"]} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold underline">{english ? "Order for pickup" : "Pedir para recoger"} <ArrowRight size={16} aria-hidden="true" /></a>}
               {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject, message.ticketQuestion)} className={pill + " mt-2"}>{english ? "Leave this message" : "Dejar esta consulta"}</button>}
             </div>
           ))}
-          {pending && <p className="text-sm">{english ? "Checking the menu…" : "Consultando la carta…"}</p>}
+          {pending && <p role="status" className="rosi-typing">{english ? "Rosi is typing" : "Rosi está escribiendo"} <i aria-hidden="true" /></p>}
         </div>
-        <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-          {context.prompts.map(prompt => <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>)}
-          <button type="button" className={pill} onClick={() => openTicket()}>{english ? "Leave a message" : "Dejar consulta"}</button>
-          <details ref={topics} className="w-full">
-            <summary className="w-fit cursor-pointer py-2 text-sm font-semibold underline">{english ? "More questions" : "Más preguntas"}</summary>
+        <div className="rosi-questions">
+          <div>{context.prompts.map(prompt => <button key={prompt} type="button" disabled={pending} onClick={() => ask(prompt)}>{prompt}<ChevronRight size={15} aria-hidden="true" /></button>)}</div>
+          <div className="rosi-secondary">
+          <details ref={topics}>
+            <summary>{english ? "More questions" : "Más preguntas"}</summary>
             <div className="flex flex-wrap gap-1.5 pb-1">
               {frequentQuestions[english ? "en" : "es"].filter(prompt => !context.prompts.includes(prompt)).map(prompt =>
                 <button key={prompt} type="button" className={pill} disabled={pending} onClick={() => ask(prompt)}>{prompt}</button>
               )}
             </div>
           </details>
+          <button type="button" className="rosi-message" onClick={() => openTicket()}><Mail size={15} aria-hidden="true" />{english ? "Leave a message" : "Dejar consulta"}</button>
+          </div>
         </div>
       </div>
       <form className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] p-3" onSubmit={event => { event.preventDefault(); void ask(input); }}>

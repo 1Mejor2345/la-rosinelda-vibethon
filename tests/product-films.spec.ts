@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { isSundaeBase } from "../src/lib/sundae-order";
 
 test("la carta completa abre el video en bucle y permite recorrer dos fotos del producto", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -31,7 +32,7 @@ test("la carta completa abre el video en bucle y permite recorrer dos fotos del 
   await page.keyboard.press("Escape");
   await expect(modal).toHaveCount(0);
   await expect(opener).toBeFocused();
-  await page.getByRole("button", { name: /Affogato/ }).click();
+  await page.getByRole("button", { name: "Affogato de la Casa", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("img")).toBeVisible();
   await expect(page.getByRole("dialog").locator("video")).toHaveCount(0);
 });
@@ -54,9 +55,9 @@ test("las tarjetas abren su galería en inglés y respetan la preferencia de mov
   await expect(opener).toBeFocused();
 });
 
-test("Todo prioriza los dieciséis videos sin cambiar el orden de las categorías", async ({ page, request }) => {
+test("Todo prioriza los videos sin cambiar el orden de las categorías", async ({ page, request }) => {
   const response = await request.get("/api/public");
-  const catalog: { products: { name: string; category: string; videoUrl: string | null }[] } = await response.json();
+  const catalog: { products: { slug: string; name: string; category: string; videoUrl: string | null }[] } = await response.json();
   const videos = new Set(catalog.products.filter(p => p.videoUrl).map(p => p.name));
   await page.goto("/");
   await page.locator("#catalogo").scrollIntoViewIfNeeded();
@@ -74,7 +75,7 @@ test("Todo prioriza los dieciséis videos sin cambiar el orden de las categoría
     return names;
   }
   const all = await visibleSequence();
-  expect(all).toHaveLength(catalog.products.length);
+  expect(all).toHaveLength(catalog.products.filter(product => !isSundaeBase(product)).length);
   expect(all.slice(0, videos.size).every(name => videos.has(name))).toBe(true);
   await page.locator(".menu-filters").getByRole("button", { name: "Bebidas" }).click();
   expect(await visibleSequence()).toEqual(catalog.products.filter(p => p.category === "bebidas").map(p => p.name));

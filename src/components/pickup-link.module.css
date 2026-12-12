@@ -1,0 +1,8 @@
+.link { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px; min-width: 44px; padding: .4rem .55rem; border-radius: 2rem; font-weight: 700; line-height: 1; }
+.link svg { flex: none; }
+.link:hover { text-decoration: underline; }
+.count { min-width: 1.15rem; height: 1.15rem; display: inline-grid; place-content: center; background: var(--brand-yellow); color: #452712; font-size: .74rem; border-radius: 1rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) {
+  .text { display: none; }
+  .link { gap: .15rem; padding-inline: .2rem; }
+}

@@ -4,7 +4,7 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 | Para el jurado | Dónde probarlo |
 | --- | --- |
-| Sitio promocional | [Portada](https://la-rosinelda.vercel.app/) · [Carta completa](https://la-rosinelda.vercel.app/carta) · [Video del waffle](https://la-rosinelda.vercel.app/carta#producto-waffle-fresas-helado) |
+| Sitio promocional y pedidos para recoger | [Portada](https://la-rosinelda.vercel.app/) · [Tienda para recoger](https://la-rosinelda.vercel.app/carta) · [Waffle con helado](https://la-rosinelda.vercel.app/carta#producto-waffle-fresas-helado) |
 | Archivo visual del local | [Entre cucharadas](https://la-rosinelda.vercel.app/galeria) · [Videos](https://la-rosinelda.vercel.app/galeria#videos) |
 | Acceso por rol | [Entrada del personal](https://la-rosinelda.vercel.app/login) · Administrador `admin@rosinelda.ec` / `Admin123!` · Cajero `cajero@rosinelda.ec` / `Cajero123!` |
 | Punto de venta, pago y facturación | [Caja](https://la-rosinelda.vercel.app/pos) · [Facturas](https://la-rosinelda.vercel.app/facturacion) · [Ejemplo de una venta de $6.27](#recorrido-de-la-venta) |
@@ -13,19 +13,23 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-En «Arma tu helado», elige una base, sabores y toppings. «Mostrar en caja» reúne la combinación y su precio estimado con IVA en una ficha para enseñarla al personal. El local confirma la disponibilidad antes de registrar un pedido. La carta, los precios y las promociones se consultan en Turso.
+En «Arma tu helado», elige cono o copa y un primer sabor incluido. Puedes sumar hasta dos bolas y elegir toppings, cada uno con su precio. Añade la combinación a «Tu pedido». La caja y la tienda calculan el precio y consumen las mismas recetas, incluida la primera bola.
 
-En «Todo» aparecen primero los productos con video. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir. «Carta completa» permite recorrer todos los productos por categoría.
+En «Todo» aparecen primero los productos con video. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir.
+
+«Pedir para recoger» abre la tienda con fotos y disponibilidad. Las fichas de la carta, las promociones y las piezas individuales del álbum añaden al mismo carrito, incluso al cambiar de idioma. Elige un alias y un pago de prueba para confirmar. Cocina recibe el pedido con su código de recogida y el personal puede avanzar su preparación. Los precios de los productos añadidos al catálogo son de demostración.
 
 En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 
-El botón flotante «Ayuda» abre el chat de Rosi en la portada, la carta completa y el álbum. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
+La burbuja de Rosi abre el chat en la portada, la tienda de recogida y el álbum. Puedes escribir una pregunta o elegir una sugerencia. Rosi responde sobre horarios, contacto, recogida, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
 En «Te esperamos en Ibarra», pulsa «Explorar mapa» para acercarte al local o alejarte hasta ver Ecuador. Los botones Local, Ibarra, Imbabura y Ecuador cambian la escala. El mapa carga cartografía del propio sitio cuando lo abres. Las atribuciones y licencias están en [las fuentes del mapa](public/cartografia/fuentes.txt).
 
 La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 
 La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior da acceso a la carta, al armador de helados, a las promociones y al álbum.
+
+Las 21 portadas, 24 fotografías y 20 clips individuales enlazan con su especialidad. Los dos montajes generales abren la tienda. Las ocho imágenes de porciones de sabores y toppings son ilustraciones generadas para identificar los ingredientes. Las fotos y los clips de los platos del álbum proceden del material del concurso.
 
 ### Recorrido de la venta
 
@@ -209,6 +213,11 @@ erDiagram
     users ||--o{ payments : "intenta"
     users ||--o{ checkout_attempts : "confirma"
     sales ||--|| invoices : "emite"
+    pickup_orders {
+        INTEGER sale_id PK, FK
+        TEXT pickup_code UK
+    }
+    sales ||--o| pickup_orders : "identifica_recogida"
     supplies ||--o{ inventory_movements : "traza"
     invoices |o--o{ inventory_movements : "origina"
     users |o--o{ inventory_movements : "registra"
@@ -278,5 +287,7 @@ El [sitemap XML](https://la-rosinelda.vercel.app/sitemap.xml) enumera la portada
 La propiedad de Google Search Console usa el prefijo de URL `https://la-rosinelda.vercel.app/`. El archivo de verificación en `public/` y la etiqueta en la portada permiten acreditar y conservar la propiedad. En Search Console, el informe «Sitemaps» permite enviar `sitemap.xml` y «Inspección de URLs» muestra si Google ya ha indexado una página. [Ayuda de Google sobre verificación](https://support.google.com/webmasters/answer/9008080?hl=es)
 
 El proyecto de Vercel utiliza el repositorio de GitHub y la base remota de Turso. Configura `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN` en las variables de entorno del proyecto de Vercel. Para una base nueva, ejecuta la carga inicial con las variables de esa base. Las claves pertenecen al entorno del servidor.
+
+Para incorporar la carta de recogida a una instalación existente, ejecuta `npm run blob:upload -- --missing` y después `npm run db:seed -- --pickup-menu`. Esta migración añade las especialidades y sus recetas y conserva las existencias de los insumos ya creados.
 
 Las bases del VibeThon piden el repositorio público con historial, la URL de producción y un vídeo de YouTube de **2 a 4 minutos**, grabado en la URL de producción. En el vídeo se presenta la heladería, se muestran la vista móvil y la de escritorio, se explica el mapa de datos y se completa una venta hasta comprobar la factura, el inventario y los totales del panel. El cierre se cuenta desde el stream de inauguración, a las 72 horas.
