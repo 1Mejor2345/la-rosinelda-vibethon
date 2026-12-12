@@ -1,6 +1,32 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+test("la recomendación cierra las cuatro tarjetas en móvil y comparte la cabecera en escritorio", async ({ page }) => {
+  await page.goto("/#catalogo");
+  const catalog = page.locator("#catalogo");
+  const pick = catalog.locator(".menu-pick");
+  await expect(pick).toHaveCount(1);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 568], [390, 844], [1280, 720]]) {
+    await page.setViewportSize({ width, height });
+    const mobile = width < 560;
+    await expect(catalog.locator(".product-tile")).toHaveCount(mobile ? 4 : 8);
+    const layout = await catalog.evaluate(section => {
+      const box = (selector: string) => section.querySelector(selector)!.getBoundingClientRect();
+      const pick = box(".menu-pick");
+      return {
+        aboveCards: pick.bottom <= box(".menu-browser").top,
+        besideTitle: pick.left > box("#menu-title").right && pick.right < box(".full-menu-link").left,
+        belowCards: pick.top > box(".menu-browser").bottom,
+        inBounds: pick.left >= 0 && pick.right <= innerWidth,
+      };
+    });
+    expect(layout.inBounds).toBe(true);
+    if (mobile) expect(layout.belowCards).toBe(true);
+    else expect(layout.aboveCards && layout.besideTitle).toBe(true);
+  }
+});
+
 test("la tienda y los pedidos comparten navegación, accesos de teclado y tema en móvil", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 720 });
   await page.emulateMedia({ colorScheme: "light" });
