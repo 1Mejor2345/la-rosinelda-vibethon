@@ -20,7 +20,8 @@ import { OfferCarousel } from "./OfferCarousel";
 import { SundaeStudio } from "./SundaeStudio";
 import { publicPages } from "@/lib/public-seo";
 
-const ProductDialog = dynamic(() => import("./ProductDialog"));
+// Keep the catalog mounted while the first product dialog loads, preserving its scroll position.
+const ProductDialog = dynamic(() => import("./ProductDialog"), { loading: () => null });
 
 type Storefront = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Storefront["products"][number];

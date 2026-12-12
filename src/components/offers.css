@@ -1,4 +1,5 @@
 .promos {
+  display: grid; grid-template-columns: minmax(0, 1fr);
   padding-block: var(--section-space);
   color: var(--ink);
   background: light-dark(#fffaf6, #291e28);
@@ -15,8 +16,18 @@
   --type: light-dark(#512910, #fff0d4);
   --accent: light-dark(var(--brand-red), var(--brand-yellow));
   --on-accent: light-dark(white, #3b220d);
+  display: grid;
   color: var(--type); background: var(--caption);
   border-radius: clamp(1.15rem, 2.4vw, 2.2rem); overflow: clip;
+}
+/* Share the available height across title, scene and caption. Only the scene
+   shrinks, so even unusually long offers can expand the section naturally. */
+@supports (grid-template-rows: subgrid) {
+  .offer-inner:has(.offer-counter) {
+    display: grid; grid-template-rows: auto minmax(10rem, 1fr) min-content;
+    min-height: min-content; max-height: var(--section-room);
+  }
+  .offer-counter { grid-row: span 2; grid-template-rows: subgrid; }
 }
 .offer-counter[data-palette="copa_rosinelda"] {
   --stage: light-dark(#f9b7be, #763647); --ribbon: light-dark(#ee98a6, #894253);
@@ -28,10 +39,10 @@
   --stroke: light-dark(#73bdcd, #50808c); --ground: light-dark(#93c9d2, #304e57);
   --caption: light-dark(#def5f7, #253e45); --type: light-dark(#183e48, #ddf4f6);
 }
-.offer-stage { position: relative; isolation: isolate; }
+.offer-stage { position: relative; isolation: isolate; height: clamp(18rem, min(32vw, 45svh), 27rem); max-height: 100%; }
 .offer-scene {
-  position: relative; isolation: isolate; container-type: size;
-  height: clamp(18rem, min(32vw, 45svh), 27rem); width: 100%; overflow: clip;
+  position: absolute; inset: 0; isolation: isolate; container-type: size;
+  overflow: clip;
   background: var(--stage); user-select: none;
   touch-action: pan-y pinch-zoom;
 }
@@ -143,7 +154,7 @@
 }
 @media (max-width: 700px) {
   .promos .offer-header h2 { font-size: clamp(1.95rem, 7.8vw, 3rem); }
-  .offer-scene { height: clamp(12.5rem, 53vw, 18rem); }
+  .offer-stage { height: clamp(12.5rem, 53vw, 18rem); }
   .offer-prev { left: .65rem; } .offer-next { right: .65rem; }
   .offer-arrow { top: 81%; }
   .offer-cut { width: min(61cqw, calc(72cqh * var(--shape-ratio))); }
@@ -154,10 +165,28 @@
   .offer-labels { padding: 1.05rem 1.15rem 1.15rem; }
   .offer-copy p { font-size: .92rem; }
 }
-@media (max-height: 640px) and (max-width: 440px) {
-  .parlor #promociones { scroll-margin-top: max(.5rem, calc(4rem - var(--section-space))); }
-  .offer-scene { height: 10.25rem; }
+@media (max-height: 640px) {
   .offer-labels { padding: .85rem 1rem; }
   .offer-copy h3 { font-size: 1.65rem; }
   .promo-product { font-size: .9rem; }
+}
+@media (min-width: 701px) and (max-height: 640px) {
+  .offer-labels { padding-right: max(1rem, calc(var(--help-clearance) - 5vw)); }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .promos .offer-header h2 { font-size: 1.95rem; }
+  .offer-header { margin-bottom: .5rem; }
+  .offer-inner:has(.offer-counter) { display: block; max-height: none; }
+  .offer-counter { grid-template: auto / 1fr 1fr; }
+  .offer-stage { height: auto; min-height: clamp(9rem, calc(var(--section-room) - 2.5rem), 18rem); }
+  .offer-prev { left: .65rem; }
+  .offer-next { right: .65rem; }
+  .offer-arrow { top: 81%; }
+  .offer-seal { left: auto; right: 5%; }
+  .offer-slot:is([data-slot="left"], [data-slot="right"]) { --zoom: .44; --y: -8%; }
+  .offer-labels { padding: .5rem max(1rem, calc(var(--help-clearance) - 5vw)) .5rem .75rem; }
+  .offer-slide { align-content: center; gap: .4rem; }
+  .offer-copy h3 { font-size: clamp(1.2rem, 3.5vw, 1.5rem); }
+  .offer-copy p { font-size: .86rem; line-height: 1.2; margin-top: .3rem; }
+  .promo-product { padding: .4rem .75rem; }
 }

@@ -158,7 +158,9 @@ export function OfferCarousel({ offers, products, english, onOpen }: {
                   {!item && entry.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
                 </div>
                 {item && <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
-                  {item.name} · {formatUsd(saleUnitPrice(item))} <ArrowUpRight aria-hidden="true" size={17} />
+                  {english ? "View offer" : "Ver oferta"} · {formatUsd(saleUnitPrice(item))}
+                  <span className="sr-only"> {item.name}</span>
+                  <ArrowUpRight aria-hidden="true" size={17} />
                 </button>}
               </article>;
             })}

@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+test("Promociones se alinea con el armador y queda libre de las barras y del chat", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.locator("#parlor-main-nav");
+  const offers = nav.locator('[href="#promociones"]');
+  await expect(page.locator(".offer-counter")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[1520, 729], [1440, 900], [911, 512], [768, 1024], [620, 590], [640, 360], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await nav.locator('[href="#arma-tu-helado"]').click();
+    const studioTop = await page.locator("#arma-tu-helado").evaluate(el => el.getBoundingClientRect().top);
+    await offers.click();
+    await expect(offers).toHaveAttribute("aria-current", "location");
+    await page.locator(".offer-prev").click();
+    const layout = await page.evaluate(() => {
+      const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const header = rect(".parlor-header").bottom;
+      const dock = document.querySelector("#parlor-main-nav")!;
+      const bottom = getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
+      const chat = rect(".help-launcher");
+      const cta = rect(".offer-slide:not([inert]) button");
+      return {
+        top: rect("#promociones").top,
+        header,
+        title: rect("#promos-title").top,
+        space: bottom - rect(".offer-counter").bottom,
+        overlap: cta.right > chat.left && cta.bottom > chat.top && cta.top < chat.bottom,
+      };
+    });
+    expect(Math.abs(layout.top - studioTop), `${width}×${height}`).toBeLessThanOrEqual(1);
+    expect(layout.top).toBeLessThanOrEqual(layout.header + 1);
+    expect(layout.title).toBeGreaterThan(layout.header);
+    expect(layout.space).toBeGreaterThanOrEqual(-1);
+    expect(layout.overlap).toBe(false);
+  }
+});
+
 test("recorrer y abrir las promociones con flechas, teclado y tacto", async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#promociones");
@@ -30,6 +66,11 @@ test("recorrer y abrir las promociones con flechas, teclado y tacto", async ({ p
   }
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(slide).toContainText("15% de descuento");
-  await slide.getByRole("button").click();
+  const trigger = slide.getByRole("button");
+  const position = await page.evaluate(() => window.scrollY);
+  await trigger.click();
   await expect(page.getByRole("dialog")).toContainText("Waffle con Helado");
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => window.scrollY)).toBe(position);
 });
