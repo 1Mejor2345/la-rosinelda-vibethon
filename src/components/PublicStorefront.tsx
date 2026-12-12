@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { CatalogPhoto } from "./CatalogPhoto";
+import { ProductFilm } from "./ProductFilm";
 import { ParlorFooter } from "./ParlorFooter";
 import {
   ArrowDown,
@@ -20,7 +22,7 @@ import { ParlorHeader } from "./ParlorHeader";
 import { ParlorFilm } from "./ParlorFilm";
 import { ParlorVisit } from "./ParlorVisit";
 import { SundaeStudio } from "./SundaeStudio";
-import { SupportAssistant } from "./SupportAssistant";
+import { publicPages } from "@/lib/public-seo";
 import "./storefront.css";
 
 type Storefront = Awaited<ReturnType<typeof getPublicCatalogData>>;
@@ -107,6 +109,7 @@ export function PublicStorefront({
   function openDetail(p: Product) {
     setDetail(p);
   }
+  const detailPhoto = detail && <CatalogPhoto src={detail.imageUrl} alt={detail.name} loading="eager" sizes="(max-width: 510px) 92vw, 470px" />;
   return (
     <div className="parlor" id="inicio">
       <a className="parlor-skip" href="#catalogo">
@@ -234,6 +237,9 @@ export function PublicStorefront({
                   {english ? "Show more" : "Ver más"} <ChevronRight size={17} aria-hidden="true" />
                 </button>
               )}
+              <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
+                {english ? "Full menu" : "Carta completa"} <ArrowUpRight size={15} aria-hidden="true" />
+              </Link>
             </div>
           )}
         </section>
@@ -274,7 +280,6 @@ export function PublicStorefront({
         <ParlorVisit store={store} english={english} />
       </main>
       <ParlorFooter english={english} store={store} />
-      <SupportAssistant english={english} />
       <dialog
         className="dish-dialog"
         ref={dialog}
@@ -286,7 +291,11 @@ export function PublicStorefront({
       >
         {detail && (
           <div>
-            <CatalogPhoto src={detail.imageUrl} alt={detail.name} loading="eager" sizes="(max-width: 510px) 92vw, 470px" />
+            {detail.videoUrl ? (
+              <ProductFilm key={detail.id} url={detail.videoUrl} slug={detail.slug} name={detail.name} english={english}>
+                {detailPhoto}
+              </ProductFilm>
+            ) : detailPhoto}
             <button
               className="dish-close"
               type="button"

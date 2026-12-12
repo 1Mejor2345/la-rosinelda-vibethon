@@ -4,7 +4,7 @@
   color: light-dark(var(--brand-brown), #fff1f5);
 }
 .bar {
-  background: #95134e;
+  background: var(--brand-red);
   color: white;
   border-bottom: 4px solid var(--brand-yellow);
   padding: .6rem max(5vw, calc((100vw - 72rem) / 2));
@@ -48,7 +48,7 @@
 .groups h2 {
   scroll-margin-block-start: 1.3rem;
   font-size: clamp(2rem, 3.2vw, 3rem); letter-spacing: -.04em;
-  color: light-dark(#8a1649, #ffabc9);
+  color: light-dark(var(--brand-brown), var(--brand-beige));
   border-bottom: 2px solid currentColor;
   padding-block-end: .4rem;
 }

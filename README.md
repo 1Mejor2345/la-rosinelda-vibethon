@@ -2,28 +2,25 @@
 
 Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de Ibarra desde 1988. La carta pública y la caja comparten el catálogo. Una venta aprobada genera la factura, descuenta los ingredientes de la receta y actualiza el panel de gestión.
 
-[Visitar la heladería](https://la-rosinelda.vercel.app/) · [Entrar a la caja de demostración](https://la-rosinelda.vercel.app/login) · [Repositorio de GitHub](https://github.com/1Mejor2345/la-rosinelda-vibethon)
-
-[Recorrido de la venta](#recorrido-de-la-venta) · [Mapa de la base de datos](#mapa-de-la-base-de-datos) · [Pruebas reproducibles](#comprobar-el-flujo-completo) · [Verificaciones en GitHub](https://github.com/1Mejor2345/la-rosinelda-vibethon/actions/workflows/checks.yml)
+| Para el jurado | Dónde probarlo |
+| --- | --- |
+| Sitio promocional | [Portada](https://la-rosinelda.vercel.app/) · [Carta con videos de producto](https://la-rosinelda.vercel.app/carta) |
+| Acceso por rol | [Entrada del personal](https://la-rosinelda.vercel.app/login) · Administrador `admin@rosinelda.ec` / `Admin123!` · Cajero `cajero@rosinelda.ec` / `Cajero123!` |
+| Punto de venta, pago y facturación | [Caja](https://la-rosinelda.vercel.app/pos) · [Facturas](https://la-rosinelda.vercel.app/facturacion) · [Ejemplo de una venta de $6.27](#recorrido-de-la-venta) |
+| Catálogo, inventario y panel | [Catálogo](https://la-rosinelda.vercel.app/admin/catalogo) · [Inventario](https://la-rosinelda.vercel.app/admin/inventario) · [Panel](https://la-rosinelda.vercel.app/admin/panel) |
+| Infraestructura y pruebas | Next.js en Vercel, Turso y Vercel Blob · [Diagrama de datos](#mapa-de-la-base-de-datos) · [Pruebas locales](#comprobar-el-flujo-completo) · [Resultados de GitHub Actions](https://github.com/1Mejor2345/la-rosinelda-vibethon/actions/workflows/checks.yml) |
 
 ## Probar la aplicación
 
-La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y consulta tu combinación de ejemplo. Los ingredientes se muestran junto a la base y el simulador calcula un precio referencial con IVA. El Drive no documenta una oferta comercial de combinaciones personalizadas. La caja opera por separado. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
+En «Arma tu helado», elige una base, sabores y toppings. «Mostrar en caja» reúne la combinación y su precio estimado con IVA en una ficha para enseñarla al personal. El local confirma la disponibilidad antes de registrar un pedido. La carta, los precios y las promociones se consultan en Turso.
 
-En la carta, «Ver más» muestra la siguiente página de productos y mantiene los filtros a la vista. Puedes volver con la flecha anterior. Para pausar o reproducir la película de portada, toca la imagen o enfócala con el teclado y pulsa Espacio.
+En la portada, usa los filtros o entra en «Carta completa» para recorrer todos los productos de una vez. En las fichas y en la carta completa, «Ver video» reproduce el clip oficial del producto. El navegador pide el archivo cuando se abre el reproductor. Para pausar la película de portada, toca la imagen o enfócala con el teclado y pulsa Espacio.
 
-El botón «Ayuda» con el retrato de Rosi abre el chat desde la esquina inferior derecha. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad de la tienda. Si necesita ayuda del equipo, el botón de su respuesta abre el formulario con tu pregunta ya escrita. En «Te esperamos» puedes consultar el plano del barrio o abrir la ubicación en Google Maps.
+«Ayuda» abre el chat de Rosi desde la barra inferior en móvil y desde la esquina inferior derecha en escritorio. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
 La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilumina la zona que describe. Puedes avanzar tocando la zona iluminada, mirar el recorrido automático, pausarlo o salir con «Saltar» o Escape. El enlace «Personal» de la cabecera pública abre el acceso del equipo. Cada herramienta del personal tiene su propia guía. Recorrer la caja permite identificar el botón de cobro sin registrar una venta.
 
 La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior permite pasar de la carta al armador y a las promociones.
-
-En `/login` puedes usar los botones de demostración o estas credenciales del jurado:
-
-| Rol | Correo | Contraseña | Acceso |
-| --- | --- | --- | --- |
-| Administrador | `admin@rosinelda.ec` | `Admin123!` | Gestión del catálogo, recetas, promociones, stock, IVA, facturas y ventas |
-| Cajero | `cajero@rosinelda.ec` | `Cajero123!` | Caja, consulta de facturas y cocina |
 
 ### Recorrido de la venta
 
@@ -182,6 +179,11 @@ erDiagram
         TEXT created_at
     }
 
+    product_videos {
+        INTEGER product_id PK, FK
+        TEXT url
+    }
+    products ||--o| product_videos : "presenta"
     products ||--o{ product_recipes : "consume"
     supplies ||--o{ product_recipes : "compone"
     products |o--o{ promotions : "destaca"
@@ -219,7 +221,9 @@ Las bases del VibeThon dejan libre el diseño de los ocho módulos (p. 2). El Vi
 | --- | --- | --- | --- | --- | --- | --- |
 | `#61340E` | `#875C38` | `#D9C090` | `#BB1F34` | `#FBD356` | `#7DCBE3` | `#FFFFFF` |
 
-La portada retoma el rosa pálido de la lámina de branding y el cacao de sus títulos. El fucsia de las camisetas y el delantal inspira la navegación y el botón de Ayuda. La carta reúne fotografías con el precio de cada producto. En el plano de Ibarra, el marcador frambuesa identifica la ubicación del local.
+La navegación pública y el botón de Ayuda usan el rojo oficial del logo. El pie de página y la barra lateral del personal usan el marrón oficial. El rosa pálido de la portada y el pequeño detalle fucsia sobre el lema proceden de las piezas impresas de la marca.
+
+El Drive incluye [20 videos individuales y dos montajes generales](https://drive.google.com/drive/folders/1JyISBocBttEAw_zro25TZTreVhTd1mZP). Dieciséis clips corresponden a productos de la carta actual. Se sirven desde Vercel Blob en H.264 de 800 × 450, con una copia local de respaldo. La carga de datos vincula los clips a sus productos en Turso. Para añadirlos a una base que ya tiene catálogo, ejecuta `npm run db:seed -- --product-videos`.
 
 La película de portada reúne ocho fotografías oficiales. En 18,75 segundos pasa por la Copa Rosinelda, el affogato, el banana split, el granizado, el waffle, el crepe de frutas, las fresas con crema y la Copa Amor antes de volver a la primera imagen. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 

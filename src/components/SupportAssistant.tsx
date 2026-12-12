@@ -50,7 +50,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
   }, [isOpen]);
 
   return (
-    <div className="no-print">
+    <div className="help-widget no-print">
       <button ref={launcher} type="button" title={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-label={english ? "Help from Rosi" : "Ayuda de Rosi"} aria-haspopup="dialog" aria-expanded={isOpen} aria-controls="rosi-chat"
         onFocus={() => { void loadConversation().catch(() => {}); }}
         onPointerEnter={() => { void loadConversation().catch(() => {}); }}
@@ -73,7 +73,7 @@ export function SupportAssistant({ english = false }: { english?: boolean }) {
       }}
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
         <div className="rosi-panel">
-          <div className="flex shrink-0 items-center gap-2 bg-[#95134e] px-3 py-2 text-white sm:gap-3 sm:px-4">
+          <div className="flex shrink-0 items-center gap-2 bg-[var(--brand-red)] px-3 py-2 text-white sm:gap-3 sm:px-4">
             <RosiPortrait pose="gatita" width={36} height={36} className="size-9 rounded-full bg-white object-contain" />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
             <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>

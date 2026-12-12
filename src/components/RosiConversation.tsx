@@ -155,7 +155,7 @@ export default function RosiConversation({ english, isOpen, section }: {
         <div role="log" aria-label={english ? "Conversation with Rosi" : "Conversación con Rosi"} className="space-y-3 p-4">
           {messages.length === 0 && <p className="text-base">{context.greeting}</p>}
           {messages.map((message, index) => (
-            <div key={index} ref={index === messages.length - 1 ? latestMessage : undefined} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[#95134e] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-full rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
+            <div key={index} ref={index === messages.length - 1 ? latestMessage : undefined} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[var(--brand-red)] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-full rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
               <span className="sr-only">{message.role === "user" ? (english ? "You" : "Tú") : "Rosi"}. </span>
               <p className="whitespace-pre-line wrap-anywhere text-base leading-relaxed">{message.text}</p>
               {!!message.products?.length && <ul className="mt-2 space-y-1 text-base">

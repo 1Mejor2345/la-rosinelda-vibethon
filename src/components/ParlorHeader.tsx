@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpen, Globe2, IceCreamCone, KeyRound, MapPin, Ticket } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { RosineldaLogo } from "./RosineldaLogo";
+import { SupportAssistant } from "./SupportAssistant";
 
 export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
@@ -41,7 +42,7 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
 
   const items = [
     { id: "catalogo", name: english ? "Menu" : "La carta", Icon: BookOpen },
-    { id: "arma-tu-helado", name: english ? "Build a sundae" : "Arma tu helado", Icon: IceCreamCone },
+    { id: "arma-tu-helado", name: english ? "Build a sundae" : "Arma tu helado", compactName: english ? "Build" : "Tu helado", Icon: IceCreamCone },
     { id: "promociones", name: english ? "Offers" : "Promociones", Icon: Ticket },
   ];
   const language = english ? "Español" : "English";
@@ -53,11 +54,13 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
           <RosineldaLogo variant="reverse" alt="" />
         </a>
         <nav aria-label={english ? "Main navigation" : "Navegación principal"} id="parlor-main-nav">
-          {items.map(({ id, name, Icon }) => (
-            <a key={id} href={"#" + id} aria-current={active === id ? "location" : undefined}>
-              <Icon size={16} aria-hidden="true" />{name}
+          {items.map(({ id, name, compactName, Icon }) => (
+            <a key={id} href={"#" + id} aria-label={compactName ? name : undefined} aria-current={active === id ? "location" : undefined}>
+              <Icon size={16} aria-hidden="true" />
+              {compactName ? <><span className="dock-label-long">{name}</span><span className="dock-label-short">{compactName}</span></> : name}
             </a>
           ))}
+          <SupportAssistant english={english} />
         </nav>
         <div className="nav-tools">
           <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>

@@ -423,6 +423,57 @@
 .studio-action button:hover {
   background: #92172a;
 }
+.studio-counter-card:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(25rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.7rem);
+  border: 1px solid var(--studio-edge);
+  border-top: .45rem solid var(--brand-sky);
+  border-radius: 1rem;
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  overflow-wrap: anywhere;
+}
+.studio-counter-card header, .studio-card-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+}
+.studio-counter-card header button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--studio-edge);
+  border-radius: 50%;
+}
+.studio-counter-card h3 {
+  margin: 1rem 0 .85rem;
+  font: 700 clamp(1.75rem, 6vw, 2.35rem)/1.02 var(--font-display), sans-serif;
+  letter-spacing: -.035em;
+}
+.studio-card-choices { margin: 0; }
+.studio-card-choices > div { padding: .65rem 0; border-top: 1px dashed var(--studio-edge); }
+.studio-card-choices dt { font-size: .875rem; font-weight: 600; }
+.studio-card-choices dd { margin: .2rem 0 0; font-size: 1.1rem; line-height: 1.35; }
+.studio-card-total dd { margin: 0; font: 700 2rem/1.1 var(--font-display), sans-serif; }
+.studio-counter-card > p { margin: 0; font-size: .9rem; line-height: 1.4; }
+.studio-card-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  margin-top: .55rem;
+  font-size: .95rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
 .sundae-studio :is(button, input, select):focus-visible {
   outline: 3px solid light-dark(#982139, #ffbdc3);
   outline-offset: 3px;

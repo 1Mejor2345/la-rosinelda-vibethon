@@ -1,6 +1,7 @@
 "use client";
 
 import { CatalogPhoto } from "./CatalogPhoto";
+import { RosineldaLogo } from "./RosineldaLogo";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
@@ -9,6 +10,8 @@ import {
   IceCreamBowl,
   IceCreamCone,
   Pencil,
+  Smartphone,
+  X,
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
@@ -233,6 +236,7 @@ export function SundaeStudio({
   const [step, setStep] = useState<Step>("Base");
   const board = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
+  const counterCard = useRef<HTMLDialogElement>(null);
   const moved = useRef(false);
   const base = bases.find((p) => p.id === baseId) ?? bases[0];
   const selectedFlavors = flavors.filter((p) => flavorIds.includes(p.id));
@@ -282,8 +286,8 @@ export function SundaeStudio({
     ? { Base: "Base", Sabores: "Flavors", Toppings: "Toppings", Ficha: "Summary" }
     : { Base: "Base", Sabores: "Sabores", Toppings: "Toppings", Ficha: "Ficha" };
   const actions = english
-    ? { Base: "Choose flavors", Sabores: "Choose toppings", Toppings: "View summary", Ficha: "Edit sundae" }
-    : { Base: "Elegir sabores", Sabores: "Elegir toppings", Toppings: "Ver mi ficha", Ficha: "Editar mezcla" };
+    ? { Base: "Choose flavors", Sabores: "Choose toppings", Toppings: "View summary", Ficha: "Show at counter" }
+    : { Base: "Elegir sabores", Sabores: "Elegir toppings", Toppings: "Ver mi ficha", Ficha: "Mostrar en caja" };
   return (
     <section
       id="arma-tu-helado"
@@ -422,33 +426,69 @@ export function SundaeStudio({
                       </div>
                     </dl>
                     <p className="studio-receipt-note">
-                      {english ? "Ask in store about available combinations." : "Consulta en el local las combinaciones disponibles."}
+                      {english ? "Show your choices to the team to check availability." : "Muestra tu selección al equipo para consultar disponibilidad."}
                     </p>
                   </>
                 )}
               </div>
               <div className="studio-action">
                 <div>
-                  <small>{english ? "Demo incl. VAT" : "Demo con IVA"}</small>
+                  <small>{english ? "Est. incl. VAT" : "Estimado con IVA"}</small>
                   <output aria-label={english ? "Estimate including VAT" : "Estimado con IVA"} aria-live="polite">
                     {formatUsd(totals.totalCents)}
                   </output>
                 </div>
                 <button
                   type="button"
-                  onClick={() =>
-                    changeStep(steps[(stepIndex + 1) % steps.length])
-                  }
+                  aria-haspopup={step === "Ficha" ? "dialog" : undefined}
+                  onClick={() => {
+                    if (step === "Ficha") counterCard.current?.showModal();
+                    else changeStep(steps[stepIndex + 1]);
+                  }}
                 >
                   {actions[step]}
                   {step === "Ficha" ? (
-                    <Pencil size={16} />
+                    <Smartphone size={17} aria-hidden="true" />
                   ) : (
-                    <ArrowRight size={18} />
+                    <ArrowRight size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
             </div>
+            {step === "Ficha" && (
+              <dialog ref={counterCard} className="studio-counter-card" aria-labelledby="studio-card-base">
+                <header>
+                  <RosineldaLogo size="sm" />
+                  <button type="button" aria-label={english ? "Close card" : "Cerrar ficha"}
+                    onClick={() => counterCard.current?.close()}>
+                    <X size={20} aria-hidden="true" />
+                  </button>
+                </header>
+                <h3 id="studio-card-base">{base.name}</h3>
+                <dl className="studio-card-choices">
+                  {[
+                    { label: english ? "Extra flavors" : "Sabores extra", choices: selectedFlavors },
+                    { label: "Toppings", choices: selectedToppings },
+                  ].map(({ label, choices }) => (
+                    <div key={label}>
+                      <dt>{label}</dt>
+                      <dd>{choices.length ? choices.map(shortName).join(" · ") : (english ? "None added" : "Sin agregar")}</dd>
+                    </div>
+                  ))}
+                  <div className="studio-card-total">
+                    <dt>{english ? "Estimate incl. VAT" : "Estimado con IVA"}</dt>
+                    <dd>{formatUsd(totals.totalCents)}</dd>
+                  </div>
+                </dl>
+                <p>{english ? "Check availability and the final price at the counter." : "Confirma en caja la disponibilidad y el precio final."}</p>
+                <button type="button" className="studio-card-edit" onClick={() => {
+                  counterCard.current?.close();
+                  changeStep("Base");
+                }}>
+                  <Pencil size={16} aria-hidden="true" />{english ? "Edit sundae" : "Editar combinación"}
+                </button>
+              </dialog>
+            )}
           </div>
         ) : (
           <p>

@@ -3,7 +3,7 @@
   --wr-ink: light-dark(var(--brand-brown), #fff1f5);
   --wr-line: light-dark(var(--brand-beige), #876573);
   --wr-red: var(--brand-red);
-  --wr-rail: #a60c54;
+  --wr-rail: var(--brand-brown);
   --bg-page: var(--wr-paper);
   --bg-surface: light-dark(var(--brand-cream), #30242f);
   --bg-subtle: light-dark(#ffeef3, #3b2b39);

@@ -29,7 +29,7 @@
 .parlor-visit-details svg {
   flex: none;
   margin-top: 0.18rem;
-  color: light-dark(var(--raspberry), var(--brand-sky));
+  color: light-dark(var(--brand-red), var(--brand-sky));
 }
 .parlor-visit-link {
   display: inline-flex;
@@ -38,7 +38,7 @@
   margin-top: 1.35rem;
   padding: 0.72rem 1rem;
   border-radius: 2rem;
-  background: light-dark(var(--raspberry), var(--brand-red));
+  background: var(--brand-red);
   color: var(--brand-cream);
   font-weight: 700;
 }
@@ -58,7 +58,7 @@
   --map-avenue: light-dark(#f9d5e0, #ffe499);
   --map-avenue-edge: light-dark(#c091a3, #ab8250);
   --map-letter: light-dark(#58494e, #644a36);
-  --map-pin: light-dark(var(--raspberry), #a71930);
+  --map-pin: light-dark(var(--brand-red), #a71930);
   --map-tag: light-dark(#fffdfa, #432519);
   --map-tag-text: light-dark(#7b1847, #fff4dc);
   --map-tag-edge: light-dark(#bd889d, transparent);

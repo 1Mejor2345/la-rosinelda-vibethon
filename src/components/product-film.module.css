@@ -1,0 +1,23 @@
+.film { margin: 0; }
+.film summary {
+  display: inline-flex; align-items: center; gap: .4rem; min-height: 44px;
+  color: light-dark(var(--brand-red), var(--brand-yellow));
+  font-weight: 700; font-size: .94rem; cursor: pointer;
+}
+.film summary::-webkit-details-marker { display: none; }
+.film summary:hover { text-decoration: underline; text-underline-offset: .16em; }
+.film summary:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.film video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #241b18; border-radius: .65rem; }
+.film .open, .film details[open] .closed { display: none; }
+.film details[open] .open { display: inline; }
+.film[data-cover] { position: relative; }
+.film[data-cover] > img { display: block; }
+.film[data-cover]:has(details[open]) > img { display: none; }
+.film[data-cover] details:not([open]) > summary {
+  position: absolute; left: .75rem; bottom: .75rem; background: var(--brand-brown);
+  border: 1px solid white; color: white; border-radius: 2rem; padding-inline: .85rem;
+}
+.film[data-cover] details[open] > summary { margin-inline: 1rem; }
+.film[data-cover] video { border-radius: 0; }
+.film[data-cover]:has([role="status"]) > img { display: block; }
+.film [role="status"] { padding: .5rem 1rem; }

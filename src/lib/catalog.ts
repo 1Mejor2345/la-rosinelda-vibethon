@@ -124,7 +124,7 @@ export async function getPublicCatalogData() {
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
   // One read transaction gives the storefront a fresh, consistent snapshot in one round trip.
-  const [productRes, recipeRes, promoRes, settingsRes, topRes] = await db.batch([
+  const [productRes, recipeRes, promoRes, settingsRes, topRes, videoRes] = await db.batch([
     productQuery(true),
     recipeQuery,
     `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
@@ -144,8 +144,10 @@ export async function getPublicCatalogData() {
        LIMIT 1`,
       args: [startIso, endIso],
     },
+    "SELECT v.product_id, v.url FROM product_videos v JOIN products p ON p.id = v.product_id WHERE p.active = 1",
   ], "read");
   const products = productsWithRecipes(productRes, recipeRes);
+  const videoByProduct = new Map(videoRes.rows.map(row => [Number(row.product_id), String(row.url)]));
 
   const settingsMap: Record<string, string> = {};
   for (const r of settingsRes.rows) {
@@ -174,6 +176,7 @@ export async function getPublicCatalogData() {
       priceCents: product.priceCents,
       offerPercent: product.offerPercent,
       imageUrl: product.imageUrl,
+      videoUrl: videoByProduct.get(product.id) ?? null,
       featured: product.featured,
       maxProducible: product.maxProducible,
     })),
