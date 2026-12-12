@@ -24,6 +24,10 @@
   width: min(1320px, 90%);
   margin-inline: auto;
 }
+/* The footer and catalog stream independently. Reserve the first screen for main content. */
+.parlor > main {
+  min-block-size: 100svh;
+}
 .parlor :is(a, button, select, input) {
   touch-action: manipulation;
 }
@@ -366,6 +370,11 @@
   padding-block: var(--section-space);
 }
 .parlor section.menu-section[id] { scroll-margin-top: calc(var(--menu-inset) - var(--section-anchor-trim)); }
+@media screen {
+  /* These panels have explicit responsive heights. Reserve their space while
+     the browser skips drawing their contents beyond the nearby viewport. */
+  .menu-section, .studio-board, .offer-scene { content-visibility: auto; }
+}
 .menu-heading,
 .tile-name {
   display: flex;
