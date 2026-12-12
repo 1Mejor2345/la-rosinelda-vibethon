@@ -84,13 +84,13 @@ export function AppShell({ user, children }: { user: NavUser; children: ReactNod
       </aside>
       <div className="wr-column">
         <header className="wr-top no-print">
-          <button type="button" className="wr-mobile-open" aria-label="Abrir menú del equipo" onClick={() => drawer.current?.showModal()}>
-            <Menu size={22} aria-hidden="true" />
-          </button>
-          <span className="wr-desktop-label">Heladería, frutería y cafetería</span>
-          <span className="wr-mobile-label">Equipo de la casa</span>
+          <span className="wr-desktop-label">Personal <span aria-hidden="true">/</span> {role}</span>
+          <Link className="wr-mobile-brand" href="/" aria-label="Volver a la heladería">{logo}</Link>
           <RosiTour area="staff" path={path} />
           <ThemeToggle />
+          <button type="button" className="wr-mobile-open" aria-label="Abrir menú del equipo" aria-haspopup="dialog" onClick={() => drawer.current?.showModal()}>
+            <Menu size={18} aria-hidden="true" /> Menú
+          </button>
         </header>
         <main key={path} id="contenido-interno" tabIndex={-1} className="wr-main page-enter">
           {children}

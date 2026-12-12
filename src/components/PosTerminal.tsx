@@ -624,7 +624,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
             >
               <h2 className="font-bold text-base">Arma un helado</h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="space-y-2">
+                <div className="space-y-2" data-tour="pos-base">
                   <p className="text-xs font-extrabold" style={{ color: "var(--brand-royal-ink)" }}>
                     1. Base
                   </p>
@@ -645,7 +645,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                     </button>
                   ))}
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2" data-tour="pos-flavors">
                   <p className="text-xs font-extrabold" style={{ color: "var(--brand-berry-ink)" }}>
                     2. Sabores
                   </p>
@@ -666,7 +666,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                     </label>
                   ))}
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2" data-tour="pos-toppings">
                   <p className="text-xs font-extrabold" style={{ color: "var(--brand-cacao-ink)" }}>
                     3. Toppings
                   </p>
@@ -728,12 +728,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                   type="button"
                   aria-pressed={category === "all"}
                   onClick={() => setCategory("all")}
-                  className="rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
-                  style={{
-                    backgroundColor: category === "all" ? "var(--brand-royal)" : "var(--bg-surface)",
-                    color: category === "all" ? "#fff" : "var(--text-main)",
-                    borderColor: category === "all" ? "var(--brand-royal)" : "var(--border-subtle)",
-                  }}
+                  className="wr-tab rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
                 >
                   Todo
                 </button>
@@ -743,12 +738,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                     type="button"
                     aria-pressed={category === c.id}
                     onClick={() => setCategory(c.id)}
-                    className="rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
-                    style={{
-                      backgroundColor: category === c.id ? "var(--brand-royal)" : "var(--bg-surface)",
-                      color: category === c.id ? "#fff" : "var(--text-main)",
-                      borderColor: category === c.id ? "var(--brand-royal)" : "var(--border-subtle)",
-                    }}
+                    className="wr-tab rounded-full px-3 py-1.5 text-xs font-bold border cursor-pointer"
                   >
                     {c.label}
                   </button>
@@ -792,12 +782,12 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                           {soldOut ? "Sin stock" : `Disp: ${p.maxProducible}`}
                         </span>
                       </div>
-                      <div className="p-3">
-                        <p className="text-xs sm:text-sm font-bold leading-snug line-clamp-1">{p.name}</p>
-                        <p className="text-sm font-extrabold tabular-nums mt-0.5" style={{ color: "var(--brand-royal-ink)" }}>
+                      <div className="wr-pos-copy">
+                        <strong>{p.name}</strong>
+                        <p className="wr-pos-price tabular-nums">
                           {formatUsd(saleUnitPrice(p))}
                           {p.offerPercent > 0 && (
-                            <span className="ml-1.5 inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--brand-berry-ink)" }}>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
                               <del>{formatUsd(p.priceCents)}</del> −{p.offerPercent} %
                             </span>
                           )}
@@ -818,7 +808,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
               data-tour="checkout"
               onClick={() => setMobileCartOpen(true)}
               className="w-full rounded-2xl px-4 py-3.5 text-sm font-extrabold text-white shadow-xl flex items-center justify-between cursor-pointer"
-              style={{ backgroundColor: "var(--brand-royal)" }}
+              style={{ backgroundColor: "var(--brand-berry)" }}
             >
               <span className="inline-flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4" />
@@ -835,8 +825,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
             {ticket}
           </dialog>
         ) : (
-          <aside aria-labelledby="titulo-pedido" className="wr-cart hidden lg:block lg:w-80 xl:w-96 lg:shrink-0 lg:sticky lg:top-6 rounded-2xl border p-4 sm:p-5 space-y-4"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}>
+          <aside aria-labelledby="titulo-pedido" className="wr-cart hidden lg:block lg:w-80 xl:w-96 lg:shrink-0 lg:sticky lg:top-6 rounded-2xl border p-4 sm:p-5 space-y-4">
             {ticket}
           </aside>
         )}

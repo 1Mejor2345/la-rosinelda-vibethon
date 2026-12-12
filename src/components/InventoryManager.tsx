@@ -174,12 +174,7 @@ export function InventoryManager({
               data-tour="supplies"
               aria-pressed={tab === "supplies"}
               onClick={() => setTab("supplies")}
-              className="rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "supplies" ? "var(--brand-royal)" : "var(--bg-surface)",
-                color: tab === "supplies" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "supplies" ? "var(--brand-royal)" : "var(--border-subtle)",
-              }}
+              className="wr-tab rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               Insumos ({supplies.length})
             </button>
@@ -188,12 +183,7 @@ export function InventoryManager({
               data-tour="movements"
               aria-pressed={tab === "movements"}
               onClick={() => setTab("movements")}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "movements" ? "var(--brand-berry)" : "var(--bg-surface)",
-                color: tab === "movements" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "movements" ? "var(--brand-berry)" : "var(--border-subtle)",
-              }}
+              className="wr-tab inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               <ArrowDownUp className="w-3.5 h-3.5" />
               Movimientos ({movements.length})
@@ -202,8 +192,7 @@ export function InventoryManager({
               <button
                 type="button"
                 onClick={() => { setError(""); newSupplyRef.current?.showModal(); }}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--brand-berry)" }}
+                className="wr-new inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Nuevo Insumo
@@ -274,8 +263,7 @@ export function InventoryManager({
                         <button
                           type="button"
                           onClick={() => openRestock(s)}
-                          className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-bold text-white cursor-pointer"
-                          style={{ backgroundColor: "var(--brand-royal)" }}
+                            className="wr-adjust inline-flex items-center gap-1 rounded-full px-3 py-1.5 font-bold cursor-pointer"
                         >
                           <PackagePlus className="w-3.5 h-3.5" />
                           Ingresar / Ajustar

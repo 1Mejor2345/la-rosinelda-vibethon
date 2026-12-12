@@ -147,12 +147,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
               data-tour="invoices"
               aria-pressed={tab === "invoices"}
               onClick={() => setTab("invoices")}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "invoices" ? "var(--brand-royal)" : "var(--bg-surface)",
-                color: tab === "invoices" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "invoices" ? "var(--brand-royal)" : "var(--border-subtle)",
-              }}
+              className="wr-tab inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               <FileText className="w-3.5 h-3.5" />
               Facturas ({invoices.length})
@@ -162,12 +157,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
               data-tour="attempts"
               aria-pressed={tab === "payments"}
               onClick={() => setTab("payments")}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "payments" ? "var(--brand-berry)" : "var(--bg-surface)",
-                color: tab === "payments" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "payments" ? "var(--brand-berry)" : "var(--border-subtle)",
-              }}
+              className="wr-tab inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               <CreditCard className="w-3.5 h-3.5" />
               Intentos de Pago ({payments.length})

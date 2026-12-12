@@ -101,7 +101,7 @@ export function OfferCarousel({ offers, products, english, onOpen }: {
 
   return (
     <section className="promos" id="promociones" aria-labelledby="promos-title" data-offer-id={offer?.id}>
-      <div className="parlor-width offer-inner" data-tour="specials" onKeyDown={navigate}>
+      <div className="parlor-width offer-inner" data-tour={canMove ? "specials" : undefined} onKeyDown={navigate}>
         <div className="offer-header">
           <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
           {canMove && <span className="offer-position" aria-hidden="true">{active + 1} / {count}</span>}

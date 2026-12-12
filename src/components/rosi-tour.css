@@ -136,7 +136,6 @@ html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
   .rosi-tour-pointer { transition: transform .3s ease; }
   @keyframes rosi-hello { from { transform: translateY(5px); } to { transform: none; } }
 }
-@media (max-width: 420px) { .wr-top .wr-mobile-label { display: none; } }
 @media (max-width: 760px) {
   .rosi-tour-card { padding-block: 4px 8px; }
   .rosi-tour-caption img { width: 54px; height: 57px; }

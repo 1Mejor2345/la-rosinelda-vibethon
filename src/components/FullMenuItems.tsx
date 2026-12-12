@@ -32,10 +32,10 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
   return <>
     <div className={styles.orderLayout}>
       <div className={styles.catalog}>
-        <nav className={styles.categories} style={{ "--category-cols": Math.max(1, Math.ceil(sections.length / 2)) } as CSSProperties}
+        {sections.length > 0 && <nav className={styles.categories} style={{ "--category-cols": Math.ceil(sections.length / 2) } as CSSProperties}
           id="categorias" aria-label={english ? "Menu categories" : "Categorías de la carta"}>
           {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}
-        </nav>
+        </nav>}
         {sections.map(section => (
           <section key={section.id} className={styles.group} aria-labelledby={section.id} itemProp="hasMenuSection" itemScope itemType="https://schema.org/MenuSection">
             <div className={styles.groupHeading}>
@@ -47,6 +47,8 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                 const quantity = cart.lines.find(line => !line.sundae && line.productId === product.id)?.quantity ?? 0;
                 const soldOut = product.maxProducible <= 0;
                 const scoops = coneScoops(product);
+                const disabled = soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 ||
+                  (!scoops && !quantity && cart.lines.length >= 20) || !!cart.attempt;
                 const action = scoops ? (english ? "Choose flavor" : "Elegir sabor") : (english ? "Add" : "Añadir");
                 return <li key={product.id} className={styles.card} id={"producto-" + product.slug} itemProp="hasMenuItem" itemScope itemType="https://schema.org/MenuItem">
                   <h3 className={styles.cardHeading}><button type="button" className={styles.dish} aria-labelledby={"dish-" + product.id} aria-haspopup="dialog" onClick={event => {
@@ -62,8 +64,8 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                       {product.offerPercent > 0 && <small><del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</small>}
                     </div>
                     <button type="button" className={styles.add} aria-label={action + " " + product.name} aria-haspopup={scoops ? "dialog" : undefined}
-                      data-tour={!scoops && !soldOut ? "pickup-add" : undefined}
-                      disabled={soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 || !!cart.attempt}
+                      data-tour={!scoops && !disabled ? "pickup-add" : undefined}
+                      disabled={disabled}
                       onClick={event => {
                         if (scoops) { trigger.current = event.currentTarget; setSelected(product); }
                         else add(product);

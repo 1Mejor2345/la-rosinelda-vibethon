@@ -108,19 +108,21 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     const panel = card.current;
     const dialog = modal.current;
     if (!step || !highlight || !panel || !dialog) return;
-    const target = findTarget(step.target);
-    if (!target) return;
+    const initialTarget = findTarget(step.target);
+    if (!initialTarget) return;
+    let target = initialTarget;
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
     const contents = target.matches("section") ? document.createRange() : null;
     contents?.selectNodeContents(target);
     const bounds = () => contents?.getBoundingClientRect() ?? target.getBoundingClientRect();
-    const fixed = target.closest(".wr-sidebar, .help-launcher, [data-tour-fixed]");
+    const isFixed = () => target.closest(".wr-sidebar, .help-launcher, [data-tour-fixed]");
     let minY = 5, maxY = dialog.clientHeight - 5, readFrom = 0;
     const getSpot = () => measureSpot(bounds(), dialog.clientWidth, minY, maxY);
 
     // Leave space for the coach and the shop's sticky navigation. At the end of
     // the page the coach goes above the footer, which cannot scroll any higher.
     const frameTarget = () => {
+      const fixed = isFixed();
       const rect = bounds();
       const viewport = area === "pickup" && window.visualViewport?.scale === 1 ? window.visualViewport : null;
       const offset = viewport?.offsetTop ?? 0;
@@ -130,7 +132,7 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
         area === "pickup" && rect.left > panel.offsetWidth + 36 ? 20 : width - panel.offsetWidth - 20;
       const overlaps = left < rect.right + 12 && left + panel.offsetWidth > rect.left - 12;
       const header = document.querySelector(".parlor-header")?.getBoundingClientRect().height ?? 0;
-      const nav = document.querySelector<HTMLElement>("#parlor-main-nav");
+      const nav = findTarget(area === "staff" ? ".wr-mobile-order" : "#parlor-main-nav");
       const bottom = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : height;
       const low = offset + height - panel.offsetHeight - 12;
       const remaining = (document.scrollingElement?.scrollHeight ?? height) - dialog.clientHeight - scrollY;
@@ -158,7 +160,7 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     const scrollers = scrollContainers(target);
     const start = highlight.style.width ? highlight.getBoundingClientRect() : origin.current.focus?.getBoundingClientRect();
     const rect = target.getBoundingClientRect();
-    if (!fixed && (rect.top < 90 || rect.bottom > dialog.clientHeight * .66 || rect.left < 0 || rect.right > dialog.clientWidth)) {
+    if (!isFixed() && (rect.top < 90 || rect.bottom > dialog.clientHeight * .66 || rect.left < 0 || rect.right > dialog.clientWidth)) {
       target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
     }
     frameTarget();
@@ -203,7 +205,19 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     } else settle();
     const track = () => { if (!traveling && dialog.open) renderSpot(highlight, getSpot()); };
     const resize = () => {
-      if (!traveling && dialog.open) { frameTarget(); track(); }
+      if (!dialog.open) return;
+      // The sidebar and checkout are replaced by mobile controls at tablet width.
+      const visible = findTarget(step.target);
+      if (visible && visible !== target) {
+        observer.unobserve(target);
+        target = visible;
+        observer.observe(target);
+        if (contents) contents.selectNodeContents(target);
+        cancelAnimationFrame(frame);
+        traveling = false;
+        delete dialog.dataset.traveling;
+      }
+      if (!traveling) { frameTarget(); track(); }
     };
     const read = () => {
       if (!traveling && highlight.hasAttribute("data-scrollable")) {
@@ -276,9 +290,9 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
 
   return (
     <>
-      {area === "staff" && <button type="button" className="rosi-guide-launch" ref={launch} disabled={!hydrated} aria-haspopup="dialog" onClick={start}>
+      {area === "staff" && <button type="button" className="rosi-guide-launch" ref={launch} disabled={!hydrated} aria-haspopup="dialog" aria-label={label} title={label} onClick={start}>
         <RosiPortrait pose="gatita" width={32} height={32} alt="" />
-        {label}
+        <span>{label}</span>
       </button>}
       <dialog ref={attachDialog} className="rosi-tour-dialog" data-area={area} data-editable={step?.editable || undefined}
         aria-label={label} aria-describedby={step ? descriptionId : undefined} onClose={restore}

@@ -161,13 +161,13 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
   const cartLabel = t("Tu pedido", "Your order");
   return <aside id="pedido" className={styles.checkout} aria-label={cartLabel} tabIndex={-1}>
     <div className={styles.receiptHead}><ShoppingBag size={23} aria-hidden="true" /><h2>{cartLabel}</h2>
-      <button id="pickup-guide" type="button" className={styles.guide} aria-haspopup="dialog" disabled={busy || refreshing || !!practice}
+      {(example || saved.lines.length > 0) && <button id="pickup-guide" type="button" className={styles.guide} aria-haspopup="dialog" disabled={busy || refreshing || !!practice}
         onClick={() => setPractice({
           lines: saved.lines.length ? saved.lines : example ? [{ productId: example.id, quantity: 1 }] : [],
           alias: "", scenario: "approved",
         })}>
         <Route size={16} aria-hidden="true" />{t("Guía de Rosi", "Rosi’s tour")}
-      </button>
+      </button>}
     </div>
     {practice && createPortal(<RosiTour area="pickup" english={english} onFinish={() => setPractice(null)} />, document.body)}
     {cart.receipt ? <div className={styles.done}>

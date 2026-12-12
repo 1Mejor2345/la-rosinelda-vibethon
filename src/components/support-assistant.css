@@ -62,6 +62,7 @@
   font-weight: 650;
 }
 .rosi-chat-guide:hover { background: #75123f; }
+.pickup-page:not(:has(#pickup-guide:enabled)) .rosi-chat-guide { display: none; }
 .rosi-chat-guide:focus-visible { outline: 3px solid #fbd356; outline-offset: 2px; }
 @media(prefers-reduced-motion:no-preference) {
   .help-launcher img {transition:transform .28s ease-out;}

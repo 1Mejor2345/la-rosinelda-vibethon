@@ -274,12 +274,7 @@ export function CatalogManager({
               data-tour="products"
               aria-pressed={tab === "products"}
               onClick={() => setTab("products")}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "products" ? "var(--brand-royal)" : "var(--bg-surface)",
-                color: tab === "products" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "products" ? "var(--brand-royal)" : "var(--border-subtle)",
-              }}
+              className="wr-tab inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               <IceCreamCone className="w-3.5 h-3.5" />
               Productos ({products.length})
@@ -289,12 +284,7 @@ export function CatalogManager({
               data-tour="offers"
               aria-pressed={tab === "promotions"}
               onClick={() => setTab("promotions")}
-              className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
-              style={{
-                backgroundColor: tab === "promotions" ? "var(--brand-berry)" : "var(--bg-surface)",
-                color: tab === "promotions" ? "#fff" : "var(--text-main)",
-                borderColor: tab === "promotions" ? "var(--brand-berry)" : "var(--border-subtle)",
-              }}
+              className="wr-tab inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border cursor-pointer"
             >
               <Sparkles className="w-3.5 h-3.5" />
               Promociones ({promotions.length})
@@ -303,8 +293,7 @@ export function CatalogManager({
               <button
                 type="button"
                 onClick={openNewProduct}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--brand-berry)" }}
+                className="wr-new inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Nuevo Producto
@@ -313,8 +302,7 @@ export function CatalogManager({
               <button
                 type="button"
                 onClick={() => openPromoModal()}
-                className="inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold text-white cursor-pointer"
-                style={{ backgroundColor: "var(--brand-royal)" }}
+                className="wr-new inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 Nueva Promoción

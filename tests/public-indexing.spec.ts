@@ -53,8 +53,12 @@ test("los textos de las fotos no duplican el nombre accesible del producto", asy
   for (const path of ["/", "/en"]) {
     await page.goto(path);
     const button = page.locator(".product-tile").first();
+    await expect(button).toBeVisible();
     const name = await button.locator("strong").innerText();
     await expect(button.locator("img")).toHaveAttribute("alt", name);
-    await expect(button).toHaveAccessibleName((await button.innerText()).replace(/\s+/g, " "));
+    // Read each field separately. The streamed page can lay out its spans
+    // inline before the final grid styles have settled.
+    const fields = await button.locator(".tile-meta:visible, strong, .menu-price").allInnerTexts();
+    await expect(button).toHaveAccessibleName(fields.join(" ").replace(/\s+/g, " ").trim());
   }
 });
