@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { isSundaeBase } from "../src/lib/sundae-order";
+import { isMenuProduct } from "../src/lib/menu-products";
 
 test("la carta completa abre el video en bucle y permite recorrer dos fotos del producto", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -75,7 +75,7 @@ test("Todo prioriza los videos sin cambiar el orden de las categorías", async (
     return names;
   }
   const all = await visibleSequence();
-  expect(all).toHaveLength(catalog.products.filter(product => !isSundaeBase(product)).length);
+  expect(all).toHaveLength(catalog.products.filter(isMenuProduct).length);
   expect(all.slice(0, videos.size).every(name => videos.has(name))).toBe(true);
   await page.locator(".menu-filters").getByRole("button", { name: "Bebidas" }).click();
   expect(await visibleSequence()).toEqual(catalog.products.filter(p => p.category === "bebidas").map(p => p.name));

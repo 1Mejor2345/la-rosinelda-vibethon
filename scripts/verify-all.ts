@@ -305,8 +305,10 @@ async function run() {
 
   // A mixed order keeps the advertised cone discount off the coffee, including after a promotion is edited.
   const cone = pubProducts.find(p => p.slug === "cono-artesanal-doble");
+  const vanilla = pubProducts.find(p => p.slug === "bola-vainilla");
+  const chocolate = pubProducts.find(p => p.slug === "bola-chocolate");
   const coffee = pubProducts.find(p => p.slug === "affogato-rosinelda");
-  assert.ok(cone && coffee && cone.offerPercent > 0 && coffee.offerPercent === 0);
+  assert.ok(cone && coffee && vanilla && chocolate && cone.offerPercent > 0 && coffee.offerPercent === 0);
   const offers = pubApi.json.promotions as { id: number; productId: number; discountPercent: number }[];
   const offer = offers.find(p => p.productId === cone.id && p.discountPercent === cone.offerPercent);
   assert.ok(offer, "El descuento de caja corresponde a la oferta pública");
@@ -315,7 +317,9 @@ async function run() {
   const manualDiscount = Math.round(discountedSub * 0.1);
   const mixedTaxable = discountedSub - manualDiscount;
   const mixedTotal = mixedTaxable + Math.round(mixedTaxable * taxRate / 10000);
-  const mixedOrder = { items: [{productId: cone.id, quantity: 2}, {productId: coffee.id, quantity: 1}],
+  const mixedOrder = { items: [{productId: cone.id, quantity: 2, sundae: {
+    flavorId: vanilla.id, secondFlavorId: chocolate.id, extraFlavorIds: [], toppingIds: [],
+  }}, {productId: coffee.id, quantity: 1}],
     discountType: "percent", discountValue: 10, expectedTotalCents: mixedTotal,
     payment: {method: "cash", receivedCents: mixedTotal + 100} };
   const shiftedQuote = await cashier.req("/api/sales", { method: "POST", body: JSON.stringify({

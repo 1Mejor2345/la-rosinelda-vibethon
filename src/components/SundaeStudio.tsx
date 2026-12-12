@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, Check, IceCreamBowl, IceCreamCone, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
@@ -11,6 +12,39 @@ import "./sundae-studio.css";
 type Product = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
 const labels = { es: ["Base", "Sabor", "Extras", "Toppings"], en: ["Base", "Flavor", "Extras", "Toppings"] };
 const nameOf = (p: Product) => p.name.replace(/^(porción|topping)\s+/i, "");
+
+// Centers and widths are percentages of a scoop, so the fruit stays on the ice
+// cream when switching vessels, resizing, or adding another scoop.
+type GarnishPiece = readonly [x: number, y: number, width: number, angle: number];
+const garnishPieces: Record<string, readonly GarnishPiece[]> = {
+  "topping-chantilly-coulis": [[50, 8, 80, -5]],
+  "topping-fresa": [[74, 24, 48, 14], [36, 65, 34, -23], [42, 23, 37, -42]],
+  "topping-banano": [[25, 30, 43, -19], [72, 62, 35, 21], [57, 18, 37, 8]],
+  "topping-chispas-cacao": [[48, 39, 31, -23], [24, 61, 20, -41], [76, 43, 20, 32], [49, 14, 17, 13], [57, 77, 16, -9], [31, 34, 15, 47]],
+};
+
+function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
+  slug: string; crown: boolean; leftScoop: boolean; singleScoop: boolean; crowded: boolean;
+}) {
+  const pieces = garnishPieces[slug];
+  if (!pieces || (!crown && slug === "topping-chantilly-coulis")) return null;
+  const chocolate = slug === "topping-chispas-cacao";
+  const crownPieces = chocolate ? (crowded ? 4 : pieces.length) : (singleScoop && !crowded ? pieces.length : 2);
+  const limit = crown ? crownPieces : chocolate ? 3 : 1;
+  return <span className="studio-garnish" data-garnish={slug}>
+    {pieces.slice(0, limit).map(([x, y, width, angle], i) => {
+      // The lower scoops remain visible at the sides. Dress their outer edges.
+      const edge = leftScoop ? 28 : 65;
+      return <i key={i} className="studio-garnish-piece" style={{
+        left: (crown ? x : edge + (x - 50) * .48) + "%",
+        top: (crown ? y : 12 + y * .83) + "%",
+        width: width * (crown ? 1 : .87) * (crowded && !chocolate ? .92 : 1) + "%",
+        rotate: (leftScoop ? -angle : angle) + "deg",
+        "--fall-delay": i * 24 + "ms",
+      } as CSSProperties} />;
+    })}
+  </span>;
+}
 
 function Dessert({ base, scoops, toppings, english }: { base: Product; scoops: Product[]; toppings: Product[]; english: boolean }) {
   const cup = base.slug === "armado-copa";
@@ -26,12 +60,11 @@ function Dessert({ base, scoops, toppings, english }: { base: Product; scoops: P
           {scoops.map((scoop, index) => (
             <div className="studio-ball-slot" data-slot={index} key={index}>
               <i key={scoop.id} className="studio-ball" data-flavor={scoop.slug} />
+              {toppings.map(topping => <Garnish key={topping.id} slug={topping.slug} crown={index === scoops.length - 1}
+                leftScoop={index === 0 && scoops.length > 1} singleScoop={scoops.length === 1} crowded={toppings.length > 2} />)}
             </div>
           ))}
           <div className="studio-vessel" />
-          {toppings.map((topping, index) => (
-            <i className="studio-garnish" data-garnish={topping.slug} data-slot={index % 4} key={topping.id} />
-          ))}
         </div>
       </div>
       <figcaption>
@@ -42,17 +75,39 @@ function Dessert({ base, scoops, toppings, english }: { base: Product; scoops: P
   );
 }
 
-export function SundaeStudio({ products, ivaRateBps, english = false }: { products: Product[]; ivaRateBps: number; english?: boolean }) {
+type StudioProps = { products: Product[]; ivaRateBps: number; english?: boolean };
+
+export function SundaeStudio(props: StudioProps) {
+  const format = useSearchParams().get("base");
+  const requested = format === "cono" || format === "copa" ? "armado-" + format : undefined;
+  const [visit, setVisit] = useState(0);
+  useEffect(() => {
+    function revisit(event: MouseEvent) {
+      if (!requested || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (link?.getAttribute("href")?.includes("?base=") && link.origin === location.origin &&
+          link.pathname === location.pathname && link.search === location.search && link.hash === "#arma-tu-helado") {
+        setVisit(n => n + 1);
+      }
+    }
+    document.addEventListener("click", revisit);
+    return () => document.removeEventListener("click", revisit);
+  }, [requested]);
+  return <SundaeRecipe key={String(requested) + visit} {...props} requested={requested} />;
+}
+
+function SundaeRecipe({ products, ivaRateBps, english = false, requested }: StudioProps & { requested?: string }) {
   const available = products.filter(p => p.maxProducible > 0);
   const bases = available.filter(isSundaeBase);
   const flavors = available.filter(isSundaeFlavor);
   const toppings = available.filter(p => p.category === "toppings");
   const byId = new Map(available.map(p => [p.id, p]));
-  const [baseId, setBase] = useState<number>();
+  const requestedBase = bases.find(p => p.slug === requested);
+  const [baseId, setBase] = useState<number | undefined>(requestedBase?.id);
   const [flavorId, setFlavor] = useState<number>();
   const [extraIds, setExtras] = useState<number[]>([]);
   const [toppingIds, setToppings] = useState<number[]>([]);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(requestedBase ? 1 : 0);
   const [cartResult, setCartResult] = useState<"added" | "error" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);

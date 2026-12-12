@@ -1,4 +1,4 @@
-import { ArrowLeft, Globe2, MapPin } from "lucide-react";
+import { ArrowLeft, Globe2, Images, MapPin } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
@@ -8,15 +8,17 @@ import { FullMenuItems } from "./FullMenuItems";
 import { ThemeToggle } from "./ThemeToggle";
 import { SupportAssistant } from "./SupportAssistant";
 import { PickupCartLink } from "./PickupCartLink";
-import { isSundaeBase } from "@/lib/sundae-order";
+import { builderVessel, isMenuProduct } from "@/lib/menu-products";
 import styles from "./full-menu.module.css";
 
 export async function FullMenu({ english = false }: { english?: boolean }) {
   const catalog = await getPublicCatalogData();
   const { products, store } = english ? await englishCatalog(catalog) : catalog;
   const sections = menuCategories(english).map(category => ({
-    ...category, products: products.filter(product => product.category === category.id && !isSundaeBase(product)),
-  })).filter(category => category.products.length);
+    ...category,
+    products: products.filter(product => product.category === category.id && isMenuProduct(product)),
+    vessel: builderVessel(category.id, products),
+  })).filter(category => category.products.length || category.vessel);
   const language = english ? "en" : "es";
   const otherLanguage = english ? "es" : "en";
   const home = publicPages.home[language];
@@ -26,6 +28,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
       <header className={styles.bar}>
         <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" alt="" /></a>
         <div>
+          <a className={styles.albumShortcut} href={publicPages.gallery[language]}><Images size={17} aria-hidden="true" /> {english ? "Album" : "Álbum"}</a>
           <a href={publicPages.menu[otherLanguage]} hrefLang={otherLanguage} lang={otherLanguage} aria-label={english ? "Español" : "English"}><Globe2 size={16} aria-hidden="true" /> {english ? "ES" : "EN"}</a>
           <ThemeToggle english={english} />
           <PickupCartLink english={english} local />

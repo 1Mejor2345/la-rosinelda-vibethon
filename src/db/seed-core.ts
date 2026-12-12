@@ -3,6 +3,7 @@ import path from "node:path";
 import { ensureDb } from "./client";
 import { seedGalleryPhotos, seedProductVideos } from "./product-videos";
 import { seedPickupMenu } from "./pickup-menu";
+import { migrateConeRecipes } from "./cone-recipes";
 import { hashPassword } from "../lib/auth";
 import { computeOrderTotals, saleUnitPrice } from "../lib/money";
 import { saveSaleItem } from "../lib/invoice-items";
@@ -219,7 +220,7 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       priceCents: 275,
       file: "cono_artesanal.webp",
       featured: 1,
-      recipe: [["CONO-ART", 1], ["BASE-CREMA", 130], ["PULPA-MORA", 40]],
+      recipe: [["CONO-ART", 1]],
     },
     {
       slug: "cono-sencillo",
@@ -227,9 +228,9 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       category: "conos",
       description: "Un clásico de paseo con una bola cremosa a tu elección.",
       priceCents: 175,
-      file: "cono_artesanal.webp",
+      file: "cono-sencillo.webp",
       featured: 0,
-      recipe: [["CONO-ART", 1], ["BASE-CREMA", 75]],
+      recipe: [["CONO-ART", 1]],
     },
     {
       slug: "topping-chantilly-coulis",
@@ -386,6 +387,8 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       }
     }
   }
+
+  await migrateConeRecipes(db);
 
   // 5. Promociones públicas
   const promoCheck = await db.execute("SELECT COUNT(*) as cnt FROM promotions");

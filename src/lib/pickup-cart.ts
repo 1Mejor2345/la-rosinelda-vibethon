@@ -79,7 +79,7 @@ export const usePickupCart = () => useSyncExternalStore(subscribe, read, () => e
 export const pickupCount = (lines: PickupLine[]) => lines.reduce((sum, line) => sum + line.quantity, 0);
 export function pickupLineKey(line: PickupLine) {
   const s = line.sundae;
-  return s ? [line.productId, s.flavorId, s.extraFlavorIds.join(","), s.toppingIds.join(",")].join("/") : String(line.productId);
+  return s ? [line.productId, s.flavorId, s.secondFlavorId ?? "", s.extraFlavorIds.join(","), s.toppingIds.join(",")].join("/") : String(line.productId);
 }
 
 function add(line: PickupLine) {
@@ -94,6 +94,9 @@ function add(line: PickupLine) {
 }
 
 export const addPickupProduct = (productId: number) => add({ productId, quantity: 1 });
+export function addPickupCone(productId: number, flavorId: number, secondFlavorId?: number) {
+  return add({ productId, quantity: 1, sundae: { flavorId, secondFlavorId, extraFlavorIds: [], toppingIds: [] } });
+}
 export function addPickupSundae({ baseProductId, flavorIds, toppingIds }: { baseProductId: number; flavorIds: number[]; toppingIds: number[] }) {
   const [flavorId, ...extras] = flavorIds;
   return add({ productId: baseProductId, quantity: 1, sundae: {

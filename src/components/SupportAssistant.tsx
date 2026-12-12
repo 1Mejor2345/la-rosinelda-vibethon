@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { MessageCircleMore, Route, X } from "lucide-react";
+import { Route, X } from "lucide-react";
 import { RosiPortrait } from "./RosiPortrait";
 import { currentStorefrontSection, type StorefrontSection } from "./storefront-section";
 import "./support-assistant.css";
@@ -53,8 +53,8 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
           setIsOpen(true);
         }}
         className="help-launcher">
-        <span className="rosi-avatar"><RosiPortrait pose="gatita" width={44} height={44} /><MessageCircleMore size={20} aria-hidden="true" /></span>
-        <span className="rosi-launch-label">{english ? "Chat with Rosi" : "Chat con Rosi"}</span>
+        <RosiPortrait pose="gatita" width={44} height={44} />
+        <span className="rosi-launch-label">Chat</span>
       </button>
       <dialog ref={dialog} id="rosi-chat" aria-labelledby="rosi-chat-title" onClose={() => {
         setIsOpen(false);

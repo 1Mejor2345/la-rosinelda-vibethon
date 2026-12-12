@@ -41,3 +41,38 @@ for (const { path, width, height, colorScheme } of [
     await expect(page.locator("#pedido")).toContainText(english ? "Vanilla" : "Vainilla");
   });
 }
+
+test("entrar desde una copa permite vestir todas las bolas con fruta y chocolate", async ({ page }) => {
+  await page.goto("/?base=copa#arma-tu-helado");
+  const studio = page.locator("#arma-tu-helado");
+  await expect(studio.locator(".studio-model")).toHaveAttribute("data-vessel", "cup");
+  await expect(studio.getByRole("heading", { name: "Elige tu bola incluida" })).toBeVisible();
+  await studio.getByRole("radio", { name: /Vainilla/ }).check();
+  await studio.getByRole("button", { name: "Continuar" }).click();
+  await studio.getByRole("button", { name: /Añadir una bola de Chocolate/ }).click();
+  await studio.getByRole("button", { name: /Añadir una bola de Mora/ }).click();
+  await studio.getByRole("button", { name: "Elegir toppings" }).click();
+  for (const topping of [/Fresas/, /Banano/, /Cacao/]) {
+    await studio.getByRole("checkbox", { name: topping }).check();
+  }
+  const scoops = studio.locator(".studio-ball-slot");
+  await expect(scoops).toHaveCount(3);
+  for (const scoop of await scoops.all()) {
+    await expect(scoop.locator('.studio-garnish[data-garnish="topping-fresa"] i').first()).toBeVisible();
+    await expect(scoop.locator('.studio-garnish[data-garnish="topping-banano"] i').first()).toBeVisible();
+    expect(await scoop.locator('.studio-garnish[data-garnish="topping-chispas-cacao"] i').count()).toBeGreaterThan(2);
+  }
+  await studio.getByRole("checkbox", { name: /Banano/ }).uncheck();
+  await expect(studio.locator('[data-garnish="topping-banano"]')).toHaveCount(0);
+  await studio.locator(".studio-steps button").first().click();
+  await studio.getByRole("button", { name: /^Cono/ }).click();
+  const menu = page.locator("#catalogo");
+  await menu.getByRole("button", { name: "Copas", exact: true }).click();
+  await menu.getByRole("link", { name: "Arma tu propia copa" }).click();
+  await expect(studio.locator(".studio-model")).toHaveAttribute("data-vessel", "cup");
+  await expect(studio.locator(".studio-model")).toHaveAttribute("data-scoops", "0");
+  await expect(studio.getByRole("heading", { name: "Elige tu bola incluida" })).toBeVisible();
+  await page.goto("/en?base=cono#arma-tu-helado");
+  await expect(studio.locator(".studio-model")).toHaveAttribute("data-vessel", "cone");
+  await expect(studio.getByRole("heading", { name: "Pick your included scoop" })).toBeVisible();
+});

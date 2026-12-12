@@ -35,7 +35,7 @@ const additions: MenuAddition[] = [
   {
     slug: "mocaccino", category: "bebidas", name: ["Mocaccino", "Mochaccino"],
     description: ["Café con chocolate y una capa de espuma de leche.", "Coffee with chocolate and a layer of milk foam."],
-    price: 275, photo: catalogPhoto("mocaccino.webp"),
+    price: 275, photo: catalogPhoto("mocaccino-carta.webp"),
     recipe: [["CAFE-ESPR", 9], ["CHOCO-ECU", 12], ["LECHE-FRESCA", 120], ["VASO-COPA", 1]],
   },
   {

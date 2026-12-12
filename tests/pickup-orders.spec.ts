@@ -26,7 +26,9 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
       { productId: base.id, quantity: 2, expectedUnitPriceCents: comboPrice, sundae: {
         flavorId: flavor.id, extraFlavorIds: [flavor.id], toppingIds: [topping.id],
       } },
-      { productId: cone.id, quantity: 1, expectedUnitPriceCents: saleUnitPrice(cone) },
+      { productId: cone.id, quantity: 1, expectedUnitPriceCents: saleUnitPrice(cone), sundae: {
+        flavorId: flavor.id, secondFlavorId: flavor.id, extraFlavorIds: [], toppingIds: [],
+      } },
     ];
     const subtotal = comboPrice * 2 + saleUnitPrice(cone);
     const withTax = (amount: number) => amount + Math.round(amount * snapshot.taxRateBps / 10_000);
@@ -38,12 +40,21 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
     expect((await send({ ...body, payment: { method: "transfer", reference: "AB10CD23" } })).status()).toBe(400);
     const invalidBase = await send({ ...body, items: [{ productId: base.id, quantity: 1, expectedUnitPriceCents: saleUnitPrice(base) }] });
     expect(invalidBase.status()).toBe(400);
+    for (const invalid of [
+      { productId: cone.id },
+      { productId: topping.id },
+      { productId: flavor.id },
+      { productId: cone.id, sundae: { flavorId: flavor.id, extraFlavorIds: [], toppingIds: [] } },
+      { productId: cone.id, sundae: { flavorId: flavor.id, secondFlavorId: topping.id, extraFlavorIds: [], toppingIds: [] } },
+    ]) {
+      expect((await send({ ...body, items: [{ ...invalid, quantity: 1, expectedUnitPriceCents: 0 }] })).status()).toBe(400);
+    }
     const stale = await send({ ...body, items: items.map((line, i) => ({ ...line, expectedUnitPriceCents: line.expectedUnitPriceCents + (i ? 2 : -1) })) });
     expect(stale.status()).toBe(409);
     expect(await stale.json()).toMatchObject({ code: "price_changed" });
     const scarce = await send({
-      ...body, items: [...items, { productId: topping.id, quantity: 1, expectedUnitPriceCents: 50 }],
-      expectedTotalCents: withTax(subtotal + 50),
+      ...body, items: [{ ...items[0], quantity: 3 }, items[1]],
+      expectedTotalCents: withTax(subtotal + comboPrice),
     });
     expect(scarce.status()).toBe(409);
     expect(Object.keys(await scarce.json()).sort()).toEqual(["code", "error"]);
@@ -78,11 +89,12 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
     expect(orders.find((o: KitchenOrder) => o.pickupCode === receipt.pickupCode)).toMatchObject({
       customerName: "Mora", kitchenStatus: "preparing", items: [
         { name: base.name, quantity: 2, notes: `Incluida: ${flavor.name} · Extras: ${flavor.name} · Toppings: ${topping.name}` },
-        { name: cone.name, quantity: 1 },
+        { name: cone.name, quantity: 1, notes: `Bola 1: ${flavor.name} · Bola 2: ${flavor.name}` },
       ],
     });
     const required = new Map<number, number>();
-    for (const [p, units] of [[base, 2], [flavor, 4], [topping, 2], [cone, 1]] as const) {
+    expect(cone.recipes.map(r => r.supplyName)).toEqual(["Cono barquillo crocante"]);
+    for (const [p, units] of [[base, 2], [flavor, 6], [topping, 2], [cone, 1]] as const) {
       for (const ingredient of p.recipes) {
         required.set(ingredient.supplyId, (required.get(ingredient.supplyId) ?? 0) + ingredient.qtyRequired * units);
       }

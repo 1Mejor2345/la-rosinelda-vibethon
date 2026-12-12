@@ -6,7 +6,8 @@ import { computeOrderTotals, saleUnitPrice, type DiscountType } from "@/lib/mone
 import { offerPercentSql } from "@/lib/catalog";
 import { saveSaleItems, type SaleLine } from "@/lib/invoice-items";
 import { nowIso } from "@/lib/time";
-import { ingredientsFor, isSundaeBase, quoteSundae, validSundae, type SundaeProduct, type SundaeSelection } from "@/lib/sundae-order";
+import { coneScoops, ingredientsFor, isSundaeBase, quoteSundae, validSundae, type SundaeProduct, type SundaeSelection } from "@/lib/sundae-order";
+import { isMenuProduct } from "@/lib/menu-products";
 
 interface CheckoutItemInput {
   productId: number;
@@ -127,8 +128,11 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
       );
     }
     const combination = it.sundae ? quoteSundae(p, it.sundae, prodMap) : null;
-    if ((it.sundae || isSundaeBase(p)) && !combination) {
+    if ((it.sundae || isSundaeBase(p) || coneScoops(p)) && !combination) {
       return NextResponse.json({ code: "invalid_order", error: "Elige una base, un sabor incluido y extras válidos." }, { status: 400 });
+    }
+    if (pickup && !combination && !isMenuProduct(p)) {
+      return NextResponse.json({ code: "invalid_order", error: "Elige los ingredientes dentro de tu helado." }, { status: 400 });
     }
     const unitPriceCents = combination?.unitPriceCents ?? saleUnitPrice(p);
     resolvedLines.push({
@@ -136,8 +140,8 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
       name: p.name,
       quantity: it.quantity,
       unitPriceCents,
-      listUnitPriceCents: combination ? unitPriceCents : p.priceCents,
-      offerPercent: combination ? 0 : p.offerPercent,
+      listUnitPriceCents: isSundaeBase(p) ? unitPriceCents : p.priceCents,
+      offerPercent: isSundaeBase(p) ? 0 : p.offerPercent,
       lineTotalCents: unitPriceCents * it.quantity,
       notes: combination?.notes ?? it.notes,
     });

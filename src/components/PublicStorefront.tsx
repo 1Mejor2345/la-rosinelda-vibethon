@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
-import { isSundaeBase } from "@/lib/sundae-order";
+import { builderVessel, isMenuProduct } from "@/lib/menu-products";
+import { BuildSundaeLink } from "./BuildSundaeLink";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { CategoryStrip } from "./CategoryStrip";
 import { OfferCarousel } from "./OfferCarousel";
@@ -31,16 +32,7 @@ function hasVideo(product: Product) {
 function measureMenu(list: HTMLDivElement) {
   const style = getComputedStyle(list);
   if (!list.clientHeight || style.gridTemplateColumns === "none") return null;
-  const columns = style.gridTemplateColumns.split(" ").length;
-  const fixedRows = Number(style.getPropertyValue("--menu-page-rows"));
-  if (fixedRows > 0) return { rows: fixedRows, columns };
-  const rowHeight = parseFloat(style.gridAutoRows);
-  if (!rowHeight) return null;
-  const rowGap = parseFloat(style.rowGap) || 0;
-  return {
-    rows: Math.max(1, Math.floor((list.clientHeight + rowGap) / (rowHeight + rowGap))),
-    columns,
-  };
+  return style.gridTemplateColumns.split(" ").length;
 }
 
 export function PublicStorefront({
@@ -53,16 +45,17 @@ export function PublicStorefront({
   const [category, setCategory] = useState("all");
   const [firstProduct, setFirstProduct] = useState(0);
   const [pageDirection, setPageDirection] = useState<"next" | "previous">();
-  const [pageLayout, setPageLayout] = useState<{ rows: number; columns: number } | null>(null);
+  const [columnCount, setColumnCount] = useState<number | null>(null);
   const menuList = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const detailTrigger = useRef<HTMLElement | null>(null);
 
-  const products = allProducts.filter(product => !isSundaeBase(product));
+  const products = allProducts.filter(isMenuProduct);
+  const vessel = builderVessel(category, allProducts);
   const categories = menuCategories(english).filter((c) =>
-    products.some((p) => p.category === c.id),
+    products.some((p) => p.category === c.id) || !!builderVessel(c.id, allProducts),
   );
   const suggested = products.find(
     (product) => product.id === iceCreamOfTheDay?.id,
@@ -88,8 +81,7 @@ export function PublicStorefront({
           ...products.filter((product) => !signatures.includes(product)),
         ].sort((left, right) => Number(hasVideo(right)) - Number(hasVideo(left)))
       : products.filter((product) => product.category === category);
-  const { rows, columns } = pageLayout ?? { rows: 2, columns: 2 };
-  const pageSize = rows * columns;
+  const pageSize = 2 * (columnCount ?? 4);
   const currentProduct = Math.min(firstProduct, Math.max(0, filtered.length - 1));
   const pageStart = Math.floor(currentProduct / pageSize) * pageSize;
   const pageProducts = filtered.slice(pageStart, pageStart + pageSize);
@@ -99,8 +91,8 @@ export function PublicStorefront({
     const section = list?.closest("section");
     if (!list || !section) return;
     const measure = () => {
-      const layout = measureMenu(list);
-      if (layout) setPageLayout(current => current?.rows === layout.rows && current.columns === layout.columns ? current : layout);
+      const columns = measureMenu(list);
+      if (columns) setColumnCount(columns);
     };
     // The section keeps its layout box even while content-visibility skips the grid inside.
     const resize = new ResizeObserver(measure);
@@ -123,9 +115,9 @@ export function PublicStorefront({
   }
   function changePage(direction: 1 | -1) {
     // The first gesture can arrive before ResizeObserver delivers its first layout.
-    const layout = menuList.current && measureMenu(menuList.current);
-    const capacity = layout ? layout.rows * layout.columns : pageSize;
-    if (layout && (layout.rows !== rows || layout.columns !== columns)) setPageLayout(layout);
+    const columns = menuList.current && measureMenu(menuList.current);
+    const capacity = columns ? 2 * columns : pageSize;
+    if (columns) setColumnCount(columns);
     const next = (Math.floor(currentProduct / capacity) + direction) * capacity;
     if (next < 0 || next >= filtered.length) return false;
     setPageDirection(direction === 1 ? "next" : "previous");
@@ -182,33 +174,27 @@ export function PublicStorefront({
               {english ? "Order for pickup" : "Pedir para recoger"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
             </Link>
           </div>
-          <div
-            className="menu-filters"
-            style={{ "--filter-columns": Math.ceil((categories.length + 1) / 2) } as CSSProperties}
-            role="group"
-            aria-label={english ? "Filter menu" : "Filtrar la carta"}
-          >
-            {[{ id: "all", label: english ? "All" : "Todo" }, ...categories].map((c) => (
-              <button
-                type="button"
-                key={c.id}
-                aria-pressed={category === c.id}
-                onClick={() => chooseCategory(c.id)}
-              >
-                {c.label}
-              </button>
-            ))}
+          <div className="menu-category-tools">
+            <div className="menu-filters" role="group" aria-label={english ? "Filter menu" : "Filtrar la carta"}
+              style={{ "--filter-columns": Math.ceil((categories.length + 1) / 2) } as CSSProperties}>
+              {[{ id: "all", label: english ? "All" : "Todo" }, ...categories].map(c => (
+                <button type="button" key={c.id} aria-pressed={category === c.id} onClick={() => chooseCategory(c.id)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            {vessel && <BuildSundaeLink vessel={vessel} english={english} />}
           </div>
           {pageProducts.length > 0 && (
             <div className="menu-browser" onKeyDown={browseWithKeys}>
               {filtered.length > pageSize && (
-                <button type="button" className="menu-arrow menu-previous" aria-controls="menu-products" disabled={!pageLayout}
+                <button type="button" className="menu-arrow menu-previous" aria-controls="menu-products" disabled={!columnCount}
                   aria-label={english ? "Previous products" : "Productos anteriores"}
                   aria-disabled={pageStart === 0} onClick={() => changePage(-1)}>
                   <ChevronLeft aria-hidden="true" />
                 </button>
               )}
-              <div ref={menuList} className="menu-lines" id="menu-products" data-direction={pageDirection}
+              <div ref={menuList} className="menu-lines" id="menu-products" data-direction={pageDirection} data-unmeasured={!columnCount || undefined}
                 onTouchStart={event => {
                   const finger = event.touches[0];
                   touchStart.current = event.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
@@ -222,8 +208,7 @@ export function PublicStorefront({
                     event.preventDefault();
                     event.stopPropagation();
                   }
-                }}
-                style={{ "--measured-rows": rows } as CSSProperties}>
+                }}>
                 {pageProducts.map((p) => (
                   <button
                     type="button"
@@ -234,7 +219,7 @@ export function PublicStorefront({
                   >
                     <span className="menu-thumb">
                       <CatalogPhoto src={p.imageUrl}
-                        sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
+                        sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px" />
                     </span>
                     <span className="menu-text">
                       <span className="tile-meta" data-sold-out={p.maxProducible <= 0 || undefined}>
@@ -249,7 +234,7 @@ export function PublicStorefront({
                 ))}
               </div>
               {filtered.length > pageSize && (
-                <button type="button" className="menu-arrow menu-next" aria-controls="menu-products" disabled={!pageLayout}
+                <button type="button" className="menu-arrow menu-next" aria-controls="menu-products" disabled={!columnCount}
                   aria-label={english ? "Next products" : "Productos siguientes"}
                   aria-disabled={pageEnd >= filtered.length} onClick={() => changePage(1)}>
                   <ChevronRight aria-hidden="true" />
@@ -257,12 +242,12 @@ export function PublicStorefront({
               )}
             </div>
           )}
-          {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
+          {!filtered.length && !vessel && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
           <div className="menu-pages">
             <span className="sr-only" aria-live="polite" aria-atomic="true">
               {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
             </span>
-            {suggested && (
+            {!vessel && suggested && (
               <button
                 type="button"
                 className="menu-pick"
@@ -275,7 +260,7 @@ export function PublicStorefront({
         </section>
         <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
         <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
-      {detail && <ProductDialog key={detail.id} product={detail} english={english} onClose={closeDetail} />}
+      {detail && <ProductDialog key={detail.id} product={detail} products={allProducts} english={english} onClose={closeDetail} />}
     </>
   );
 }

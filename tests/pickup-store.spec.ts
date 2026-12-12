@@ -1,5 +1,32 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+
+async function chooseDoubleCone(page: Page) {
+  await page.getByRole("button", { name: "Elegir sabor Cono Artesanal Doble", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Cono Artesanal Doble" });
+  const add = dialog.getByRole("button", { name: "Añadir al pedido" });
+  await expect(add).toBeDisabled();
+  await dialog.getByLabel("Primera bola").selectOption({ label: "Vainilla" });
+  await expect(add).toBeDisabled();
+  await dialog.getByLabel("Segunda bola").selectOption({ label: "Mora Andina" });
+  await add.click();
+  await dialog.getByRole("button", { name: "Cerrar ficha" }).click();
+}
+
+test("el cono sencillo permite elegir una sola bola sin cobrarla como extra", async ({ page }) => {
+  await page.goto("/en/menu#conos");
+  await page.getByRole("button", { name: "Choose flavor Single Scoop Cone", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Single Scoop Cone", exact: true });
+  await expect(dialog.getByRole("combobox")).toHaveCount(1);
+  const add = dialog.getByRole("button", { name: "Add to order" });
+  await expect(add).toBeDisabled();
+  await dialog.getByLabel("First scoop").selectOption({ label: "Chocolate" });
+  await add.click();
+  await dialog.getByRole("link", { name: "View order" }).click();
+  const order = page.getByRole("complementary", { name: "Your order" });
+  await expect(order).toContainText("Chocolate");
+  await expect(order).toContainText("$2.01");
+});
 
 test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuperar el comprobante", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
@@ -7,7 +34,7 @@ test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuper
   await page.goto("/carta");
   const product = "Cono Artesanal Doble";
   const ticket = page.getByRole("complementary", { name: "Tu pedido" });
-  await page.getByRole("button", { name: "Añadir " + product, exact: true }).click();
+  await chooseDoubleCone(page);
   await page.getByRole("link", { name: "Tu pedido, 1 artículo" }).click();
   await ticket.getByRole("button", { name: "Añadir una unidad de " + product }).click();
   await expect(ticket).toContainText("$5.06");
@@ -47,7 +74,7 @@ test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuper
 test("la tienda inglesa conserva el carrito español, permite quitar artículos y presenta las categorías en dos filas", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/carta");
-  await page.getByRole("button", { name: "Añadir Cono Artesanal Doble", exact: true }).click();
+  await chooseDoubleCone(page);
   await page.getByRole("link", { name: "English", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/menu$/);
   const menu = page.getByRole("navigation", { name: "Menu categories" });
@@ -55,6 +82,7 @@ test("la tienda inglesa conserva el carrito español, permite quitar artículos 
   expect(rows).toHaveLength(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const ticket = page.getByRole("complementary", { name: "Your order" });
+  await expect(ticket).toContainText("Vanilla · Andean Blackberry");
   await page.getByRole("link", { name: "Your order, 1 item", exact: true }).click();
   const audit = await new AxeBuilder({ page }).include("#pedido").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(audit.violations.map(issue => ({ id: issue.id, target: issue.nodes.map(node => node.target) }))).toEqual([]);

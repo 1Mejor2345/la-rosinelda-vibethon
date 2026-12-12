@@ -25,7 +25,8 @@ import { InvoiceModal, type InvoiceViewData } from "./InvoiceModal";
 import { CATEGORIES } from "@/db/schema";
 import { computeOrderTotals, dollarsToCents, formatUsd, saleUnitPrice, type DiscountType } from "@/lib/money";
 import type { PosCatalog, ProductDto } from "@/lib/catalog";
-import { ingredientsFor, isSundaeBase, isSundaeFlavor, quoteSundae, type SundaeSelection } from "@/lib/sundae-order";
+import { coneScoops, ingredientsFor, isSundaeBase, isSundaeFlavor, quoteSundae, type SundaeSelection } from "@/lib/sundae-order";
+import { ConeFlavorPicker } from "./ConeFlavorPicker";
 
 interface CartLine {
   key: string;
@@ -40,7 +41,7 @@ interface CartLine {
 function makeLine(product: ProductDto, byId: Map<number, ProductDto>, sundae?: SundaeSelection): CartLine | null {
   const key = JSON.stringify([product.id, sundae]);
   const basic = { key, product, quantity: 1, maximum: product.maxProducible, unitPriceCents: saleUnitPrice(product) };
-  if (!sundae) return basic;
+  if (!sundae) return coneScoops(product) || isSundaeBase(product) ? null : basic;
   const quote = quoteSundae(product, sundae, byId);
   if (!quote) return null;
   const supplies = new Map<number, { available: number; required: number }>();
@@ -92,6 +93,8 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const [payError, setPayError] = useState("");
   const [completedInvoice, setCompletedInvoice] = useState<InvoiceViewData | null>(null);
   const [mobileCartOpen, setMobileCartOpen] = useState(false);
+  const coneDialog = useRef<HTMLDialogElement>(null);
+  const [coneId, setConeId] = useState<number>();
 
   const ticketRef = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -122,6 +125,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const [extraIds, setExtraIds] = useState([0, 0]);
   const [selToppingIds, setSelToppingIds] = useState<number[]>([]);
   const productsById = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+  const configuredCone = coneId ? productsById.get(coneId) : undefined;
   const selectedBase = bases.find(p => p.id === selBaseId) ?? bases[0];
   const selectedLine = selectedBase && selFlavorId ? makeLine(selectedBase, productsById, {
     flavorId: selFlavorId,
@@ -294,8 +298,8 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
           items: cart.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
-            expectedListUnitPriceCents: l.sundae ? undefined : l.product.priceCents,
-            expectedOfferPercent: l.sundae ? undefined : l.product.offerPercent,
+            expectedListUnitPriceCents: isSundaeBase(l.product) ? undefined : l.product.priceCents,
+            expectedOfferPercent: isSundaeBase(l.product) ? undefined : l.product.offerPercent,
             expectedUnitPriceCents: l.unitPriceCents,
             sundae: l.sundae,
             notes: l.notes || "",
@@ -421,7 +425,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                 <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
                   {line.notes && <span className="block">{line.notes}</span>}
                   {formatUsd(line.unitPriceCents)} c/u
-                  {!line.sundae && line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
+                  {!isSundaeBase(line.product) && line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -761,7 +765,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       key={p.id}
                       type="button"
                       disabled={soldOut}
-                      onClick={() => addToCart(makeLine(p, productsById))}
+                      onClick={() => {
+                        if (coneScoops(p)) { setConeId(p.id); coneDialog.current?.showModal(); }
+                        else addToCart(makeLine(p, productsById));
+                      }}
                       className="text-left rounded-2xl border overflow-hidden flex flex-col justify-between transition-transform active:scale-[0.98] disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                       style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
                     >
@@ -834,6 +841,21 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
           </aside>
         )}
       </div>
+
+      <dialog ref={coneDialog} aria-labelledby="pos-cone-title" className="checkout-dialog" onClose={() => setConeId(undefined)}>
+        <div className="p-5">
+          <h2 id="pos-cone-title" className="font-display text-xl">{configuredCone?.name ?? "Cono no disponible"}</h2>
+          {configuredCone && <ConeFlavorPicker key={configuredCone.id} cone={configuredCone} products={products}>
+            {selection => {
+              const line = selection && makeLine(configuredCone, productsById, selection);
+              return <button className="checkout-primary mt-4" type="button" disabled={!line?.maximum} onClick={() => {
+                addToCart(line); coneDialog.current?.close();
+              }}>Añadir al pedido · {formatUsd(saleUnitPrice(configuredCone))}</button>;
+            }}
+          </ConeFlavorPicker>}
+          <button type="button" className="checkout-back" onClick={() => coneDialog.current?.close()}>Volver a la caja</button>
+        </div>
+      </dialog>
 
       <dialog ref={payDialogRef} aria-labelledby="pay-modal-title" className="checkout-dialog"
         onCancel={e => { if (busyRef.current) e.preventDefault(); }}

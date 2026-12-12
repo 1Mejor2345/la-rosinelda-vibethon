@@ -22,7 +22,7 @@ function readOrder(data: unknown): CheckoutInput | null {
     const s = line.sundae;
     items.push({
       productId: line.productId, quantity: line.quantity, expectedUnitPriceCents: line.expectedUnitPriceCents,
-      sundae: s ? { flavorId: s.flavorId, extraFlavorIds: s.extraFlavorIds, toppingIds: s.toppingIds } : undefined,
+      sundae: s ? { flavorId: s.flavorId, secondFlavorId: s.secondFlavorId, extraFlavorIds: s.extraFlavorIds, toppingIds: s.toppingIds } : undefined,
     });
   }
 

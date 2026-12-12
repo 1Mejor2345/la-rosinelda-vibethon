@@ -59,7 +59,11 @@
   --rim: 46%;
 }
 .studio-model[data-vessel="cup"] { --rim: 34%; }
+.studio-model { transform-origin: 50% 96%; }
 .studio-model[data-scoops="0"] { scale: 1.23; transform-origin: 50% 95%; }
+.studio-model[data-scoops="1"], .studio-model[data-scoops="2"] { scale: 1.2; }
+.studio-model[data-vessel="cup"]:is([data-scoops="1"], [data-scoops="2"]) { scale: 1.38; }
+.studio-model[data-vessel="cup"][data-scoops="3"] { scale: 1.08; }
 .studio-shadow {
   position: absolute;
   bottom: 2%;
@@ -118,6 +122,7 @@
 }
 .studio-ball-slot {
   position: absolute;
+  isolation: isolate;
   left: 33%;
   bottom: calc(var(--rim) - 6%);
   width: 34%;
@@ -139,22 +144,52 @@
 .studio-ball[data-flavor="bola-mora-andina"] { background-image: url("/images/products/porcion-mora.webp"); }
 .studio-garnish {
   position: absolute;
-  z-index: 3;
-  width: 9%;
-  height: 9%;
-  left: 41%;
-  bottom: calc(var(--rim) + 10%);
-  border-radius: 55% 43% 57% 35%;
-  background: url("/images/products/porcion-chantilly.webp") 50% 57% / 280% auto;
-  filter: drop-shadow(0 2px 1px #48291440);
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
 }
-.studio-model[data-scoops="3"] .studio-garnish { margin-bottom: 18%; }
-.studio-garnish[data-slot="1"] { left: 49%; margin-top: 2%; rotate: 21deg; }
-.studio-garnish[data-slot="2"] { left: 54%; bottom: calc(var(--rim) + 4%); rotate: -15deg; }
-.studio-garnish[data-slot="3"] { left: 40%; bottom: calc(var(--rim) + 2%); rotate: 30deg; }
-.studio-garnish[data-garnish="topping-chispas-cacao"] { background-image: url("/images/products/porcion-cacao.webp"); clip-path: polygon(0 8%,29% 0,51% 29%,87% 6%,100% 37%,82% 67%,96% 98%,53% 85%,20% 99%,32% 58%,3% 44%); }
-.studio-garnish[data-garnish="topping-fresa"] { background-image: url("/images/products/porcion-fresas.webp"); border-radius: 80% 28% 68% 30%; }
-.studio-garnish[data-garnish="topping-banano"] { background-image: url("/images/products/porcion-banano.webp"); border-radius: 50%; }
+.studio-garnish[data-garnish="topping-chantilly-coulis"] { z-index: 1; }
+.studio-garnish[data-garnish="topping-chispas-cacao"] { z-index: 3; }
+.studio-garnish-piece {
+  position: absolute;
+  aspect-ratio: var(--piece-ratio);
+  translate: -50% -50%;
+  filter: drop-shadow(0 1px 1px #45250e66);
+}
+.studio-garnish-piece::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--piece-image) var(--piece-position) / var(--piece-zoom) auto no-repeat;
+  clip-path: var(--piece-outline);
+}
+/* Each outline follows one complete slice, curl or rosette in the ingredient
+   photograph. Keep the seeds, edges and cut faces intact at every scale. */
+.studio-garnish[data-garnish="topping-fresa"] {
+  --piece-image: url("/images/products/porcion-fresas.webp");
+  --piece-ratio: 191/171; --piece-position: 43.2% 71.1%; --piece-zoom: 381.15%;
+  --piece-outline: polygon(2% 72%,5% 59%,12% 44%,21% 29%,31% 18%,44% 8%,57% 2%,66% 1%,75% 4%,85% 12%,94% 24%,99% 38%,98% 51%,94% 64%,86% 74%,74% 82%,58% 89%,33% 97%,16% 99%,7% 97%,2% 91%,1% 82%);
+}
+.studio-garnish[data-garnish="topping-banano"] {
+  --piece-image: url("/images/products/porcion-banano.webp");
+  --piece-ratio: 178/167; --piece-position: 35.36% 67.77%; --piece-zoom: 395.5%;
+  --piece-outline: polygon(1% 56%,4% 44%,11% 32%,21% 22%,32% 15%,47% 7%,60% 2%,72% 2%,83% 8%,90% 18%,96% 30%,99% 45%,98% 58%,93% 68%,84% 78%,73% 87%,59% 94%,45% 98%,32% 98%,19% 91%,8% 78%,3% 67%);
+}
+.studio-garnish[data-garnish="topping-chantilly-coulis"] {
+  --piece-image: url("/images/products/porcion-chantilly.webp");
+  --piece-ratio: 316/257; --piece-position: 54.64% 62.8%; --piece-zoom: 222.78%;
+  --piece-outline: polygon(1% 72%,4% 66%,9% 64%,5% 58%,4% 51%,7% 47%,13% 45%,15% 39%,20% 34%,24% 32%,19% 31%,18% 25%,24% 23%,25% 19%,34% 19%,37% 14%,35% 12%,38% 7%,43% 4%,48% 6%,52% 4%,57% 1%,61% 7%,70% 9%,72% 13%,79% 16%,82% 21%,81% 27%,87% 31%,90% 40%,92% 45%,91% 53%,96% 59%,98% 66%,96% 73%,92% 78%,92% 84%,88% 88%,78% 92%,71% 93%,66% 97%,57% 96%,51% 98%,44% 96%,38% 98%,31% 95%,22% 96%,15% 96%,10% 92%,9% 86%,4% 82%);
+}
+.studio-garnish[data-garnish="topping-chispas-cacao"] {
+  --piece-image: url("/images/products/porcion-cacao.webp");
+  --piece-ratio: 134/95; --piece-position: 62.12% 63.17%; --piece-zoom: 543.28%;
+  --piece-outline: polygon(1% 30%,7% 18%,17% 7%,29% 2%,47% 9%,72% 22%,85% 29%,94% 41%,99% 57%,99% 72%,95% 86%,87% 96%,77% 99%,62% 95%,42% 87%,21% 79%,9% 70%,4% 54%);
+}
+.studio-garnish[data-garnish="topping-chispas-cacao"] .studio-garnish-piece:nth-child(even) {
+  --piece-ratio: 115/88; --piece-position: 40.46% 46.9%; --piece-zoom: 633%;
+  --piece-outline: polygon(1% 66%,7% 41%,17% 19%,29% 4%,40% 3%,60% 9%,84% 18%,99% 28%,95% 48%,86% 68%,73% 83%,51% 92%,29% 99%,15% 92%,5% 82%);
+}
 .studio-dessert figcaption {
   min-width: 0;
   position: relative;
@@ -202,7 +237,9 @@
 .studio-added span { display: flex; align-items: center; gap: .25rem; font-size: .8rem; }
 .sundae-studio :is(button,input,a,.studio-step-body):focus-visible { outline: 3px solid light-dark(#982139,#ffbdc3); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
-  .studio-ball, .studio-garnish { animation: studio-drop .3s ease-out both; }
+  .studio-ball { animation: studio-drop .3s ease-out both; }
+  .studio-garnish-piece { animation: studio-finish .4s cubic-bezier(.2,.8,.35,1) var(--fall-delay) both; }
+  @keyframes studio-finish { from { opacity: 0; transform: translateY(-60%) rotate(-8deg); } 74% { opacity: 1; transform: translateY(3%) rotate(1deg); } to { transform: none; } }
   @keyframes studio-drop { from { opacity: 0; transform: translateY(-16%) scale(.94); } to { opacity: 1; transform: none; } }
 }
 @media (max-width: 900px) {
@@ -233,6 +270,20 @@
   .studio-quantities > div { grid-template-columns: minmax(0,1fr) 2rem 1ch 2rem; }
   .studio-quantities button { width: 2rem; height: 2rem; }
   .studio-added span { font-size: .73rem; }
+}
+@media (max-width: 559px) {
+  .studio-action { padding-inline-end: var(--help-width, 3.25rem); }
+  .studio-action button, .studio-added a { padding-inline: .7rem; }
+}
+@media (max-width: 380px) and (max-height: 680px) {
+  /* Give the dessert the full height of the preview on short phones. */
+  .studio-board { grid-template-rows: clamp(7.5rem, 23svh, 9rem) minmax(0,1fr); }
+  .studio-dessert { grid-template: minmax(0,1fr) / minmax(0,1.08fr) minmax(0,1fr); align-items: center; }
+  .studio-stage { height: 100%; }
+  .studio-light { width: 125%; }
+  .studio-dessert figcaption { padding: .4rem .65rem .4rem 0; text-align: start; }
+  .studio-dessert figcaption small { line-height: 1.3; }
+  .studio-action button { gap: .25rem; padding-inline: .55rem; font-size: .86rem; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .sundae-studio { --studio-title: 1.7rem; --studio-gap: .25rem; }

@@ -9,12 +9,14 @@ import { editorialFilms } from "@/lib/editorial-films";
 import { CatalogPhoto } from "./CatalogPhoto";
 import { ProductFilm } from "./ProductFilm";
 import { PickupProductAction } from "./PickupProductAction";
+import { ConeFlavorPicker } from "./ConeFlavorPicker";
+import { coneScoops } from "@/lib/sundae-order";
 import styles from "./product-film.module.css";
 
 export type GalleryProduct = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
 
-export default function ProductDialog({ product, english, onClose }: {
-  product: GalleryProduct; english: boolean; onClose: () => void;
+export default function ProductDialog({ product, products, english, onClose }: {
+  product: GalleryProduct; products: GalleryProduct[]; english: boolean; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -70,6 +72,7 @@ export default function ProductDialog({ product, english, onClose }: {
       }}
       onClick={event => { if (event.target === dialog.current) dialog.current?.close(); }}
       onKeyDown={event => {
+        if (event.target instanceof HTMLSelectElement) return;
         if (!multiple || event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
           event.preventDefault();
@@ -109,7 +112,9 @@ export default function ProductDialog({ product, english, onClose }: {
             </div>
             <span>{product.maxProducible > 0 ? (english ? "Available in store" : "Disponible en el local") : (english ? "Sold out" : "Agotado")}</span>
           </div>
-          <PickupProductAction product={product} english={english} />
+          {coneScoops(product) ? <ConeFlavorPicker cone={product} products={products} english={english}>
+            {selection => <PickupProductAction key={`${selection?.flavorId}/${selection?.secondFlavorId}`} product={product} english={english} coneSelection={selection} />}
+          </ConeFlavorPicker> : <PickupProductAction product={product} english={english} />}
         </div>
       </div>
     </dialog>

@@ -4,6 +4,7 @@ import { seedDatabase } from "./seed-core";
 import { ensureDb } from "./client";
 import { seedGalleryPhotos, seedProductVideos } from "./product-videos";
 import { seedPickupMenu } from "./pickup-menu";
+import { migrateConeRecipes } from "./cone-recipes";
 
 function loadLocalEnv() {
   for (const filename of [".env.local", ".env"]) {
@@ -29,6 +30,11 @@ function loadLocalEnv() {
 
 async function main() {
   loadLocalEnv();
+  if (process.argv.includes("--cone-flavors")) {
+    const [updated] = await migrateConeRecipes(await ensureDb());
+    console.log("Recetas base de conos actualizadas:", updated.rowsAffected);
+    return;
+  }
   if (process.argv.includes("--pickup-menu")) {
     await seedPickupMenu(await ensureDb());
     console.log("Catálogo para recoger actualizado.");

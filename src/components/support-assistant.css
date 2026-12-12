@@ -9,16 +9,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: .5rem;
-  width: var(--help-width, 9rem);
-  min-height: 3.5rem;
-  padding: .25rem .65rem .25rem .25rem;
+  flex-direction: column;
+  gap: .12rem;
+  width: var(--help-width, 3.625rem);
+  min-height: 3.75rem;
+  padding: .2rem .2rem .32rem;
   border: 2px solid light-dark(#fff8ec, #ffcfdf);
-  border-radius: 99px;
+  border-radius: 1.6rem 1.6rem 1.05rem .38rem;
   background: var(--brand-red);
   color: white;
   box-shadow: 0 2px 9px #45142b45;
-  font-size: 1rem;
+  font-size: .8rem;
   font-weight: 700;
   line-height: 1.1;
   cursor: pointer;
@@ -70,8 +71,8 @@
   background: #841044;
 }
 .help-launcher img {
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.35rem;
+  height: 2.35rem;
   flex: none;
   object-fit: contain;
   background: #fff8e9;
@@ -79,34 +80,18 @@
 }
 @media (max-width: 1320px) {
   .help-launcher {
-    width: var(--help-width, 3.625rem);
     right: var(--help-right, max(.5rem, env(safe-area-inset-right)));
-    min-height: 4rem;
-    flex-direction: column;
-    gap: 2px;
-    padding: .1875rem;
-    border-radius: 1.15rem;
-    font-size: .8125rem;
   }
-  .help-launcher img { width: 2.375rem; height: 2.375rem; }
 }
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
   .help-launcher {
     width: 3.25rem;
-    min-height: 3.25rem;
-    border-radius: 1rem;
-    gap: 1px;
-    font-size: .75rem;
+    min-height: 3.35rem;
+    font-size: .73rem;
   }
-  .help-launcher img { width: 2.375rem; height: 2.375rem; }
+  .help-launcher img { width: 2rem; height: 2rem; }
 }
-.rosi-avatar { position: relative; display: inline-flex; flex-shrink: 0; }
-.rosi-avatar svg { position: absolute; right: -.22rem; bottom: -.18rem; fill: #fff6df; stroke: #7c1241; stroke-width: 2; }
-.rosi-launch-label { text-align: start; }
-@media (max-width: 1320px) {
-  .help-launcher { min-height: 3.25rem; border-radius: 50% 50% 50% .65rem; }
-  .rosi-launch-label { display: none; }
-}
+.rosi-launch-label { line-height: 1; }
 .rosi-questions { display: grid; gap: .45rem; padding: .35rem 1rem .85rem; }
 .rosi-questions button { display: inline-flex; align-items: center; justify-content: space-between; gap: .45rem; min-height: 40px; padding: .45rem .75rem; border: 1px solid var(--border-subtle); border-radius: .8rem; font-weight: 650; font-size: .88rem; cursor: pointer; text-align: start; }
 .rosi-questions button:hover { background: var(--bg-subtle); }

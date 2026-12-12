@@ -8,7 +8,8 @@ import {
   pickupLineKey, usePickupCart, type PickupLine, type PickupPayment,
 } from "@/lib/pickup-cart";
 import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
-import { ingredientsFor, quoteSundae } from "@/lib/sundae-order";
+import { coneScoops, ingredientsFor, quoteSundae } from "@/lib/sundae-order";
+import { isMenuProduct } from "@/lib/menu-products";
 import type { GalleryProduct } from "./ProductDialog";
 import styles from "./full-menu.module.css";
 
@@ -28,8 +29,9 @@ function quoteCart(lines: PickupLine[], products: GalleryProduct[]) {
     // The base price covers the first scoop. Extra scoops and toppings are charged individually.
     const billable = s ? [line.productId, ...s.extraFlavorIds, ...s.toppingIds] : [line.productId];
     return {
-      line, key: pickupLineKey(line), product, portions, valid: !!product && (!s || !!combination),
-      details: components.slice(1).map(id => byId.get(id)?.name).filter(Boolean).join(" · "),
+      line, key: pickupLineKey(line), product, portions,
+      valid: !!product && (s ? !!combination : isMenuProduct(product) && !coneScoops(product)),
+      details: components.slice(1).map(id => byId.get(id)?.name.replace(/^porción\s+/i, "")).filter(Boolean).join(" · "),
       unit: s ? combination?.unitPriceCents ?? 0 : product ? saleUnitPrice(product) : 0,
       listUnit: billable.reduce((sum, id) => sum + (byId.get(id)?.priceCents ?? 0), 0),
     };
@@ -143,7 +145,10 @@ export function PickupCheckout({ products, taxRateBps, english }: {
           return <li key={q.key}>
             <div className={styles.lineHead}><strong>{title}</strong><b>{formatUsd(q.unit * q.line.quantity)}</b></div>
             {q.details && <p className={styles.details}>{q.details}</p>}
-            {!q.available && <p className={styles.availability}>{t("Revisa la cantidad disponible", "Check available quantity")}</p>}
+            {!q.valid && <p className={styles.availability}>{q.product && coneScoops(q.product)
+              ? t("Quita este cono y elige sus sabores en la carta.", "Remove this cone and choose its flavors on the menu.")
+              : t("Quita este artículo y vuelve a elegir en la carta o en el armador.", "Remove this item and choose again from the menu or builder.")}</p>}
+            {q.valid && !q.available && <p className={styles.availability}>{t("Revisa la cantidad disponible", "Check available quantity")}</p>}
             <div className={styles.lineActions}>
               <div className={styles.quantity}>
                 <button type="button" disabled={locked || q.line.quantity <= 1} aria-label={t("Quitar una unidad de ", "Remove one ") + title}

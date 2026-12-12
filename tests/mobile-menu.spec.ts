@@ -28,7 +28,7 @@ for (const [width, height, home, menu, helpLabel] of [
 
     await dock.locator('a[href="#catalogo"]').click();
     const catalog = page.locator("#catalogo");
-    const filter = catalog.getByRole("button", { name: "Toppings", exact: true });
+    const filter = catalog.getByRole("button", { name: home === "/" ? "Bebidas" : "Drinks", exact: true });
     await filter.click();
     await expect(filter).toHaveAttribute("aria-pressed", "true");
     await help.click();
@@ -74,7 +74,7 @@ test("las flechas de la carta conservan el foco al cambiar de página con el tec
   await page.keyboard.press("Enter");
   await expect(next).toBeFocused();
   await expect(previous).toHaveAttribute("aria-disabled", "false");
-  await catalog.getByRole("button", { name: "Toppings", exact: true }).click();
+  await catalog.getByRole("button", { name: "Drinks", exact: true }).click();
   await expect(catalog.locator("[aria-live]")).toContainText(/^1–/);
 });
 
@@ -107,7 +107,7 @@ test.describe("gestos táctiles en La carta", () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.goto("/");
     const catalog = page.locator("#catalogo");
-    const category = catalog.getByRole("button", { name: "Toppings", exact: true });
+    const category = catalog.getByRole("button", { name: "Bebidas", exact: true });
     await category.click();
     await expect(category).toHaveAttribute("aria-pressed", "true");
     // After hydration, simulate the hidden boundary without moving React's DOM nodes.

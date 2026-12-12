@@ -1,0 +1,6 @@
+.link { display: inline-flex; align-items: center; justify-content: center; gap: .42rem; min-height: 44px; padding: .4rem .85rem; border-radius: 2rem; background: light-dark(#ffeaf0, #412632); color: light-dark(#84163f, #ffd3e0); font-size: .91rem; font-weight: 700; line-height: 1.2; }
+.link:hover { text-decoration: underline; text-underline-offset: .2rem; }
+.link svg { flex: none; }
+@media (max-width: 380px) {
+  .link { gap: .28rem; padding-inline: .58rem; font-size: .84rem; }
+}

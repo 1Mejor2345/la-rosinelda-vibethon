@@ -15,7 +15,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 En «Arma tu helado», elige cono o copa y un primer sabor incluido. Puedes sumar hasta dos bolas y elegir toppings, cada uno con su precio. Añade la combinación a «Tu pedido». La caja y la tienda calculan el precio y consumen las mismas recetas, incluida la primera bola.
 
-En «Todo» aparecen primero los productos con video. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir.
+En «Todo» aparecen primero los productos con video. En escritorio se muestran ocho especialidades por página en dos filas. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir.
+
+El cono sencillo incluye una bola y el doble incluye dos. En la ficha puedes elegir un sabor por bola o repetirlo. Para añadir toppings o bolas extra, «Arma tu propio cono» y «Arma tu propia copa» abren el armador con el recipiente elegido. La imagen del cono sencillo es una ilustración de una bola basada en la foto del doble. La del mocaccino procede de su video oficial.
 
 «Pedir para recoger» abre la tienda con fotos y disponibilidad. Las fichas de la carta, las promociones y las piezas individuales del álbum añaden al mismo carrito, incluso al cambiar de idioma. Elige un alias y un pago de prueba para confirmar. Cocina recibe el pedido con su código de recogida y el personal puede avanzar su preparación. Los precios de los productos añadidos al catálogo son de demostración.
 
@@ -34,7 +36,7 @@ Las 21 portadas, 24 fotografías y 20 clips individuales enlazan con su especial
 ### Recorrido de la venta
 
 1. Abre Caja en una ventana y Administración en otra sesión del navegador. Con Caja abierta, cambia el precio de un producto en `/admin/catalogo`. La caja consulta los cambios cada dos segundos mientras está visible y al recuperar el foco. Si cambian las condiciones de un pedido durante el cobro, solicita revisarlo.
-2. Con los datos iniciales, agrega un Cono Artesanal Doble y un Affogato de la Casa. El cono baja de $2.75 a $2.20 con su promoción del 20%. El café conserva su precio de $3.25. El subtotal es $5.45, el IVA del 15% es $0.82 y el total es **$6.27**. En el teléfono, toca «Pedido» para ver el detalle.
+2. Con los datos iniciales, agrega un Cono Artesanal Doble, elige los sabores de las dos bolas y añade un Affogato de la Casa. El cono baja de $2.75 a $2.20 con su promoción del 20%. El café conserva su precio de $3.25. El subtotal es $5.45, el IVA del 15% es $0.82 y el total es **$6.27**. En el teléfono, toca «Pedido» para ver el detalle.
 3. En «Cobrar», elige «Tarjeta». Selecciona la tarjeta de prueba sin fondos (terminada en 0002) y confirma el importe. El intento queda registrado y el pedido permanece abierto. Pulsa «Probar otra tarjeta» para preparar la tarjeta de prueba con saldo (4242) y confirma otra vez. Revisa la referencia del pago en la factura. También puedes volver al pedido o elegir efectivo para probar el vuelto.
 4. En `/facturacion` abre el comprobante e imprímelo. Comprueba el descuento de los insumos de la receta en `/admin/inventario` y el total del día por forma de pago en `/admin/panel`.
 5. Como administrador, anula la factura con un motivo. Comprueba la devolución de los ingredientes y el ajuste del total neto. En `/cocina` se gestionan los pedidos vigentes.
@@ -289,5 +291,7 @@ La propiedad de Google Search Console usa el prefijo de URL `https://la-rosineld
 El proyecto de Vercel utiliza el repositorio de GitHub y la base remota de Turso. Configura `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET` y `BLOB_READ_WRITE_TOKEN` en las variables de entorno del proyecto de Vercel. Para una base nueva, ejecuta la carga inicial con las variables de esa base. Las claves pertenecen al entorno del servidor.
 
 Para incorporar la carta de recogida a una instalación existente, ejecuta `npm run blob:upload -- --missing` y después `npm run db:seed -- --pickup-menu`. Esta migración añade las especialidades y sus recetas y conserva las existencias de los insumos ya creados.
+
+Para actualizar los conos de una instalación anterior, ejecuta `npm run db:seed -- --cone-flavors` después de subir las imágenes. La caja descontará las bolas a partir de los sabores elegidos. La migración reconoce las recetas y fotos originales y conserva las que editó el personal.
 
 Las bases del VibeThon piden el repositorio público con historial, la URL de producción y un vídeo de YouTube de **2 a 4 minutos**, grabado en la URL de producción. En el vídeo se presenta la heladería, se muestran la vista móvil y la de escritorio, se explica el mapa de datos y se completa una venta hasta comprobar la factura, el inventario y los totales del panel. El cierre se cuenta desde el stream de inauguración, a las 72 horas.

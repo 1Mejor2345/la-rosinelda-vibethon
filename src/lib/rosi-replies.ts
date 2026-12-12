@@ -1,6 +1,7 @@
 import type { getPublicCatalogData } from "./catalog";
 import { formatUsd, saleUnitPrice } from "./money";
-import { isSundaeBase } from "./sundae-order";
+import { isSundaeBase, isSundaeFlavor } from "./sundae-order";
+import { isMenuProduct } from "./menu-products";
 
 type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Catalog["products"][number];
@@ -38,12 +39,13 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   const { store } = data;
   const products = data.products.filter(product => !isSundaeBase(product));
   const available = products.filter(product => product.maxProducible > 0);
-  const treats = available.filter(product => product.category !== "toppings");
+  const treats = available.filter(isMenuProduct);
   const t = (es: string, en: string) => english ? en : es;
   const answer = (reply: string, items: Product[] = [], escalate = false, directionsUrl?: string) => ({
     reply,
     matchedProducts: items.map(p => ({
-      id: p.id, name: p.name, category: p.category, priceFormatted: formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
+      id: p.id, name: p.name.replace(/^(Porción|Topping)\s+/i, ""), category: p.category,
+      priceFormatted: (isMenuProduct(p) ? "" : "+") + formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
     })),
     suggestions: english ? ["Opening hours", "Get directions", "Specials"] : ["Horarios", "Cómo llegar", "Promociones"],
     needsEmailEscalation: escalate,
@@ -106,6 +108,8 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   if (named.length) {
     if (named.length === 1) {
       const p = named[0];
+      if (isSundaeFlavor(p)) return answer(t("Puedes elegir este sabor para una bola incluida. El precio de abajo corresponde a añadir una bola extra en el armador.", "Choose this flavor for an included scoop. The price below is for an extra scoop in the builder."), [p]);
+      if (p.category === "toppings") return answer(t("Puedes añadir este topping al armar tu copa o tu cono.", "You can add this topping when you build your cup or cone."), [p]);
       return answer(p.description || t("Esto es lo que figura en la carta.", "Here is the current menu listing."), [p], p.maxProducible <= 0);
     }
     return answer(t("Estas especialidades coinciden con tu búsqueda.", "These items match your search."), named);
@@ -114,8 +118,11 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   const budget = /\b(asequibles?|barat\w*|economic\w*|affordable|cheap\w*|budget|menor precio|lowest price)\b/.test(q);
   const byPrice = (items: Product[]) => [...items].sort((a, b) => saleUnitPrice(a) - saleUnitPrice(b)).slice(0, 3);
   if (categories.length) {
-    const items = available.filter(p => categories.some(c => c.id === p.category));
-    const heading = categories.map(c => english ? c.en : c.es).join(" · ");
+    const items = available.filter(p => categories.some(c => c.id === "sabores" ? isSundaeFlavor(p) : c.id === p.category));
+    const heading = categories.map(c => c.id === "sabores"
+      ? t("El primer sabor está incluido en el armador. Estos son los precios por bola extra.", "Your first scoop is included in the builder. These are the extra scoop prices.")
+      : c.id === "toppings" ? t("Estos toppings se añaden a tu cono o copa en el armador.", "Add these toppings to your cone or cup in the builder.")
+        : english ? c.en : c.es).join("\n");
     return answer(items.length ? heading : t("Hoy no quedan opciones disponibles de esa categoría.", "There are no available items in that category today."), budget ? byPrice(items) : items);
   }
   if (budget || /\b(precios|prices)\b/.test(q)) {

@@ -58,7 +58,7 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
     { id: "catalogo", name: english ? "Menu" : "La carta", Icon: BookOpen },
     { id: "arma-tu-helado", name: english ? "Build a sundae" : "Arma tu helado", compactName: english ? "Build" : "Tu helado", Icon: IceCreamCone },
     { id: "promociones", name: english ? "Offers" : "Promociones", Icon: Ticket },
-    { id: "galeria", name: english ? "Album" : "Álbum", Icon: Images, mobileOnly: true },
+    { id: "galeria", name: english ? "Album" : "Álbum", Icon: Images },
   ];
   const language = english ? "Español" : "English";
   const languagePath = english ? "/" : "/en";
@@ -69,8 +69,8 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
           <RosineldaLogo variant="reverse" alt="" />
         </a>
         <nav aria-label={english ? "Main navigation" : "Navegación principal"} id="parlor-main-nav">
-          {items.map(({ id, name, compactName, Icon, mobileOnly }) => (
-            <a key={id} href={"#" + id} className={mobileOnly ? "dock-only" : undefined} aria-label={compactName ? name : undefined} aria-current={active === id ? "location" : undefined}>
+          {items.map(({ id, name, compactName, Icon }) => (
+            <a key={id} href={"#" + id} aria-label={compactName ? name : undefined} aria-current={active === id ? "location" : undefined}>
               <Icon size={16} aria-hidden="true" />
               {compactName ? <><span className="dock-label-long">{name}</span><span className="dock-label-short">{compactName}</span></> : name}
             </a>

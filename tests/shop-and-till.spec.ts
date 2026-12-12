@@ -39,6 +39,10 @@ test("cobrar un cono en oferta y un café a precio normal desde el teléfono", a
   await expect(cone).toContainText("$2.20");
   await expect(coffee).toContainText("$3.25");
   await cone.click();
+  const flavors = page.getByRole("dialog", { name: "Cono Artesanal Doble" });
+  await flavors.getByLabel("Primera bola").selectOption({ label: "Vainilla" });
+  await flavors.getByLabel("Segunda bola").selectOption({ label: "Chocolate" });
+  await flavors.getByRole("button", { name: /Añadir al pedido/ }).click();
   await coffee.click();
   // (2.20 + 3.25) × 1.15, rounded once after VAT.
   await page.getByRole("button", { name: /Pedido \(2\).*\$6\.27/ }).click();
@@ -55,6 +59,7 @@ test("cobrar un cono en oferta y un café a precio normal desde el teléfono", a
   await checkout.getByRole("button", { name: "Cobrar $6.27" }).click();
   const invoice = page.locator("#printable-invoice");
   await expect(invoice).toContainText("Cono Artesanal Doble");
+  await expect(invoice).toContainText("Bola 1: Porción Vainilla · Bola 2: Porción Chocolate");
   await expect(invoice).toContainText("Affogato de la Casa");
   await expect(invoice).toContainText("$6.27");
 });

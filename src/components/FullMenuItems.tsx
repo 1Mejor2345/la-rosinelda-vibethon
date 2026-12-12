@@ -2,7 +2,9 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import dynamic from "next/dynamic";
-import { ArrowUpRight, IceCreamCone, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { BuildSundaeLink } from "./BuildSundaeLink";
+import { coneScoops } from "@/lib/sundae-order";
 import type { GalleryProduct } from "./ProductDialog";
 import { CatalogPhoto } from "./CatalogPhoto";
 import { PickupCheckout } from "./PickupCheckout";
@@ -13,7 +15,7 @@ import styles from "./full-menu.module.css";
 const ProductDialog = dynamic(() => import("./ProductDialog"));
 
 export function FullMenuItems({ sections, products, taxRateBps, english }: {
-  sections: { id: string; label: string; products: GalleryProduct[] }[];
+  sections: { id: string; label: string; products: GalleryProduct[]; vessel: "cono" | "copa" | null }[];
   products: GalleryProduct[]; taxRateBps: number; english: boolean;
 }) {
   const [selected, setSelected] = useState<GalleryProduct | null>(null);
@@ -34,16 +36,18 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
           id="categorias" aria-label={english ? "Menu categories" : "Categorías de la carta"}>
           {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}
         </nav>
-        <a className={styles.builder} href={(english ? "/en" : "/") + "#arma-tu-helado"}>
-          <IceCreamCone size={18} aria-hidden="true" />{english ? "Build your own sundae" : "Arma tu propio helado"} <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
         {sections.map(section => (
           <section key={section.id} className={styles.group} aria-labelledby={section.id} itemProp="hasMenuSection" itemScope itemType="https://schema.org/MenuSection">
-            <h2 id={section.id} itemProp="name">{section.label}</h2>
+            <div className={styles.groupHeading}>
+              <h2 id={section.id} itemProp="name">{section.label}</h2>
+              {section.vessel && <BuildSundaeLink vessel={section.vessel} english={english} />}
+            </div>
             <ul>
               {section.products.map(product => {
                 const quantity = cart.lines.find(line => !line.sundae && line.productId === product.id)?.quantity ?? 0;
                 const soldOut = product.maxProducible <= 0;
+                const scoops = coneScoops(product);
+                const action = scoops ? (english ? "Choose flavor" : "Elegir sabor") : (english ? "Add" : "Añadir");
                 return <li key={product.id} className={styles.card} id={"producto-" + product.slug} itemProp="hasMenuItem" itemScope itemType="https://schema.org/MenuItem">
                   <h3 className={styles.cardHeading}><button type="button" className={styles.dish} aria-labelledby={"dish-" + product.id} aria-haspopup="dialog" onClick={event => {
                     trigger.current = event.currentTarget; setSelected(product);
@@ -57,10 +61,13 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                       <b>{formatUsd(saleUnitPrice(product))}</b>
                       {product.offerPercent > 0 && <small><del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</small>}
                     </div>
-                    <button type="button" className={styles.add} aria-label={(english ? "Add " : "Añadir ") + product.name}
+                    <button type="button" className={styles.add} aria-label={action + " " + product.name} aria-haspopup={scoops ? "dialog" : undefined}
                       disabled={soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 || !!cart.attempt}
-                      onClick={() => add(product)}>
-                      {soldOut ? (english ? "Sold out" : "Agotado") : <><Plus size={16} aria-hidden="true" /> {english ? "Add" : "Añadir"}</>}
+                      onClick={event => {
+                        if (scoops) { trigger.current = event.currentTarget; setSelected(product); }
+                        else add(product);
+                      }}>
+                      {soldOut ? (english ? "Sold out" : "Agotado") : <>{!scoops && <Plus size={16} aria-hidden="true" />} {action}</>}
                     </button>
                   </div>
                 </li>;
@@ -73,7 +80,7 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
       </div>
       <PickupCheckout products={products} taxRateBps={taxRateBps} english={english} />
     </div>
-    {selected && <ProductDialog key={selected.id} product={selected} english={english} onClose={() => {
+    {selected && <ProductDialog key={selected.id} product={selected} products={products} english={english} onClose={() => {
       setSelected(null);
       trigger.current?.focus({ preventScroll: true });
     }} />}
