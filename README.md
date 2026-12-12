@@ -251,6 +251,8 @@ Playwright crea una base libSQL de prueba en `.next/`, la carga con los datos in
 
 GitHub Actions ejecuta la misma suite en cada solicitud de integración y en cada actualización de `main`. Para ejecutar únicamente las pruebas de API sobre un servidor de pruebas que ya esté abierto, usa `npm run verify`. Puedes indicar su dirección con `VERIFY_URL`. Por defecto se utiliza `http://127.0.0.1:3099`.
 
+Tras superar las pruebas en `main`, GitHub Actions mide la portada de producción con Lighthouse 13.8.0 en tres visitas móviles y tres de escritorio, publica cada resultado en el resumen y guarda los informes HTML y JSON en el artefacto `lighthouse-production`.
+
 ## Infraestructura del concurso
 
 El [sitemap XML](https://la-rosinelda.vercel.app/sitemap.xml) enumera la portada y la carta completa en español e inglés. La carta se enlaza desde el pie de la portada y entrega productos, precios y descripciones en el HTML. [Carta en español](https://la-rosinelda.vercel.app/carta) · [Carta en inglés](https://la-rosinelda.vercel.app/en/menu)

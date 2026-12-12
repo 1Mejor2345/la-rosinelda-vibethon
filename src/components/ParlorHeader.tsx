@@ -13,6 +13,10 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
     let frame = 0;
     function update() {
       frame = 0;
+      if (window.scrollY <= 0) {
+        setActive("portada");
+        return;
+      }
       const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
       if (atBottom) {
         setActive("contactanos");

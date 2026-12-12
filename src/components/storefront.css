@@ -624,6 +624,9 @@
   .promo-copy { padding: .6875rem .8125rem; }
   .promo-list small { margin-bottom: .3125rem; }
 }
+@media (max-width: 650px) and (max-height: 600px) {
+  .promo-list article:first-child img { height: 6rem; }
+}
 .parlor-footer {
   padding: 1rem max(9rem, calc((100% - 1320px) / 2)) 1rem max(5vw, calc((100% - 1320px) / 2));
   background: var(--raspberry);

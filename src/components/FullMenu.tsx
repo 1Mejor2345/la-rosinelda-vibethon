@@ -1,4 +1,5 @@
 import Image from "next/image";
+import menuCover from "@/assets/carta-copa.webp";
 import { ArrowLeft, Globe2 } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
@@ -33,7 +34,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
           <a href={home + "#catalogo"} className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la tienda"}</a>
           <h1>{english ? "Full menu" : "Carta completa"}</h1>
           <p className={styles.priceNote}>{english ? "Prices before VAT. Current offers are included." : "Precios antes de IVA, con las promociones vigentes aplicadas."}</p>
-          <Image src="/images/products/copa_rosinelda.webp" width={1400} height={785} unoptimized
+          <Image src={menuCover} unoptimized preload fetchPriority="high"
             alt={english ? "The Rosinelda sundae with ice cream and fresh fruit" : "Copa Rosinelda con helado y fruta fresca"} />
           <nav aria-label={english ? "Menu categories" : "Categorías de la carta"}>
             {sections.map(section => <a key={section.id} href={"#" + section.id}>{section.label}</a>)}

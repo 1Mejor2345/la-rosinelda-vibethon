@@ -83,10 +83,19 @@ export function PublicStorefront({
         setPageLayout(current => current.rows === rows && current.columns === columns ? current : { rows, columns });
       }
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    return () => observer.disconnect();
+    // Size the first page as the menu approaches, once the browser has laid it out.
+    const resize = new ResizeObserver(measure);
+    const approaching = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        resize.observe(list);
+        approaching.disconnect();
+      }
+    }, { rootMargin: "280px 0px" });
+    approaching.observe(list);
+    return () => {
+      approaching.disconnect();
+      resize.disconnect();
+    };
   }, [products.length]);
   function chooseCategory(id: string) {
     setCategory(id);
