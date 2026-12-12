@@ -2,11 +2,11 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowLeft, ArrowRight, Check, MousePointer2, MoveVertical, Pause, Play, X } from "lucide-react";
-import { stepsForStaff, storefrontSteps, type TourStep } from "./rosi-tour-steps";
+import { pickupSteps, stepsForStaff, storefrontSteps, type TourStep } from "./rosi-tour-steps";
 import { RosiPortrait } from "./RosiPortrait";
 import "./rosi-tour.css";
 
-type Props = { area: "public" | "staff"; english?: boolean; path?: string; onFinish?: () => void };
+type Props = { area: "public" | "staff" | "pickup"; english?: boolean; path?: string; onFinish?: () => void };
 type Spot = { left: number; top: number; width: number; height: number };
 const subscribe = () => () => {};
 
@@ -60,8 +60,10 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     const dialog = modal.current;
     if (!dialog || dialog.open) return;
     origin.current = { x: scrollX, y: scrollY, focus: document.activeElement as HTMLElement };
-    dialog.showModal();
-    const candidates = area === "public" ? storefrontSteps : stepsForStaff(path);
+    // A native modal would make the real checkout fields inert, even inside the spotlight.
+    if (area === "pickup") dialog.show();
+    else dialog.showModal();
+    const candidates = area === "pickup" ? pickupSteps : area === "public" ? storefrontSteps : stepsForStaff(path);
     const available = candidates.filter(item => findTarget(item.target));
     if (!available.length) { dialog.close(); return; }
     setIndex(0);
@@ -71,8 +73,35 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
 
   const attachDialog = useCallback((element: HTMLDialogElement | null) => {
     modal.current = element;
-    if (element && area === "public") start();
+    if (element && area !== "staff") start();
   }, [area, start]);
+
+  useLayoutEffect(() => {
+    const dialog = modal.current;
+    if (area !== "pickup" || !step || !dialog) return;
+    const field = step.editable ? findTarget(step.target) : undefined;
+    // Leave only the coach and the current editable control reachable by touch or Tab.
+    const muted: HTMLElement[] = [];
+    function lockSiblings(root: HTMLElement) {
+      for (const child of root.children) {
+        if (!(child instanceof HTMLElement) || child.inert || child === field || child === dialog) continue;
+        if (child.contains(dialog) || (field && child.contains(field))) lockSiblings(child);
+        else { child.inert = true; muted.push(child); }
+      }
+    }
+    lockSiblings(document.body);
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); dialog.close(); }
+    };
+    const pause = () => setAutomatic(false);
+    field?.addEventListener("focusin", pause);
+    document.addEventListener("keydown", escape);
+    return () => {
+      for (const element of muted) element.inert = false;
+      field?.removeEventListener("focusin", pause);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [area, step]);
 
   useLayoutEffect(() => {
     const highlight = halo.current;
@@ -93,21 +122,25 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     // the page the coach goes above the footer, which cannot scroll any higher.
     const frameTarget = () => {
       const rect = bounds();
-      const width = dialog.clientWidth, height = dialog.clientHeight;
-      const left = width < 761 ? (width - panel.offsetWidth) / 2 : width - panel.offsetWidth - 20;
+      const viewport = area === "pickup" && window.visualViewport?.scale === 1 ? window.visualViewport : null;
+      const offset = viewport?.offsetTop ?? 0;
+      const width = dialog.clientWidth, height = viewport?.height ?? dialog.clientHeight;
+      if (viewport) panel.style.maxHeight = Math.max(96, height * .54) + "px";
+      const left = width < 761 ? (width - panel.offsetWidth) / 2 :
+        area === "pickup" && rect.left > panel.offsetWidth + 36 ? 20 : width - panel.offsetWidth - 20;
       const overlaps = left < rect.right + 12 && left + panel.offsetWidth > rect.left - 12;
       const header = document.querySelector(".parlor-header")?.getBoundingClientRect().height ?? 0;
       const nav = document.querySelector<HTMLElement>("#parlor-main-nav");
       const bottom = nav && getComputedStyle(nav).position === "fixed" ? nav.getBoundingClientRect().top : height;
-      const low = height - panel.offsetHeight - 12;
-      const remaining = (document.scrollingElement?.scrollHeight ?? height) - height - scrollY;
+      const low = offset + height - panel.offsetHeight - 12;
+      const remaining = (document.scrollingElement?.scrollHeight ?? height) - dialog.clientHeight - scrollY;
       const above = overlaps && rect.bottom + 8 > low - 12 &&
         (fixed ? rect.top > height - rect.bottom : rect.bottom - remaining + 8 > low - 12);
-      minY = fixed ? 5 : header + 8;
-      maxY = fixed ? height - 5 : bottom - 8;
-      if (overlaps && above) minY = Math.max(minY, panel.offsetHeight + 24);
+      minY = fixed ? 5 : Math.max(offset, header) + 8;
+      maxY = fixed ? height - 5 : Math.min(offset + height, bottom - (area === "pickup" ? 14 : 0)) - 8;
+      if (overlaps && above) minY = Math.max(minY, offset + panel.offsetHeight + 24);
       if (overlaps && !above) maxY = Math.min(maxY, low - 12);
-      panel.style.transform = `translate3d(${left}px, ${above ? 12 : low}px, 0)`;
+      panel.style.transform = `translate3d(${left}px, ${above ? offset + 12 : low}px, 0)`;
       if (!fixed && (rect.top - 4 < minY || rect.bottom + 4 > maxY)) {
         const preferredTop = minY + Math.max(4, (maxY - minY - rect.height) / 2);
         window.scrollBy({ top: rect.top - preferredTop, behavior: "instant" });
@@ -185,15 +218,21 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     highlight.addEventListener("scroll", read);
     window.addEventListener("resize", resize);
     window.addEventListener("scroll", track, true);
+    if (area === "pickup") {
+      window.visualViewport?.addEventListener("resize", resize);
+      window.visualViewport?.addEventListener("scroll", resize);
+    }
     return () => {
       cancelAnimationFrame(frame);
       observer.disconnect();
       highlight.removeEventListener("scroll", read);
       window.removeEventListener("resize", resize);
       window.removeEventListener("scroll", track, true);
+      window.visualViewport?.removeEventListener("resize", resize);
+      window.visualViewport?.removeEventListener("scroll", resize);
       delete dialog.dataset.traveling;
     };
-  }, [step]);
+  }, [area, step]);
 
   const active = steps.length > 0;
   useEffect(() => {
@@ -220,9 +259,13 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
     const previous = origin.current;
     const focus = area === "public" ? document.querySelector<HTMLElement>(".help-launcher") :
       previous.focus?.getClientRects().length && previous.focus !== document.body ? previous.focus : launch.current;
-    focus?.focus({ preventScroll: true });
-    window.scrollTo({ left: previous.x, top: previous.y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
     onFinish?.();
+    const returnToOrigin = () => {
+      (focus ?? document.getElementById("pickup-guide"))?.focus({ preventScroll: true });
+      window.scrollTo({ left: previous.x, top: previous.y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    };
+    if (area === "pickup") requestAnimationFrame(returnToOrigin);
+    else returnToOrigin();
   }
 
   function advance() {
@@ -237,7 +280,8 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
         <RosiPortrait pose="gatita" width={32} height={32} alt="" />
         {label}
       </button>}
-      <dialog ref={attachDialog} className="rosi-tour-dialog" aria-label={label} aria-describedby={step ? descriptionId : undefined} onClose={restore}
+      <dialog ref={attachDialog} className="rosi-tour-dialog" data-area={area} data-editable={step?.editable || undefined}
+        aria-label={label} aria-describedby={step ? descriptionId : undefined} onClose={restore}
         onKeyDown={event => {
           if (event.key === "ArrowRight" && !last) { event.preventDefault(); advance(); }
           if (event.key === "ArrowLeft" && index > 0) { event.preventDefault(); setAutomatic(false); setIndex(index - 1); }
@@ -245,6 +289,7 @@ export function RosiTour({ area, english = false, path = "", onFinish }: Props) 
         {step && (
           <>
             <button ref={halo} type="button" className="rosi-tour-spot"
+              disabled={step.editable} aria-hidden={step.editable}
               aria-label={english ? "Advance at the highlighted spot" : "Avanzar desde la zona iluminada"}
               onKeyDown={event => {
                 const element = event.currentTarget;

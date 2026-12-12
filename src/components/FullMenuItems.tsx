@@ -62,6 +62,7 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                       {product.offerPercent > 0 && <small><del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</small>}
                     </div>
                     <button type="button" className={styles.add} aria-label={action + " " + product.name} aria-haspopup={scoops ? "dialog" : undefined}
+                      data-tour={!scoops && !soldOut ? "pickup-add" : undefined}
                       disabled={soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 || !!cart.attempt}
                       onClick={event => {
                         if (scoops) { trigger.current = event.currentTarget; setSelected(product); }
@@ -78,7 +79,8 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
         {!sections.length && <p>{english ? "There are no items on the menu yet." : "Aún no hay productos en la carta."}</p>}
         <span className="sr-only" role="status">{notice}</span>
       </div>
-      <PickupCheckout products={products} taxRateBps={taxRateBps} english={english} />
+      <PickupCheckout products={products} taxRateBps={taxRateBps} english={english}
+        example={sections.flatMap(section => section.products).find(p => !coneScoops(p) && p.maxProducible > 0)} />
     </div>
     {selected && <ProductDialog key={selected.id} product={selected} products={products} english={english} onClose={() => {
       setSelected(null);

@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { runCheckout, type CheckoutInput } from "@/lib/checkout";
 import { positiveId, validSundae } from "@/lib/sundae-order";
+import { pickupAlias } from "@/lib/pickup-alias";
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isCents = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 
 function readOrder(data: unknown): CheckoutInput | null {
   if (!isObject(data) || typeof data.customerName !== "string") return null;
-  const name = data.customerName.trim();
-  if (!["Mora", "Mango", "Fresa"].includes(name)) return null;
+  const name = pickupAlias(data.customerName);
+  if (!name) return null;
   if (!Array.isArray(data.items) || !data.items.length || data.items.length > 20 ||
     !isCents(data.expectedTotalCents) || !isCents(data.expectedTaxRateBps) || data.expectedTaxRateBps > 3000) return null;
 

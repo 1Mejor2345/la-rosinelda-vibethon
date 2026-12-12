@@ -1,13 +1,11 @@
-import { ArrowLeft, Globe2, Images, MapPin } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
 import { publicPages, SITE_ORIGIN } from "@/lib/public-seo";
-import { RosineldaLogo } from "./RosineldaLogo";
+import { ParlorHeader } from "./ParlorHeader";
 import { FullMenuItems } from "./FullMenuItems";
-import { ThemeToggle } from "./ThemeToggle";
 import { SupportAssistant } from "./SupportAssistant";
-import { PickupCartLink } from "./PickupCartLink";
 import { builderVessel, isMenuProduct } from "@/lib/menu-products";
 import styles from "./full-menu.module.css";
 
@@ -20,21 +18,11 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
     vessel: builderVessel(category.id, products),
   })).filter(category => category.products.length || category.vessel);
   const language = english ? "en" : "es";
-  const otherLanguage = english ? "es" : "en";
   const home = publicPages.home[language];
 
   return (
-    <div className={styles.page}>
-      <header className={styles.bar}>
-        <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" /></a>
-        <div>
-          <a className={styles.albumShortcut} href={publicPages.gallery[language]}><Images size={17} aria-hidden="true" /> {english ? "Album" : "Álbum"}</a>
-          <a href={publicPages.menu[otherLanguage]} hrefLang={otherLanguage} lang={otherLanguage} aria-label={english ? "Español" : "English"}><Globe2 size={16} aria-hidden="true" /> {english ? "ES" : "EN"}</a>
-          <ThemeToggle english={english} />
-          <PickupCartLink english={english} local />
-          <SupportAssistant english={english} page="menu" />
-        </div>
-      </header>
+    <div className={styles.page + " pickup-page"}>
+      <ParlorHeader english={english} ordering />
       <main className={styles.layout} itemScope itemType="https://schema.org/Menu" itemID={SITE_ORIGIN + publicPages.menu[language]}>
         <meta itemProp="inLanguage" content={language} />
         <div className={styles.intro}>
@@ -45,6 +33,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
         </div>
         <FullMenuItems sections={sections} products={products} taxRateBps={store.ivaRateBps} english={english} />
       </main>
+      <SupportAssistant english={english} page="menu" />
     </div>
   );
 }

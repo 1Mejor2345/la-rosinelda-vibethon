@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Minus, Pencil, Plus, ReceiptText, ShoppingBag, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
 import { addPickupSundae } from "@/lib/pickup-cart";
@@ -25,11 +25,11 @@ type StudioBase = Product & { format: typeof formats[number] };
 // cream when switching vessels, resizing, or adding another scoop.
 type GarnishPiece = readonly [x: number, y: number, width: number, angle: number];
 const garnishPieces: Record<string, readonly GarnishPiece[]> = {
-  "topping-queso": [[48, 27, 86, 4]],
-  "topping-chantilly-coulis": [[50, 8, 80, -5]],
-  "topping-fresa": [[74, 24, 48, 14], [36, 65, 34, -23], [42, 23, 37, -42]],
-  "topping-banano": [[25, 30, 43, -19], [72, 62, 35, 21], [57, 18, 37, 8]],
-  "topping-chispas-cacao": [[48, 39, 31, -23], [24, 61, 20, -41], [76, 43, 20, 32], [49, 14, 17, 13], [57, 77, 16, -9], [31, 34, 15, 47]],
+  "topping-queso": [[49, 34, 84, 4]],
+  "topping-chantilly-coulis": [[49, 7, 77, -5]],
+  "topping-fresa": [[72, 26, 46, 15], [32, 64, 35, -24], [42, 23, 36, -42]],
+  "topping-banano": [[24, 30, 41, -20], [70, 63, 34, 20], [57, 18, 37, 8]],
+  "topping-chispas-cacao": [[47, 48, 23, -22], [24, 55, 16, -36], [76, 52, 17, 32], [43, 18, 16, 13], [57, 77, 15, -9], [36, 32, 13, 47]],
 };
 
 function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
@@ -38,16 +38,19 @@ function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
   const pieces = garnishPieces[slug];
   if (!pieces || (!crown && slug === "topping-chantilly-coulis")) return null;
   const chocolate = slug === "topping-chispas-cacao";
-  const crownPieces = chocolate ? (crowded ? 4 : pieces.length) : (singleScoop && !crowded ? pieces.length : 2);
+  const crownPieces = chocolate ? (crowded ? 4 : pieces.length) : crowded ? 1 : (singleScoop ? pieces.length : 2);
   const limit = crown ? crownPieces : chocolate ? 3 : 1;
   return <span className="studio-garnish" data-garnish={slug}>
     {pieces.slice(0, limit).map(([x, y, width, angle], i) => {
       // The lower scoops remain visible at the sides. Dress their outer edges.
-      const edge = leftScoop ? 28 : 65;
+      const edge = leftScoop ? 33 : 67;
+      const fruit = slug === "topping-fresa" || slug === "topping-banano";
+      const pieceX = !crown && leftScoop ? 100 - x : x;
+      const pieceY = !crown && fruit ? (slug === "topping-fresa" ? 20 : 39) : y;
       return <i key={i} className="studio-garnish-piece" style={{
-        left: (crown ? x : edge + (x - 50) * .48) + "%",
-        top: (crown ? y : 12 + y * .83) + "%",
-        width: width * (crown ? 1 : .87) * (crowded && !chocolate ? .92 : 1) + "%",
+        left: (crown ? x : edge + (pieceX - 50) * .48) + "%",
+        top: (crown ? y : 8 + pieceY * .79) + "%",
+        width: width * (crown ? 1 : .85) * (crowded && fruit ? .84 : 1) + "%",
         rotate: (leftScoop ? -angle : angle) + "deg",
         "--fall-delay": i * 24 + "ms",
       } as CSSProperties} />;
@@ -55,7 +58,9 @@ function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
   </span>;
 }
 
-function Dessert({ base, scoops, toppings, english }: { base: StudioBase; scoops: Product[]; toppings: Product[]; english: boolean }) {
+function Dessert({ base, scoops, toppings, english, onDetails }: {
+  base: StudioBase; scoops: Product[]; toppings: Product[]; english: boolean; onDetails?: () => void;
+}) {
   const preview = useRef<HTMLElement>(null);
   useEffect(() => {
     const figure = preview.current;
@@ -78,6 +83,8 @@ function Dessert({ base, scoops, toppings, english }: { base: StudioBase; scoops
   const wafer = toppings.some(t => t.slug === "topping-barquillo");
   const garnish = toppings.filter(t => t.slug !== "topping-barquillo");
   const amount = english ? (scoops.length === 1 ? "scoop" : "scoops") : (scoops.length === 1 ? "bola" : "bolas");
+  const split = format.vessel === "split";
+  const crownIndex = split && scoops.length === 3 ? 1 : scoops.length - 1;
   return (
     <figure className="studio-dessert" ref={preview}>
       <div className="studio-stage" aria-hidden="true">
@@ -91,7 +98,7 @@ function Dessert({ base, scoops, toppings, english }: { base: StudioBase; scoops
               <div className="studio-ball-slot" data-slot={index} key={index}>
                 <i key={scoop.id} className="studio-ball" data-flavor={scoop.slug} />
                 {garnish.map(topping => <Garnish key={topping.id} slug={topping.slug}
-                  crown={index === scoops.length - 1 || (format.vessel === "split" && topping.slug !== "topping-chantilly-coulis")}
+                  crown={index === crownIndex || (split && topping.slug !== "topping-chantilly-coulis")}
                   leftScoop={index === 0 && scoops.length > 1} singleScoop={scoops.length === 1} crowded={garnish.length > 2} />)}
               </div>
             ))}
@@ -99,10 +106,14 @@ function Dessert({ base, scoops, toppings, english }: { base: StudioBase; scoops
           <div className="studio-front" />
         </div>
       </div>
-      <figcaption>
-        {vessel}{scoops.length > 0 && <> · {scoops.length} {amount}</>}
-        <small>{[...scoops, ...toppings].map(nameOf).join(" · ") || base.description}</small>
-      </figcaption>
+      {onDetails && <figcaption>
+        <span>{vessel}{scoops.length > 0 && <> · {scoops.length} {amount}</>}</span>
+        {scoops.length > 0
+          ? <button type="button" aria-haspopup="dialog" onClick={onDetails}>
+              <ReceiptText size={16} aria-hidden="true" />{english ? "Details" : "Ver detalle"}
+            </button>
+          : <small>{base.description}</small>}
+      </figcaption>}
     </figure>
   );
 }
@@ -145,6 +156,8 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   const [step, setStep] = useState(requestedBase ? 1 : 0);
   const [cartResult, setCartResult] = useState<"added" | "error" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const receipt = useRef<HTMLDialogElement>(null);
+  const [reviewing, setReviewing] = useState(false);
   const moved = useRef(false);
   const base = bases.find(p => p.id === baseId) ?? bases[0];
   const included = flavors.find(p => p.id === flavorId);
@@ -155,7 +168,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
     flavorId: included.id, extraFlavorIds: extras.map(p => p.id), toppingIds: selectedToppings.map(p => p.id),
   }, byId) : null;
   const unit = quote?.unitPriceCents ?? (base ? saleUnitPrice(base) : 0);
-  const total = computeOrderTotals({ lines: [{ unitPriceCents: unit, quantity: 1 }], taxRateBps: ivaRateBps }).totalCents;
+  const { taxCents, totalCents: total } = computeOrderTotals({ lines: [{ unitPriceCents: unit, quantity: 1 }], taxRateBps: ivaRateBps });
   const steps = english ? labels.en : labels.es;
   const headings = english
     ? ["Choose your base", "Pick your included scoop", "An extra scoop?", "Finish with toppings"]
@@ -165,14 +178,27 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
 
   useEffect(() => {
     if (!moved.current) return;
-    heading.current?.parentElement?.scrollTo({ top: 0, behavior: "instant" });
+    heading.current?.closest(".studio-step-body")?.scrollTo({ top: 0, behavior: "instant" });
     heading.current?.focus({ preventScroll: true });
   }, [step]);
 
   function go(next: number) {
+    if (receipt.current?.open) {
+      receipt.current.close();
+      if (next === step) heading.current?.focus({ preventScroll: true });
+    }
     moved.current = true;
     setCartResult(null);
     setStep(next);
+  }
+  function changeExtra(product: Product, count: number, add: boolean, trigger: HTMLButtonElement) {
+    const next = add ? [...extraIds, product.id] : extraIds.filter((_, i) => i !== extraIds.lastIndexOf(product.id));
+    setExtras(next);
+    const atLimit = add ? next.length === 2 || count + 1 + Number(included?.id === product.id) >= product.maxProducible : count === 1;
+    if (atLimit && trigger.matches(":focus-visible")) {
+      const buttons = trigger.parentElement?.querySelectorAll("button");
+      requestAnimationFrame(() => buttons?.[add ? 0 : 1]?.focus({ preventScroll: true }));
+    }
   }
   function finish() {
     if (!base || !included || !quote) return;
@@ -186,17 +212,23 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
         <h2 id="studio-title">{english ? "Build your sundae" : "Arma tu helado"}</h2>
         {base && flavors.length > 0 ? (
           <div className="studio-board">
-            <Dessert base={base} scoops={scoops} toppings={selectedToppings} english={english} />
+            <Dessert base={base} scoops={scoops} toppings={selectedToppings} english={english}
+              onDetails={() => { setReviewing(true); receipt.current?.showModal(); }} />
             <div className="studio-mix">
               <nav className="studio-steps" aria-label={english ? "Sundae builder steps" : "Pasos para armar tu helado"}>
                 {steps.map((label, i) => (
                   <button key={label} type="button" onClick={() => go(i)} disabled={i > 1 && !included} aria-current={step === i ? "step" : undefined}>
-                    <span>{i + 1}</span>{label}
+                    <span>{i < step ? <Check size={14} aria-hidden="true" /> : i + 1}</span>{label}
                   </button>
                 ))}
               </nav>
               <div className="studio-step-body" role="region" aria-labelledby="studio-step-heading" tabIndex={0}>
-                <h3 ref={heading} tabIndex={-1} id="studio-step-heading">{headings[step]}</h3>
+                <div className="studio-heading">
+                  {step > 0 && <button type="button" onClick={() => go(step - 1)} aria-label={english ? "Previous step" : "Paso anterior"}>
+                    <ArrowLeft size={19} aria-hidden="true" />
+                  </button>}
+                  <h3 ref={heading} tabIndex={-1} id="studio-step-heading">{headings[step]}</h3>
+                </div>
                 {step === 0 && <>
                   <p className="studio-note">{english ? "One scoop included · Prices before VAT" : "Una bola incluida · Precios sin IVA"}</p>
                   <div className="studio-formats">
@@ -220,7 +252,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   </div>
                 )}
                 {step === 2 && <>
-                  <p className="studio-note studio-optional">{english ? "Optional · Up to two extra scoops." : "Opcional · Hasta dos bolas extra."}</p>
+                  <p className="studio-note studio-optional">{english ? "Up to two extra scoops" : "Hasta dos bolas extra"} · {extraIds.length}/2</p>
                   <div className="studio-quantities">
                     {flavors.map(p => {
                       const count = extraIds.filter(id => id === p.id).length;
@@ -230,17 +262,17 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                           {nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small>
                         </span>
                         <button type="button" disabled={!count} aria-label={(english ? "Remove one scoop of " : "Quitar una bola de ") + nameOf(p)}
-                          onClick={() => setExtras(extraIds.filter((_, i) => i !== extraIds.lastIndexOf(p.id)))}><Minus size={15} aria-hidden="true" /></button>
+                          onClick={event => changeExtra(p, count, false, event.currentTarget)}><Minus size={16} aria-hidden="true" /></button>
                         <span className="studio-count">{count}</span>
                         <button type="button" disabled={extras.length >= 2 || count + Number(included?.id === p.id) >= p.maxProducible}
                           aria-label={(english ? "Add one scoop of " : "Añadir una bola de ") + nameOf(p)}
-                          onClick={() => setExtras([...extraIds, p.id])}><Plus size={15} aria-hidden="true" /></button>
+                          onClick={event => changeExtra(p, count, true, event.currentTarget)}><Plus size={16} aria-hidden="true" /></button>
                       </div>;
                     })}
                   </div>
                 </>}
                 {step === 3 && <>
-                  <p className="studio-note studio-optional">{english ? "Optional · Pick your favorites." : "Opcional · Elige tus favoritos."}</p>
+                  <p className="studio-note studio-optional">{english ? "Optional toppings" : "Toppings opcionales"} · {selectedToppings.length} {english ? "selected" : selectedToppings.length === 1 ? "elegido" : "elegidos"}</p>
                   <div className="studio-options">
                     {toppings.map(p => <label key={p.id}>
                       <input type="checkbox" checked={toppingIds.includes(p.id)} disabled={toppingIds.length >= 8 && !toppingIds.includes(p.id)}
@@ -271,6 +303,34 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   </button>}
               </div>
             </div>
+            <dialog className="studio-receipt" ref={receipt} aria-labelledby="studio-receipt-title"
+              onClose={() => setReviewing(false)} onClick={event => { if (event.target === receipt.current) receipt.current?.close(); }}>
+              {reviewing && included && <div>
+                <header>
+                  <h3 id="studio-receipt-title">{english ? "Your sundae" : "Tu combinación"}</h3>
+                  <button type="button" aria-label={english ? "Close details" : "Cerrar detalle"} onClick={() => receipt.current?.close()}>
+                    <X size={20} aria-hidden="true" />
+                  </button>
+                </header>
+                <Dessert base={base} scoops={scoops} toppings={selectedToppings} english={english} />
+                <div className="studio-bill">
+                  {[[base], [included], extras, selectedToppings].map((items, i) => (
+                    <div key={steps[i]}>
+                      <button type="button" onClick={() => go(i)} aria-label={(english ? "Edit " : "Cambiar ") + steps[i].toLowerCase()}>
+                        {steps[i]} <Pencil size={14} aria-hidden="true" />
+                      </button>
+                      <div>{items.length ? items.map((p, j) => <p key={j}>
+                        <span>{i === 0 ? (english ? base.format.en : base.format.es) : nameOf(p)}</span>
+                        <span>{i === 1 ? (english ? "Included" : "Incluida") : formatUsd(saleUnitPrice(p))}</span>
+                      </p>) : <p>{english ? "None" : "Ninguno"}</p>}</div>
+                    </div>
+                  ))}
+                  <p><span>Subtotal</span>{formatUsd(unit)}</p>
+                  <p><span>{english ? "VAT" : "IVA"} ({ivaRateBps / 100} %)</span>{formatUsd(taxCents)}</p>
+                  <p><strong>Total</strong><strong>{formatUsd(total)}</strong></p>
+                </div>
+              </div>}
+            </dialog>
           </div>
         ) : <p>{english ? "Custom sundaes are sold out today." : "Hoy se agotaron las combinaciones."} <a href="#catalogo">{english ? "Explore the menu" : "Explora la carta"}</a>.</p>}
       </div>

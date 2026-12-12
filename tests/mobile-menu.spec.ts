@@ -1,4 +1,45 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+test("la tienda y los pedidos comparten navegación, accesos de teclado y tema en móvil", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 720 });
+  await page.emulateMedia({ colorScheme: "light" });
+  const menu = page.getByRole("button", { name: "Menú", exact: true });
+  const tools = page.locator("#parlor-tools");
+  const dock = page.locator("#parlor-main-nav");
+  const center = dock.getByRole("link").nth(2);
+  await page.goto("/");
+  await center.click();
+  await expect(page).toHaveURL(/\/carta$/);
+  await expect(center).toHaveAccessibleName("Volver a la tienda");
+  await expect(dock.getByRole("link")).toHaveCount(5);
+  const destinations = await dock.getByRole("link").evaluateAll(links => links.map(a => a.getAttribute("href")));
+  expect(destinations).toEqual(["/#catalogo", "/#arma-tu-helado", "/", "/#promociones", "/#galeria"]);
+  const box = await center.boundingBox();
+  expect(Math.abs(box!.x + box!.width / 2 - 180)).toBeLessThan(1);
+  await menu.press("Enter");
+  await expect(menu).toHaveAttribute("aria-expanded", "true");
+  await page.keyboard.press("Tab");
+  await expect(tools.getByRole("link", { name: "Tu pedido, 0 artículos" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeFocused();
+  await expect(tools).toBeHidden();
+  await menu.click();
+  await expect(tools.getByRole("link", { name: "Acceso del personal" })).toHaveAttribute("href", "/login");
+  await expect(tools.getByRole("link", { name: "Visítanos" })).toHaveAttribute("href", "/#contacto");
+  await tools.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
+  await expect(tools.getByRole("button", { name: "Cambiar a modo claro" })).toBeVisible();
+  const audit = await new AxeBuilder({ page }).include(".parlor-header").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(audit.violations.map(issue => ({ id: issue.id, target: issue.nodes.map(node => node.target) }))).toEqual([]);
+  await center.click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(tools).toBeHidden();
+  await menu.click();
+  await expect(tools.getByRole("button", { name: "Cambiar a modo claro" })).toBeVisible();
+  await tools.getByRole("link", { name: "Visítanos" }).click();
+  await expect(tools).toBeHidden();
+  await expect(page.locator("#contacto")).toBeInViewport();
+});
 
 for (const [width, height, home, menu, helpLabel] of [
   [320, 568, "/", "/carta", "Chat con Rosi"],
@@ -10,7 +51,8 @@ for (const [width, height, home, menu, helpLabel] of [
 
     const dock = page.locator("#parlor-main-nav");
     const help = page.getByRole("button", { name: helpLabel });
-    await expect(dock.getByRole("link")).toHaveCount(4);
+    await expect(dock.getByRole("link")).toHaveCount(5);
+    await expect(dock.getByRole("link").nth(2)).toHaveAttribute("href", menu);
     await expect(dock.getByRole("button")).toHaveCount(0);
     const album = dock.getByRole("link", { name: home === "/" ? "Álbum" : "Album", exact: true });
     await album.click();

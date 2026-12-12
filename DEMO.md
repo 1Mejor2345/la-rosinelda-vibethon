@@ -1,6 +1,21 @@
 # La Rosinelda · ¿Ya está mi pedido?
 
-Guion de ensayo para una persona, dos ventas de prueba y un video de **3 min 48 s**. El hilo conductor es el número de cada pedido. Síguelo desde la compra hasta la entrega y luego hasta el movimiento de inventario. El texto de voz tiene unas 410 palabras. Deja las pausas para leer importes y observar el cambio de estado.
+El hilo conductor es el número de cada pedido. Síguelo desde la compra hasta la entrega y luego hasta el movimiento de inventario. Usa solo alias ficticios y pagos simulados.
+
+## Recorrido de la edición de 3 min 55 s
+
+| Tiempo | Acción para reproducir la demostración |
+| --- | --- |
+| 0:00–0:48 | Entra a la portada desde el celular, abre un producto con video, cambia de foto y consulta los horarios en el chat. Muestra descuentos, idioma, modo oscuro y guía en escritorio. |
+| 0:48–1:08 | Prueba las cuatro bases. Elige banana split con vainilla, dos bolas extra de mora andina y chocolate, fresas, cacao y crocantes, chantilly y mora y barquillo. Revisa **Ver detalle**, añade y toca **Carrito**. Escribe «Chispa». |
+| 1:08–1:47 | Prueba el rechazo y luego la aprobación de tarjeta. Con los precios iniciales son $8.80 más $1.32 de IVA. Sigue los $10.12 desde el comprobante hasta cocina, retiro y calificación. |
+| 1:47–2:32 | Revisa el álbum y la ficha del affogato. Desde **Personal → Caja**, cobra dos con un dólar de descuento y $10 en efectivo. Comprueba el vuelto de $3.67. Imprime el comprobante y abre el seguimiento. |
+| 2:32–3:09 | Entra por **Personal → Administración**. Consulta la gráfica por hora, reposición, recetas y salidas de inventario. Busca la factura de los dos cafés. Muestra las relaciones del mapa de datos. |
+| 3:09–3:55 | Repasa los ocho módulos, los extras y el uso de IA con la prueba de dos calificaciones simultáneas para un solo pedido. |
+
+Las dos compras de esta versión suman **$16.45**. Si ya había ventas en el día, el panel mostrará una cifra mayor. Comprueba ambas por número de factura. El guion alternativo de abajo usa un vaso de mora en lugar de la banana split.
+
+## Ensayo alternativo de 3 min 48 s
 
 ## Antes de grabar
 

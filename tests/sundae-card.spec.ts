@@ -128,3 +128,69 @@ test("el split coloca las bolas en fila y el vaso conserva sabores y toppings al
   await expect(model.locator('[data-garnish="topping-queso"]')).toHaveCount(3);
   await expect(studio.locator("output")).toHaveText("$6.67");
 });
+
+test("el detalle permite revisar el precio y editar la combinación con teclado sin perder ingredientes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?base=copa#arma-tu-helado");
+  const studio = page.locator("#arma-tu-helado");
+  const button = (name: RegExp) => studio.getByRole("button", { name });
+  await studio.getByRole("radio", { name: /Mora/ }).check();
+  await button(/Continuar/).click();
+  await button(/Añadir una bola de Chocolate/).press("Space");
+  await button(/Añadir una bola de Vainilla/).press("Space");
+  await expect(button(/Quitar una bola de Vainilla/)).toBeFocused();
+  await button(/Elegir toppings/).press("Enter");
+  for (const topping of [/Chantilly/, /Fresas/, /Barquillo/, /Queso/]) {
+    await studio.getByRole("checkbox", { name: topping }).press("Space");
+  }
+  const price = await studio.locator("output").innerText();
+  const details = button(/Ver detalle/);
+  await details.press("Enter");
+  const receipt = page.getByRole("dialog", { name: "Tu combinación" });
+  await expect(receipt).toBeVisible();
+  await expect(receipt).toContainText("Incluida");
+  await expect(receipt).toContainText("IVA (15 %)");
+  await expect(receipt.locator(".studio-bill > p").last()).toContainText(price);
+  await expect(receipt.locator(".studio-ball-slot")).toHaveCount(3);
+  await page.keyboard.press("Escape");
+  await expect(details).toBeFocused();
+  await details.press("Enter");
+  await button(/Cambiar extras/).press("Enter");
+  await expect(receipt).not.toBeVisible();
+  await expect(studio.getByRole("heading", { name: "¿Otra bola?" })).toBeFocused();
+  await button(/Paso anterior/).click();
+  await expect(studio.getByRole("radio", { name: /Mora/ })).toBeChecked();
+  await studio.locator(".studio-steps button").last().click();
+  await expect(studio.getByRole("checkbox", { checked: true })).toHaveCount(4);
+  await expect(studio.locator("output")).toHaveText(price);
+});
+
+test("tres bolas y todos los toppings caben en cada base de móvil sin ocultar el precio", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/?base=copa#arma-tu-helado");
+  const studio = page.locator("#arma-tu-helado");
+  const steps = studio.locator(".studio-steps button");
+  const button = (name: RegExp) => studio.getByRole("button", { name });
+  await studio.getByRole("radio", { name: /Vainilla/ }).check();
+  await button(/Continuar/).click();
+  await button(/Añadir una bola de Chocolate/).click();
+  await button(/Añadir una bola de Mora/).click();
+  await button(/Elegir toppings/).click();
+  for (const topping of await studio.getByRole("checkbox").all()) await topping.check();
+  await expect(studio.locator(".studio-model .studio-wafer")).toBeVisible();
+  for (const base of [/^Cono/, /^Vaso/, /^Banana split/, /^Copa/]) {
+    await steps.first().click();
+    await button(base).click();
+    await steps.last().click();
+    await expect(studio.locator("output")).toBeInViewport({ ratio: 1 });
+    const clipped = await studio.locator(".studio-stage").evaluate(stage => {
+      const area = stage.getBoundingClientRect();
+      return Array.from(stage.querySelectorAll(".studio-garnish-piece, .studio-wafer, .studio-front")).some(piece => {
+        const box = piece.getBoundingClientRect();
+        return box.left < area.left - 1 || box.right > area.right + 1 || box.top < area.top - 1 || box.bottom > area.bottom + 1;
+      });
+    });
+    expect(clipped).toBe(false);
+  }
+});

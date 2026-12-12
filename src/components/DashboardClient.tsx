@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AppShell, type NavUser } from "./AppShell";
 import { formatUsd } from "@/lib/money";
+import styles from "./hourly-sales.module.css";
 
 export interface DashboardData {
   dateLabel: string;
@@ -74,6 +75,39 @@ export interface DashboardData {
     emailSent: boolean;
     createdAt: string;
   }>;
+}
+
+function HourlySales({ hours }: { hours: DashboardData["hourlySales"] }) {
+  const [selection, setSelection] = useState<number | null>(null);
+  const peak = hours.reduce((best, row) => row.totalCents > best.totalCents ? row : best, hours[0]);
+  if (!peak?.totalCents) {
+    return <p className={styles.empty}>Las ventas por hora aparecerán con el primer cobro del día.</p>;
+  }
+  const selected = hours.find(row => row.hour === selection) ?? peak;
+  const range = `${selected.label.slice(0, 2)}:00 – ${selected.label.slice(0, 2)}:59`;
+  const amount = formatUsd(selected.totalCents);
+  return (
+    <div className={styles.chart}>
+      <div className={styles.readout} aria-hidden="true">
+        <strong>{amount}</strong>
+        <span>{range}</span>
+        {selected.totalCents === peak.totalCents && <span className={styles.peak}>Hora pico</span>}
+      </div>
+      <div className={styles.plot} style={{ "--hours": hours.length } as React.CSSProperties}>
+        {hours.map((row, i) => (
+          <div key={row.hour} className={styles.slot} data-selected={row === selected} aria-hidden="true">
+            <div className={styles.track}>
+              <div className={styles.bar} style={{ height: `${100 * row.totalCents / peak.totalCents}%` }} />
+            </div>
+            <span data-major={i % Math.ceil(hours.length / 6) === 0}>{row.label}</span>
+          </div>
+        ))}
+        <input type="range" min={hours[0].hour} max={hours[hours.length - 1].hour}
+          aria-label="Consultar ventas por hora" aria-valuetext={`${range}, ${amount}`}
+          value={selected.hour} onChange={event => setSelection(event.currentTarget.valueAsNumber)} />
+      </div>
+    </div>
+  );
 }
 
 export function DashboardClient({
@@ -152,7 +186,6 @@ export function DashboardClient({
     }
   };
 
-  const maxHourCents = Math.max(100, ...data.hourlySales.map((h) => h.totalCents));
   const totalDay = Math.max(1, data.kpis.todaySalesCents);
 
   return (
@@ -322,12 +355,11 @@ export function DashboardClient({
             </div>
           </section>
 
-          {/* Gráfico de Ventas por Hora */}
           <section
-            className="lg:col-span-7 rounded-2xl border p-5 space-y-4"
+            className="lg:col-span-7 min-w-0 rounded-2xl border p-5 space-y-4"
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-bold text-sm flex items-center gap-2">
                 <TrendingUp className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
                 Ventas por hora en Ibarra
@@ -338,34 +370,12 @@ export function DashboardClient({
                   style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao-ink)" }}
                 >
                   <Flame className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />
-                  Estrella: {data.iceCreamOfTheDay.name}
+                  Más vendido · {data.iceCreamOfTheDay.name}
                 </span>
               )}
             </div>
 
-            <div className="h-44 flex items-end gap-2 pt-4">
-              {data.hourlySales.map((h) => {
-                const heightPct = h.totalCents > 0 ? Math.max(10, Math.round((h.totalCents / maxHourCents) * 100)) : 4;
-                return (
-                  <div key={h.hour} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                    <span className="text-[10px] font-bold tabular-nums" style={{ color: "var(--text-muted)" }}>
-                      {h.totalCents > 0 ? `$${(h.totalCents / 100).toFixed(0)}` : ""}
-                    </span>
-                    <div
-                      className="w-full rounded-t-lg transition-all"
-                      style={{
-                        height: `${heightPct}%`,
-                        backgroundColor: h.totalCents > 0 ? "var(--brand-berry)" : "var(--bg-muted)",
-                      }}
-                      title={`${h.label}: ${formatUsd(h.totalCents)}`}
-                    />
-                    <span className="text-[10px] font-semibold" style={{ color: "var(--text-muted)" }}>
-                      {h.label}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            <HourlySales hours={data.hourlySales} />
           </section>
         </div>
 
@@ -388,11 +398,11 @@ export function DashboardClient({
                     <span className="w-6 text-center text-xs font-extrabold" style={{ color: "var(--brand-berry-ink)" }}>
                       #{idx + 1}
                     </span>
-                    <Image unoptimized width={80} height={64} src={p.imageUrl} alt={p.name} className="w-10 h-8 rounded-lg object-cover shrink-0" />
+                    <Image unoptimized width={80} height={64} src={p.imageUrl} alt="" className="w-10 h-8 rounded-lg object-cover shrink-0" />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold truncate">{p.name}</p>
+                      <p className="text-xs font-bold wrap-anywhere">{p.name}</p>
                       <p className="text-[11px]" style={{ color: "var(--text-muted)" }}>
-                        {p.unitsSold} unidades vendidas
+                        {p.unitsSold} {p.unitsSold === 1 ? "unidad vendida" : "unidades vendidas"}
                       </p>
                     </div>
                   </div>

@@ -61,7 +61,8 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
         setIsOpen(false);
         if (openGuide.current) {
           openGuide.current = false;
-          setTourOpen(true);
+          if (page === "menu") document.getElementById("pickup-guide")?.click();
+          else setTourOpen(true);
         } else launcher.current?.focus({ preventScroll: true });
       }}
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
@@ -70,7 +71,7 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
             <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-white bg-contain bg-center bg-no-repeat"
               style={{ backgroundImage: `url("${avatar.src}")` }} />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
-            {page === "storefront" && <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
+            {page !== "album" && <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
               <Route size={16} aria-hidden="true" />{english ? "Rosi’s tour" : "Guía de Rosi"}
             </button>}
             <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>

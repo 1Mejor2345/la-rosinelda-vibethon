@@ -62,6 +62,26 @@ test("cobrar un cono en oferta y un café a precio normal desde el teléfono", a
   await expect(invoice).toContainText("Bola 1: Porción Vainilla · Bola 2: Porción Chocolate");
   await expect(invoice).toContainText("Affogato de la Casa");
   await expect(invoice).toContainText("$6.27");
+
+  // Verify the chart against the actual ledger, even if other tests sold items earlier today.
+  await page.context().clearCookies();
+  await page.goto("/login");
+  await page.getByRole("button", { name: "Administración" }).click();
+  await page.waitForURL("**/admin/panel");
+  const response = await page.request.get("/api/dashboard");
+  expect(response.ok()).toBeTruthy();
+  const rows: { hour: number; totalCents: number }[] = (await response.json()).hourlySales;
+  const peak = rows.reduce((max, item) => item.totalCents > max.totalCents ? item : max);
+  const slider = page.getByRole("slider", { name: "Consultar ventas por hora" });
+  await expect(slider).toHaveValue(String(peak.hour));
+  expect(await slider.getAttribute("aria-valuetext")).toMatch(new RegExp(peak.hour + ":00"));
+  expect(await slider.getAttribute("aria-valuetext")).toContain("$" + (peak.totalCents / 100).toFixed(2));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await slider.press("End");
+  await expect(slider).toHaveValue(String(rows.at(-1)!.hour));
+  await slider.press("Home");
+  await expect(slider).toHaveValue(String(rows[0].hour));
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 test("cifras del panel legibles en modo oscuro", async ({ page }) => {

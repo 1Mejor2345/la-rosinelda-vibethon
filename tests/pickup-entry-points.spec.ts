@@ -19,6 +19,8 @@ test("la oferta y la portada del álbum llegan al mismo pedido, también al camb
   await detail.getByRole("button", { name: "Añadir al pedido" }).click();
   await expect(detail.getByRole("status")).toContainText("Añadido");
   await page.keyboard.press("Escape");
+  await expect(page.locator("#parlor-main-nav").getByRole("link", { name: "Carrito, 1 artículo" })).toHaveAttribute("href", "/carta#pedido");
+  await page.getByRole("button", { name: "Menú", exact: true }).click();
   await expect(page.locator(".nav-tools").getByRole("link", { name: "Tu pedido, 1 artículo" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.goto("/en/gallery?pieza=cover-portada-1-03");

@@ -31,7 +31,11 @@ En «Todo» aparecen primero los productos con video. En escritorio se muestran 
 
 El cono sencillo incluye una bola y el doble incluye dos. En la ficha puedes elegir un sabor por bola o repetirlo. Para añadir toppings o bolas extra, «Arma tu propio cono» y «Arma tu propia copa» abren el armador con el recipiente elegido. La imagen del cono sencillo es una ilustración de una bola basada en la foto del doble. La del mocaccino procede de su video oficial.
 
-«Pedir para recoger» abre la tienda con fotos y disponibilidad. Las fichas de la carta, las promociones y las piezas individuales del álbum añaden al mismo carrito, incluso al cambiar de idioma. Elige un alias y un pago de prueba para confirmar. Cocina recibe el pedido con su código de recogida y el personal puede avanzar su preparación. Los precios de los productos añadidos al catálogo son de demostración.
+«Pedir para recoger» abre la tienda con fotos y disponibilidad. Las fichas de la carta, las promociones y las piezas individuales del álbum añaden al mismo carrito, incluso al cambiar de idioma. En móvil, usa el botón central **Carrito** para ver el pedido y **Tienda** para regresar. **Menú** reúne el acceso del personal, el pedido, el idioma, el tema y la ubicación.
+
+En el armador, pulsa **Ver detalle** para revisar la combinación, editar cada paso y comprobar el IVA antes de añadir el helado. En **Tu pedido** puedes practicar con la guía de Rosi sin modificar el carrito ni enviar una compra. Para confirmar el pedido de prueba, usa un alias ficticio de una palabra como «Chispa», de 2 a 24 caracteres, y un pago simulado. No introduzcas datos personales. Cocina recibe el pedido con su código de recogida.
+
+En **Administración → Resumen de ventas**, la gráfica destaca la hora de mayor facturación en Ibarra. Toca una columna, arrastra o usa las flechas del teclado para ver el importe exacto de cada hora. El panel incluye todas las ventas vigentes de la jornada.
 
 En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 

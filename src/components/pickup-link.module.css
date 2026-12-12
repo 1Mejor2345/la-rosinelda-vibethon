@@ -1,5 +1,9 @@
 .link { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 44px; min-width: 44px; padding: .4rem .55rem; border-radius: 2rem; font-weight: 700; line-height: 1; }
 .link svg { flex: none; }
+.compactText { display: none; }
+@media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+  :global(.nav-tools) .compactText { display: inline; }
+}
 .link:hover { text-decoration: underline; }
 .count { min-width: 1.15rem; height: 1.15rem; display: inline-grid; place-content: center; background: var(--brand-yellow); color: #452712; font-size: .74rem; border-radius: 1rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {

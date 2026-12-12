@@ -32,11 +32,13 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
     ];
     const subtotal = comboPrice * 2 + saleUnitPrice(cone);
     const withTax = (amount: number) => amount + Math.round(amount * snapshot.taxRateBps / 10_000);
-    const body = { customerName: "Mora", items, payment: { method: "transfer", reference: "DEMO-AB10CD23" }, expectedTaxRateBps: snapshot.taxRateBps, expectedTotalCents: withTax(subtotal) };
+    const body = { customerName: "Chispa17", items, payment: { method: "transfer", reference: "DEMO-AB10CD23" }, expectedTaxRateBps: snapshot.taxRateBps, expectedTotalCents: withTax(subtotal) };
     const send = (data: unknown, key = randomUUID()) => guest.post("/api/pickup", { data, headers: { "Idempotency-Key": key } });
     const invoicesForCustomer = async () => (await (await admin.get("/api/invoices", { params: { q: body.customerName } })).json()).invoices;
     const invoiceCount = (await invoicesForCustomer()).length;
-    expect((await send({ ...body, customerName: name })).status()).toBe(400);
+    for (const customerName of [name, "", "Ana Pérez", "sorbete@example.com", "https://example.com", "0990000000", "Mora123", "x".repeat(25)]) {
+      expect((await send({ ...body, customerName })).status()).toBe(400);
+    }
     expect((await send({ ...body, payment: { method: "transfer", reference: "AB10CD23" } })).status()).toBe(400);
     const invalidBase = await send({ ...body, items: [{ productId: base.id, quantity: 1, expectedUnitPriceCents: saleUnitPrice(base) }] });
     expect(invalidBase.status()).toBe(400);
@@ -88,7 +90,7 @@ test("recogida valida ingredientes, cobra una vez y llega a cocina con sus sabor
     expect(invoice).toMatchObject({ invoiceNumber: receipt.invoiceNumber, cashierName: "Pedidos para recoger", totalCents: withTax(subtotal) });
     const { orders } = await (await admin.get("/api/kitchen")).json();
     expect(orders.find((o: KitchenOrder) => o.pickupCode === receipt.pickupCode)).toMatchObject({
-      customerName: "Mora", kitchenStatus: "preparing", items: [
+      customerName: body.customerName, kitchenStatus: "preparing", items: [
         { name: base.name, quantity: 2, notes: `Incluida: ${flavor.name} · Extras: ${flavor.name} · Toppings: ${topping.name}` },
         { name: cone.name, quantity: 1, notes: `Bola 1: ${flavor.name} · Bola 2: ${flavor.name}` },
       ],

@@ -23,7 +23,7 @@ test("la navegación permanece centrada con un pedido de dos dígitos en ambas o
     ]) {
       await page.setViewportSize({ width, height });
       await expectCenteredNavigation(page);
-      const controls = page.locator(".parlor-brand, .nav-staff, #parlor-main-nav a, .nav-tools > *");
+      const controls = page.locator(".parlor-brand, .nav-staff:visible, #parlor-main-nav a:visible, .nav-tools > :visible");
       const positions = await controls.evaluateAll(elements => elements.map(element => {
         const { left, right } = element.getBoundingClientRect();
         return [left, right];

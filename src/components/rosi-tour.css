@@ -32,6 +32,10 @@
   color: #492817;
 }
 .rosi-tour-dialog:modal { background: transparent; }
+.rosi-tour-dialog[data-area="pickup"] { z-index: 120; }
+.rosi-tour-dialog[data-editable] { pointer-events: none; }
+.rosi-tour-dialog[data-editable] .rosi-tour-card { pointer-events: auto; }
+.rosi-tour-dialog[data-editable] .rosi-tour-pointer { display: none; }
 .rosi-tour-dialog::backdrop { background: transparent; backdrop-filter: none; }
 html:has(.rosi-tour-dialog[open]) { overflow: hidden; }
 .rosi-tour-spot {

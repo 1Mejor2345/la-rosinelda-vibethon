@@ -35,6 +35,7 @@ test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuper
   const product = "Cono Artesanal Doble";
   const ticket = page.getByRole("complementary", { name: "Tu pedido" });
   await chooseDoubleCone(page);
+  await page.getByRole("button", { name: "Menú", exact: true }).click();
   await page.getByRole("link", { name: "Tu pedido, 1 artículo" }).click();
   await ticket.getByRole("button", { name: "Añadir una unidad de " + product }).click();
   await expect(ticket).toContainText("$5.06");
@@ -68,6 +69,7 @@ test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuper
   const code = await ticket.getByText(/^R-[A-F0-9]+$/).innerText();
   await page.reload();
   await expect(ticket).toContainText(code);
+  await page.getByRole("button", { name: "Menú", exact: true }).click();
   await expect(page.getByRole("link", { name: "Tu pedido, 0 artículos" })).toBeVisible();
 });
 
@@ -75,6 +77,7 @@ test("la tienda inglesa conserva el carrito español, permite quitar artículos 
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto("/carta");
   await chooseDoubleCone(page);
+  await page.getByRole("button", { name: "Menú", exact: true }).click();
   await page.getByRole("link", { name: "English", exact: true }).click();
   await expect(page).toHaveURL(/\/en\/menu$/);
   const menu = page.getByRole("navigation", { name: "Menu categories" });
@@ -83,6 +86,7 @@ test("la tienda inglesa conserva el carrito español, permite quitar artículos 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   const ticket = page.getByRole("complementary", { name: "Your order" });
   await expect(ticket).toContainText("Vanilla · Andean Blackberry");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
   await page.getByRole("link", { name: "Your order, 1 item", exact: true }).click();
   const audit = await new AxeBuilder({ page }).include("#pedido").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(audit.violations.map(issue => ({ id: issue.id, target: issue.nodes.map(node => node.target) }))).toEqual([]);

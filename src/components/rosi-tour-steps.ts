@@ -1,5 +1,15 @@
 import type { RosiPose } from "./RosiPortrait";
-export type TourStep = { target: string; face: RosiPose; es: string; en?: string };
+export type TourStep = { target: string; face: RosiPose; es: string; en?: string; editable?: boolean };
+
+export const pickupSteps: TourStep[] = [
+  { target: "#categorias", face: "saludo", es: "Busca tu antojo por categoría. Vamos a practicar sin cambiar tu pedido.", en: "Browse by category. Let’s practice without changing your order." },
+  { target: '[data-tour="pickup-add"]', face: "feliz", es: "Toca Añadir para sumar un producto. Si tu carrito está vacío, te mostraré un ejemplo.", en: "Tap Add to put an item in your cart. If it’s empty, I’ll show you an example." },
+  { target: '[data-tour="pickup-quantity"]', face: "pensativa", es: "Aquí puedes ajustar la cantidad o quitar un producto.", en: "Adjust quantities or remove an item here." },
+  { target: '[data-tour="pickup-total"]', face: "sorpresa", es: "Revisa los descuentos y el total con IVA.", en: "Check the discounts and total including VAT." },
+  { target: '[data-tour="pickup-alias"]', face: "guino", editable: true, es: "Alias ficticio · sin datos personales. Escribe un apodo como Chispa y toca Siguiente.", en: "Fictional nickname · no personal details. Type a nickname like Sprinkles and tap Next." },
+  { target: '[data-tour="pickup-payment"]', face: "entusiasmo", editable: true, es: "Prueba un método de pago. Aquí no se realizan cobros.", en: "Try a payment option. You won’t be charged." },
+  { target: '[data-tour="pickup-confirm"]', face: "contenta", es: "Tras confirmar podrás seguir el pedido. En esta guía no se envía nada.", en: "After confirming, you can track your order. This tour won’t send anything." },
+];
 
 export const storefrontSteps: TourStep[] = [
   { target: ".scoop-button", face: "saludo", es: "Entra a la carta desde aquí.", en: "Start here to explore the menu." },
