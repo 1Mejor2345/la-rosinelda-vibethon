@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import portraits from "@/db/rosi-images.json";
+import avatar from "@/assets/rosi-avatar.webp";
 
 export type RosiPose = keyof typeof portraits;
 
@@ -13,9 +14,12 @@ export function RosiPortrait({ pose, width, height, className, alt = "" }: {
   alt?: string;
 }) {
   const local = `/brand/rosi-${pose}.webp`;
+  const source = pose === "gatita" && width <= 44
+    ? avatar.src
+    : process.env.NODE_ENV === "production" ? portraits[pose] : local;
   return (
     <Image
-      src={process.env.NODE_ENV === "production" ? portraits[pose] : local}
+      src={source}
       alt={alt}
       width={width}
       height={height}

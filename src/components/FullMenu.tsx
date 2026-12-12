@@ -3,7 +3,7 @@ import { ArrowLeft, Globe2 } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
-import { formatUsd } from "@/lib/money";
+import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { publicPages } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -32,6 +32,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
         <div className={styles.index}>
           <a href={home + "#catalogo"} className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la tienda"}</a>
           <h1>{english ? "Full menu" : "Carta completa"}</h1>
+          <p className={styles.priceNote}>{english ? "Prices before VAT. Current offers are included." : "Precios antes de IVA, con las promociones vigentes aplicadas."}</p>
           <Image src="/images/products/copa_rosinelda.webp" width={1400} height={785} unoptimized
             alt={english ? "The Rosinelda sundae with ice cream and fresh fruit" : "Copa Rosinelda con helado y fruta fresca"} />
           <nav aria-label={english ? "Menu categories" : "Categorías de la carta"}>
@@ -45,7 +46,8 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
               <ul>
                 {section.products.map(product => (
                   <li key={product.id}>
-                    <div><h3>{product.name}</h3><span>{formatUsd(product.priceCents)}</span></div>
+                    <div><h3>{product.name}</h3><span>{formatUsd(saleUnitPrice(product))}</span></div>
+                    {product.offerPercent > 0 && <p className={styles.offer}>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</p>}
                     <p>{product.description}</p>
                     {product.maxProducible <= 0 && <strong>{english ? "Sold out" : "Agotado"}</strong>}
                   </li>

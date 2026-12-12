@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import Image from "next/image";
+import seal from "@/assets/rosinelda-sello.webp";
 
+const cover = new URL("../assets/vitrina.avif", import.meta.url).pathname;
 const archive =
   "https://ksfqqygte5j5jk6b.public.blob.vercel-storage.com/rosinelda/escenas/";
 const localStill = "/escenas/vitrina.webp";
@@ -14,11 +16,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [started, setStarted] = useState(false);
-  const [still, setStill] = useState(
-    process.env.NODE_ENV === "production"
-      ? archive + "vitrina-3b3364c43a4e.webp"
-      : localStill,
-  );
+  const [still, setStill] = useState(cover);
   const checkCover = useCallback((image: HTMLImageElement | null) => {
     if (image?.currentSrc && image.complete && image.naturalWidth === 0) setStill(localStill);
   }, []);
@@ -128,9 +126,8 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         <Image
           ref={checkCover}
           fill
-          unoptimized={still === localStill}
-          sizes="(max-width: 680px) 100vw, 50vw"
-          loading="eager"
+          unoptimized
+          preload
           fetchPriority="high"
           className="film-still"
           src={still}
@@ -139,7 +136,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
         />
       )}
       <span className="year-seal">
-        <Image src="/brand/rosinelda_logo_Color.svg" width={90} height={94} unoptimized
+        <Image src={seal} width={90} height={94} unoptimized
           alt={english ? "La Rosinelda, since 1988" : "La Rosinelda, desde 1988"} />
       </span>
       {!failed && (

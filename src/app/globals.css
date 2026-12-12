@@ -5,6 +5,7 @@
 }
 
 :root {
+  --font-display: var(--font-brand-latin), var(--font-brand-full);
   color-scheme: light dark;
 
   /* Guía Visual Oficial · 7 Colores Exactos de La Rosinelda */

@@ -56,7 +56,7 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
           ))}
         </nav>
         <div className="nav-tools">
-          <Link className="nav-staff" href="/login" hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>
+          <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>
             <KeyRound size={15} aria-hidden="true" />
             <span>{english ? "Staff" : "Personal"}</span>
           </Link>

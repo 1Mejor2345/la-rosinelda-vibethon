@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
-import { formatUsd } from "@/lib/money";
+import { formatUsd, saleUnitPrice } from "@/lib/money";
 import { ParlorHeader } from "./ParlorHeader";
 import { ParlorFilm } from "./ParlorFilm";
 import { ParlorVisit } from "./ParlorVisit";
@@ -189,7 +189,7 @@ export function PublicStorefront({
                   <span className="menu-thumb">
                     <CatalogPhoto src={p.imageUrl}
                       sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
-                    <span id={`menu-price-${p.id}`} className="menu-price">{formatUsd(p.priceCents)}</span>
+                    <span id={`menu-price-${p.id}`} className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
                   </span>
                   <span className="menu-text">
                     <span id={`menu-category-${p.id}`} className="tile-meta">
@@ -234,7 +234,9 @@ export function PublicStorefront({
             <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
             {orderedOffers.length ? (
               <div className="promo-list">
-                {orderedOffers.map((offer, index) => (
+                {orderedOffers.map((offer, index) => {
+                  const item = products.find(product => product.id === offer.productId);
+                  return (
                   <article key={offer.id}>
                     <CatalogPhoto src={offer.imageUrl} sizes={index === 0
                       ? "(max-width: 650px) 90vw, (max-width: 1466px) 48vw, 706px"
@@ -248,9 +250,14 @@ export function PublicStorefront({
                         </small>
                       )}
                       {offer.subtitle && <p>{offer.subtitle}</p>}
+                      {!item && offer.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
+                      {item && <button type="button" className="promo-product" aria-haspopup="dialog" onClick={() => openDetail(item)}>
+                        {item.name} · {formatUsd(saleUnitPrice(item))} <ArrowUpRight size={15} aria-hidden="true" />
+                      </button>}
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             ) : <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
           </div>
@@ -284,7 +291,11 @@ export function PublicStorefront({
               <h2 id="dish-name">{detail.name}</h2>
               <p>{detail.description}</p>
               <div>
-                <strong>{formatUsd(detail.priceCents)}</strong>
+                <div className="dish-price">
+                  <strong>{formatUsd(saleUnitPrice(detail))}</strong>
+                  {detail.offerPercent > 0 && <span>{english ? "Was" : "Antes"} <del>{formatUsd(detail.priceCents)}</del> · −{detail.offerPercent}%</span>}
+                  <span>{english ? "Before VAT" : "Antes de IVA"}</span>
+                </div>
                 <span>
                   {detail.maxProducible > 0
                     ? (english ? "Available in store" : "Disponible en el local")

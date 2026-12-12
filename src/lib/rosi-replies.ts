@@ -1,5 +1,5 @@
 import type { getPublicCatalogData } from "./catalog";
-import { formatUsd } from "./money";
+import { formatUsd, saleUnitPrice } from "./money";
 
 type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Catalog["products"][number];
@@ -41,7 +41,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   const answer = (reply: string, items: Product[] = [], escalate = false, directionsUrl?: string) => ({
     reply,
     matchedProducts: items.map(p => ({
-      id: p.id, name: p.name, category: p.category, priceFormatted: formatUsd(p.priceCents), available: p.maxProducible > 0,
+      id: p.id, name: p.name, category: p.category, priceFormatted: formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
     })),
     suggestions: english ? ["Opening hours", "Get directions", "Specials"] : ["Horarios", "Cómo llegar", "Promociones"],
     needsEmailEscalation: escalate,
@@ -107,7 +107,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   }
   const categories = categoryQuestions.filter(group => group.match.test(q));
   const budget = /\b(asequibles?|barat\w*|economic\w*|affordable|cheap\w*|budget|menor precio|lowest price)\b/.test(q);
-  const byPrice = (items: Product[]) => [...items].sort((a, b) => a.priceCents - b.priceCents).slice(0, 3);
+  const byPrice = (items: Product[]) => [...items].sort((a, b) => saleUnitPrice(a) - saleUnitPrice(b)).slice(0, 3);
   if (categories.length) {
     const items = available.filter(p => categories.some(c => c.id === p.category));
     const heading = categories.map(c => english ? c.en : c.es).join(" · ");

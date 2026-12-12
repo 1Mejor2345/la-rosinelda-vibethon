@@ -33,6 +33,8 @@
 .index h1, .groups h2, .groups h3 { font-family: var(--font-display), sans-serif; line-height: 1.08; }
 .index h1 { font-size: clamp(2.6rem, 5vw, 4.8rem); letter-spacing: -.055em; margin: .65rem 0 1.2rem; }
 .index img { width: 100%; height: auto; border-radius: 1.25rem; }
+.priceNote { margin: -.45rem 0 1rem; font-size: .9rem; }
+.offer { color: light-dark(#8a1649, #ffabc9); font-size: .9rem; }
 .index nav { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: 1rem; }
 .index nav a {
   border: 1px solid light-dark(#c79e88, #996c80); border-radius: 2rem;
