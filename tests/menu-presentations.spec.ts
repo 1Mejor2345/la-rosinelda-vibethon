@@ -18,11 +18,17 @@ test("la navegación permanece centrada con un pedido de dos dígitos en ambas o
     await expect(tools.getByRole("link", { name: /, 10 / })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     for (const [width, height] of [
-      [761, 620], [1025, 620], [1101, 620], [1280, 720], [1366, 768], [1920, 1080],
+      [761, 620], [1005, 620], [1025, 620], [1101, 620], [1280, 720], [1366, 768], [1440, 810], [1920, 1080],
       [1025, 1400], [1100, 1400], [1101, 1400],
     ]) {
       await page.setViewportSize({ width, height });
       await expectCenteredNavigation(page);
+      const main = await page.locator("#parlor-main-nav").boundingBox();
+      const order = await tools.locator("[data-order-link]").boundingBox();
+      const badge = await tools.locator("[data-order-link] span[aria-hidden]").boundingBox();
+      const language = await tools.locator(".nav-language").boundingBox();
+      expect(order!.x - (main!.x + main!.width)).toBeGreaterThanOrEqual(8);
+      expect(language!.x - (badge!.x + badge!.width)).toBeGreaterThanOrEqual(2);
       const controls = page.locator(".parlor-brand, .nav-staff:visible, #parlor-main-nav a:visible, .nav-tools > :visible");
       const positions = await controls.evaluateAll(elements => elements.map(element => {
         const { left, right } = element.getBoundingClientRect();
