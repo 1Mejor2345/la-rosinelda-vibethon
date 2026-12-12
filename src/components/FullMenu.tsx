@@ -47,7 +47,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
               <h2 id={section.id}>{section.label}</h2>
               <ul>
                 {section.products.map(product => (
-                  <li key={product.id}>
+                  <li key={product.id} id={"producto-" + product.slug}>
                     <div><h3>{product.name}</h3><span>{formatUsd(saleUnitPrice(product))}</span></div>
                     {product.offerPercent > 0 && <p className={styles.offer}>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</p>}
                     <p>{product.description}</p>

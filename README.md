@@ -4,7 +4,7 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 | Para el jurado | Dónde probarlo |
 | --- | --- |
-| Sitio promocional | [Portada](https://la-rosinelda.vercel.app/) · [Carta con videos de producto](https://la-rosinelda.vercel.app/carta) |
+| Sitio promocional | [Portada](https://la-rosinelda.vercel.app/) · [Carta completa](https://la-rosinelda.vercel.app/carta) · [Video del waffle](https://la-rosinelda.vercel.app/carta#producto-waffle-fresas-helado) |
 | Acceso por rol | [Entrada del personal](https://la-rosinelda.vercel.app/login) · Administrador `admin@rosinelda.ec` / `Admin123!` · Cajero `cajero@rosinelda.ec` / `Cajero123!` |
 | Punto de venta, pago y facturación | [Caja](https://la-rosinelda.vercel.app/pos) · [Facturas](https://la-rosinelda.vercel.app/facturacion) · [Ejemplo de una venta de $6.27](#recorrido-de-la-venta) |
 | Catálogo, inventario y panel | [Catálogo](https://la-rosinelda.vercel.app/admin/catalogo) · [Inventario](https://la-rosinelda.vercel.app/admin/inventario) · [Panel](https://la-rosinelda.vercel.app/admin/panel) |
@@ -225,9 +225,9 @@ La navegación pública y el botón de Ayuda usan el rojo oficial del logo. El p
 
 El Drive incluye [20 videos individuales y dos montajes generales](https://drive.google.com/drive/folders/1JyISBocBttEAw_zro25TZTreVhTd1mZP). Dieciséis clips corresponden a productos de la carta actual. Se sirven desde Vercel Blob en H.264 de 800 × 450, con una copia local de respaldo. La carga de datos vincula los clips a sus productos en Turso. Para añadirlos a una base que ya tiene catálogo, ejecuta `npm run db:seed -- --product-videos`.
 
-La película de portada reúne ocho fotografías oficiales. En 18,75 segundos pasa por la Copa Rosinelda, el affogato, el banana split, el granizado, el waffle, el crepe de frutas, las fresas con crema y la Copa Amor antes de volver a la primera imagen. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El montaje, la navegación por secciones y el armador visual son decisiones de esta implementación. El concurso incluye el constructor entre las ideas opcionales (p. 5).
+La película de portada reúne ocho tomas oficiales en 13,92 segundos. Pasa por la Copa Rosinelda, el latte frío, el banana split, el granizado, el waffle, el crepe de frutas, las fresas con crema y la Copa Amor. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El concurso incluye el constructor de helados entre las ideas opcionales (p. 5).
 
-La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, el montaje fotográfico y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
+La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, la edición de los videos originales y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
 ## Ejecutar en local
 

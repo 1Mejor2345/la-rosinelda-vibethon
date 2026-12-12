@@ -53,6 +53,7 @@
   padding-block-end: .4rem;
 }
 .groups li { border-bottom: 1px solid light-dark(#e6cfc4, #62485d); padding: 1rem 0; }
+.groups li:target { scroll-margin-top: 1rem; }
 .groups li div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .groups h3 { font-size: 1.37rem; overflow-wrap: anywhere; }
 .groups li span { font-weight: 700; font-variant-numeric: tabular-nums; }
