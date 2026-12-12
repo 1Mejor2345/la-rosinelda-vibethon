@@ -14,8 +14,8 @@ const copy = {
     en: ["La Rosinelda | Ice cream, fresh fruit and coffee in Ibarra", "Explore the sundaes, fresh fruit and coffee at La Rosinelda in Ibarra, Ecuador, since 1988. Browse the menu, check specials and opening hours, or get directions."],
   },
   menu: {
-    es: ["Carta y precios | La Rosinelda, Ibarra", "Consulta la carta completa de La Rosinelda en Ibarra, con precios y descripciones de las copas, sabores, conos, toppings, bebidas y postres."],
-    en: ["Full menu and prices | La Rosinelda, Ibarra", "Browse La Rosinelda’s full menu in Ibarra, with prices and descriptions of sundaes, ice cream flavors, cones, toppings, drinks and desserts."],
+    es: ["Carta de helados y precios | La Rosinelda, Ibarra", "Consulta los precios de la Copa Rosinelda, los conos artesanales y los waffles con helado. Explora los sabores, bebidas y postres de nuestra heladería en Ibarra."],
+    en: ["Ice cream menu and prices | La Rosinelda, Ibarra", "See prices for the Rosinelda sundae, waffle cones and waffles with ice cream. Explore flavors, drinks and desserts at our ice cream shop in Ibarra, Ecuador."],
   },
 };
 

@@ -4,7 +4,7 @@ import { ArrowLeft, Globe2 } from "lucide-react";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { menuCategories } from "@/lib/menu-categories";
-import { publicPages } from "@/lib/public-seo";
+import { publicPages, SITE_ORIGIN } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { FullMenuItems } from "./FullMenuItems";
 import { ThemeToggle } from "./ThemeToggle";
@@ -29,10 +29,11 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
           <ThemeToggle english={english} />
         </div>
       </header>
-      <main className={styles.layout}>
+      <main className={styles.layout} itemScope itemType="https://schema.org/Menu" itemID={SITE_ORIGIN + publicPages.menu[language]}>
+        <meta itemProp="inLanguage" content={language} />
         <div className={styles.index}>
           <a href={home + "#catalogo"} className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la tienda"}</a>
-          <h1>{english ? "Full menu" : "Carta completa"}</h1>
+          <h1 itemProp="name">{english ? "Full menu" : "Carta completa"}</h1>
           <p className={styles.priceNote}>{english ? "Prices before VAT. Current offers are included." : "Precios antes de IVA, con las promociones vigentes aplicadas."}</p>
           <Image src={menuCover} unoptimized preload fetchPriority="high"
             alt={english ? "The Rosinelda sundae with ice cream and fresh fruit" : "Copa Rosinelda con helado y fruta fresca"} />

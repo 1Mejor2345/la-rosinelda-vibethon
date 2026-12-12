@@ -18,13 +18,13 @@ export function FullMenuItems({ sections, english }: {
     <>
       <div className={styles.groups}>
         {sections.map(section => (
-          <section key={section.id} aria-labelledby={section.id}>
-            <h2 id={section.id}>{section.label}</h2>
+          <section key={section.id} aria-labelledby={section.id} itemProp="hasMenuSection" itemScope itemType="https://schema.org/MenuSection">
+            <h2 id={section.id} itemProp="name">{section.label}</h2>
             <ul>
               {section.products.map(product => (
-                <li key={product.id} id={"producto-" + product.slug}>
+                <li key={product.id} id={"producto-" + product.slug} itemProp="hasMenuItem" itemScope itemType="https://schema.org/MenuItem">
                   <div>
-                    <h3><button type="button" aria-haspopup="dialog" onClick={event => {
+                    <h3 itemProp="name"><button type="button" aria-haspopup="dialog" onClick={event => {
                       trigger.current = event.currentTarget;
                       setSelected(product);
                     }}>
@@ -33,7 +33,7 @@ export function FullMenuItems({ sections, english }: {
                     <span>{formatUsd(saleUnitPrice(product))}</span>
                   </div>
                   {product.offerPercent > 0 && <p className={styles.offer}>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</p>}
-                  <p>{product.description}</p>
+                  <p itemProp="description">{product.description}</p>
                   {product.maxProducible <= 0 && <strong>{english ? "Sold out" : "Agotado"}</strong>}
                 </li>
               ))}
