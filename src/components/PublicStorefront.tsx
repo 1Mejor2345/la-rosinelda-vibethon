@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type TouchEvent } from "react";
 import Link from "next/link";
 import { CatalogPhoto } from "./CatalogPhoto";
 import dynamic from "next/dynamic";
@@ -26,6 +26,17 @@ function hasVideo(product: Product) {
   return Boolean(product.videoUrl) || product.galleryMedia.some(item => item.kind === "video");
 }
 
+function measureMenu(list: HTMLDivElement) {
+  const style = getComputedStyle(list);
+  const rowHeight = parseFloat(style.gridAutoRows);
+  if (!list.clientHeight || !rowHeight || style.gridTemplateColumns === "none") return null;
+  const rowGap = parseFloat(style.rowGap) || 0;
+  return {
+    rows: Math.max(1, Math.floor((list.clientHeight + rowGap) / (rowHeight + rowGap))),
+    columns: style.gridTemplateColumns.split(" ").length,
+  };
+}
+
 export function PublicStorefront({
   ivaRateBps,
   products,
@@ -35,8 +46,11 @@ export function PublicStorefront({
 }: Omit<Storefront, "store"> & { ivaRateBps: number; english?: boolean }) {
   const [category, setCategory] = useState("all");
   const [firstProduct, setFirstProduct] = useState(0);
-  const [pageLayout, setPageLayout] = useState({ rows: 2, columns: 2 });
+  const [pageDirection, setPageDirection] = useState<"next" | "previous">();
+  const [pageLayout, setPageLayout] = useState<{ rows: number; columns: number } | null>(null);
   const menuList = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const swiped = useRef(false);
   const [detail, setDetail] = useState<Product | null>(null);
   const detailTrigger = useRef<HTMLElement | null>(null);
 
@@ -67,22 +81,18 @@ export function PublicStorefront({
           ...products.filter((product) => !signatures.includes(product)),
         ].sort((left, right) => Number(hasVideo(right)) - Number(hasVideo(left)))
       : products.filter((product) => product.category === category);
-  const pageSize = pageLayout.rows * pageLayout.columns;
-  const pageStart = Math.floor(Math.min(firstProduct, Math.max(0, filtered.length - 1)) / pageSize) * pageSize;
+  const { rows, columns } = pageLayout ?? { rows: 2, columns: 2 };
+  const pageSize = rows * columns;
+  const currentProduct = Math.min(firstProduct, Math.max(0, filtered.length - 1));
+  const pageStart = Math.floor(currentProduct / pageSize) * pageSize;
   const pageProducts = filtered.slice(pageStart, pageStart + pageSize);
   const pageEnd = pageStart + pageProducts.length;
   useEffect(() => {
     const list = menuList.current;
     if (!list) return;
     const measure = () => {
-      const style = getComputedStyle(list);
-      const rowHeight = parseFloat(style.gridAutoRows);
-      const rowGap = parseFloat(style.rowGap) || 0;
-      const columns = style.gridTemplateColumns.split(" ").length;
-      if (rowHeight > 0) {
-        const rows = Math.max(1, Math.floor((list.clientHeight + rowGap) / (rowHeight + rowGap)));
-        setPageLayout(current => current.rows === rows && current.columns === columns ? current : { rows, columns });
-      }
+      const layout = measureMenu(list);
+      if (layout) setPageLayout(current => current?.rows === layout.rows && current.columns === layout.columns ? current : layout);
     };
     // Size the first page as the menu approaches, once the browser has laid it out.
     const resize = new ResizeObserver(measure);
@@ -101,6 +111,38 @@ export function PublicStorefront({
   function chooseCategory(id: string) {
     setCategory(id);
     setFirstProduct(0);
+    setPageDirection(undefined);
+  }
+  function changePage(direction: 1 | -1) {
+    // The first gesture can arrive before ResizeObserver delivers its first layout.
+    const layout = menuList.current && measureMenu(menuList.current);
+    const capacity = layout ? layout.rows * layout.columns : pageSize;
+    if (layout && (layout.rows !== rows || layout.columns !== columns)) setPageLayout(layout);
+    const next = (Math.floor(currentProduct / capacity) + direction) * capacity;
+    if (next < 0 || next >= filtered.length) return false;
+    setPageDirection(direction === 1 ? "next" : "previous");
+    setFirstProduct(next);
+    return true;
+  }
+  function browseWithKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || filtered.length <= pageSize) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const focusedCard = menuList.current?.contains(document.activeElement);
+    if (changePage(event.key === "ArrowRight" ? 1 : -1) && focusedCard) {
+      requestAnimationFrame(() => menuList.current?.querySelector("button")?.focus({ preventScroll: true }));
+    }
+  }
+  function finishSwipe(event: TouchEvent<HTMLDivElement>) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || !event.changedTouches.length) return;
+    const dx = event.changedTouches[0].clientX - start.x;
+    const dy = event.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      swiped.current = true;
+      changePage(dx < 0 ? 1 : -1);
+    }
   }
   function openDetail(p: Product, trigger = document.activeElement) {
     detailTrigger.current = trigger instanceof HTMLElement ? trigger : null;
@@ -145,56 +187,70 @@ export function PublicStorefront({
             ))}
           </div>
           {pageProducts.length > 0 && (
-            <div ref={menuList} className="menu-lines" id="menu-products"
-              style={{ gridTemplateRows: `repeat(${pageLayout.rows}, minmax(0, 1fr))` }}>
-              {pageProducts.map((p) => (
-                <button
-                  type="button"
-                  className="product-tile"
-                  key={p.id}
-                  aria-labelledby={`menu-name-${p.id} menu-price-${p.id} menu-category-${p.id}`}
-                  aria-haspopup="dialog"
-                  onClick={event => openDetail(p, event.currentTarget)}
-                >
-                  <span className="menu-thumb">
-                    <CatalogPhoto src={p.imageUrl}
-                      sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
-                    <span id={`menu-price-${p.id}`} className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
-                  </span>
-                  <span className="menu-text">
-                    <span id={`menu-category-${p.id}`} className="tile-meta">
-                      {p.maxProducible <= 0
-                        ? (english ? "Sold out" : "Agotado")
-                        : categories.find((c) => c.id === p.category)?.label}
-                    </span>
-                    <strong id={`menu-name-${p.id}`}>{p.name}</strong>
-                  </span>
+            <div className="menu-browser" onKeyDown={browseWithKeys}>
+              {filtered.length > pageSize && (
+                <button type="button" className="menu-arrow menu-previous" aria-controls="menu-products" disabled={!pageLayout}
+                  aria-label={english ? "Previous products" : "Productos anteriores"}
+                  aria-disabled={pageStart === 0} onClick={() => changePage(-1)}>
+                  <ChevronLeft aria-hidden="true" />
                 </button>
-              ))}
+              )}
+              <div ref={menuList} className="menu-lines" id="menu-products" data-direction={pageDirection}
+                onTouchStart={event => {
+                  const finger = event.touches[0];
+                  touchStart.current = event.touches.length === 1 ? { x: finger.clientX, y: finger.clientY } : null;
+                  swiped.current = false;
+                }}
+                onTouchCancel={() => { touchStart.current = null; }}
+                onTouchEnd={finishSwipe}
+                onPointerDown={() => { swiped.current = false; }}
+                onClickCapture={event => {
+                  if (swiped.current && event.detail !== 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                  }
+                }}
+                style={{ gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+                {pageProducts.map((p) => (
+                  <button
+                    type="button"
+                    className="product-tile"
+                    key={p.id}
+                    aria-haspopup="dialog"
+                    onClick={event => openDetail(p, event.currentTarget)}
+                  >
+                    <span className="menu-thumb">
+                      <CatalogPhoto src={p.imageUrl}
+                        sizes="(min-width: 560px) and (max-height: 480px) 10vw, (max-width: 355px) 68vw, (max-width: 559px) 44vw, (max-width: 1100px) 30vw, (max-width: 1466px) 22vw, 314px" />
+                      <span className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
+                    </span>
+                    <span className="menu-text">
+                      <span className="tile-meta">
+                        {p.maxProducible <= 0
+                          ? (english ? "Sold out" : "Agotado")
+                          : categories.find((c) => c.id === p.category)?.label}
+                      </span>
+                      <strong>{p.name}</strong>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              {filtered.length > pageSize && (
+                <button type="button" className="menu-arrow menu-next" aria-controls="menu-products" disabled={!pageLayout}
+                  aria-label={english ? "Next products" : "Productos siguientes"}
+                  aria-disabled={pageEnd >= filtered.length} onClick={() => changePage(1)}>
+                  <ChevronRight aria-hidden="true" />
+                </button>
+              )}
             </div>
           )}
           {!filtered.length && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
           {pageProducts.length > 0 && (
             <div className="menu-pages">
-              {filtered.length > pageSize && (
-                <button type="button" className="menu-previous" aria-controls="menu-products"
-                  aria-label={english ? "Previous products" : "Productos anteriores"}
-                  aria-disabled={pageStart === 0}
-                  onClick={() => { if (pageStart > 0) setFirstProduct(pageStart - pageSize); }}>
-                  <ChevronLeft size={18} aria-hidden="true" />
-                </button>
-              )}
               <span aria-live="polite" aria-atomic="true">
-                {pageStart + 1}–{pageEnd} {english ? "of" : "de"} {filtered.length}
+                {pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length}
                 <span className="sr-only"> {english ? "products" : "productos"}</span>
               </span>
-              {filtered.length > pageSize && (
-                <button type="button" className="more-menu" aria-controls="menu-products"
-                  aria-disabled={pageEnd >= filtered.length}
-                  onClick={() => { if (pageEnd < filtered.length) setFirstProduct(pageEnd); }}>
-                  {english ? "Show more" : "Ver más"} <ChevronRight size={17} aria-hidden="true" />
-                </button>
-              )}
               <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
                 {english ? "Full menu" : "Carta completa"} <ArrowUpRight size={15} aria-hidden="true" />
               </Link>

@@ -14,9 +14,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 En «Arma tu helado», elige una base, sabores y toppings. «Mostrar en caja» reúne la combinación y su precio estimado con IVA en una ficha para enseñarla al personal. El local confirma la disponibilidad antes de registrar un pedido. La carta, los precios y las promociones se consultan en Turso.
 
-En «Todo» aparecen primero los productos con video. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir. «Carta completa» permite recorrer todos los productos por categoría.
+En «Todo» aparecen primero los productos con video. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir. «Carta completa» permite recorrer todos los productos por categoría.
 
-En «Promociones», desliza la vitrina o usa sus flechas para consultar el descuento de cada producto y abrir su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo.
+En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 
 «Ayuda» abre el chat de Rosi desde la barra inferior en móvil y desde la esquina inferior derecha en escritorio. Puedes escribir una pregunta o elegir una de las doce preguntas frecuentes. Rosi consulta los horarios, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
@@ -236,7 +236,7 @@ El Drive incluye [20 videos individuales y dos montajes generales](https://drive
 
 Las fichas de la Copa Tropical, el Banana Split y el Heladito de Palo incluyen una segunda fotografía oficial. Para incorporar estas vistas a una base existente, ejecuta `npm run db:seed -- --gallery-photos`.
 
-La portada abre con una vista completa de la Copa Rosinelda y combina los planos generales con detalles de ocho especialidades. Se reproduce sin sonido y ofrece un póster estático a quienes prefieren el movimiento reducido. El concurso incluye el constructor entre las ideas opcionales (p. 5).
+La portada abre con las bolas de helado y la fresa de la Copa Rosinelda. El video reúne primeros planos de ocho especialidades, recortados de las tomas originales del local y encuadrados para móvil y escritorio. Se reproduce sin sonido. El primer fotograma también sirve de póster cuando se prefiere movimiento reducido. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
 La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, la edición de los videos originales y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 

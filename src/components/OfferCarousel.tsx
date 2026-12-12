@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd, saleUnitPrice } from "@/lib/money";
@@ -13,89 +13,158 @@ type Product = Catalog["products"][number];
 type Offer = Catalog["promotions"][number];
 
 function cutoutFor(source: string) {
-  // A photo changed in Administración keeps its own complete composition.
+  // Only the original catalog photographs match these silhouettes.
   return source.match(/^(?:\/images\/products\/|https:\/\/[\w-]+\.public\.blob\.vercel-storage\.com\/rosinelda\/products\/)(waffles|copa_rosinelda|cono_artesanal)\.webp$/)?.[1];
 }
 
-function OfferArtwork({ offer, english, flavor }: { offer: Offer; english: boolean; flavor?: string }) {
-  return (
-    <div className="offer-scene">
-      <div className="offer-halo" aria-hidden="true" />
-      <span className="offer-sprinkles" aria-hidden="true" />
-      <div className="offer-shadow" aria-hidden="true" />
-      <div className={flavor ? "offer-cut" : "offer-photo"} data-photo={flavor}>
-        <CatalogPhoto src={offer.imageUrl} sizes={flavor === "waffles" ? "(max-width: 700px) 94vw, 680px" : "(max-width: 700px) 115vw, 960px"} />
-      </div>
-      {offer.discountPercent > 0 && (
-        <div className="offer-seal">
-          <span className="sr-only">{english ? `${offer.discountPercent}% off` : `${offer.discountPercent}% de descuento`}</span>
-          <span aria-hidden="true">{offer.discountPercent}<i>%</i></span>
-          <small aria-hidden="true">{english ? "off" : "descuento"}</small>
-        </div>
-      )}
-    </div>
-  );
+function slotAt(position: number, active: number, count: number) {
+  const offset = (position - active + count) % count;
+  if (!offset) return "center";
+  if (offset === 1) return "right";
+  if (offset === count - 1) return "left";
+  return "back";
 }
 
 export function OfferCarousel({ offers, products, english, onOpen }: {
   offers: Offer[]; products: Product[]; english: boolean; onOpen: (product: Product) => void;
 }) {
-  const track = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const active = Math.min(index, Math.max(0, offers.length - 1));
+  const scene = useRef<HTMLDivElement>(null);
+  const gesture = useRef<{ id: number; x: number; y: number } | null>(null);
+  const count = offers.length;
+  const active = Math.max(0, Math.min(index, count - 1));
+  const offer = offers[active];
+  const canMove = count > 1;
+  const positionText = english ? `Offer ${active + 1} of ${count}` : `Promoción ${active + 1} de ${count}`;
 
-  function goTo(next: number) {
-    const rail = track.current;
-    if (!rail) return;
-    const position = Math.max(0, Math.min(next, offers.length - 1));
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rail.scrollTo({ left: position * rail.clientWidth, behavior: reduced ? "instant" : "smooth" });
+  function move(delta: number) {
+    if (canMove) setIndex(current => (Math.min(current, count - 1) + delta + count) % count);
   }
-  function navigate(event: KeyboardEvent<HTMLDivElement>) {
-    const positions: Record<string, number> = { ArrowLeft: active - 1, ArrowRight: active + 1, Home: 0, End: offers.length - 1 };
-    const next = positions[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    if (track.current?.contains(document.activeElement) && next >= 0 && next < offers.length && next !== active) {
-      track.current.focus({ preventScroll: true });
+
+  useEffect(() => {
+    const node = scene.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => node.toggleAttribute("data-visible", entry.isIntersecting));
+    observer.observe(node);
+    // A trackpad sends many wheel events for the same swipe, including its momentum.
+    let lastWheel = -Infinity;
+    let distance = 0;
+    let turned = false;
+    function wheel(event: WheelEvent) {
+      if (count < 2 || event.ctrlKey || Math.abs(event.deltaX) < 1.4 * Math.abs(event.deltaY) || !event.deltaX) return;
+      event.preventDefault();
+      if (event.timeStamp - lastWheel > 160) { distance = 0; turned = false; }
+      lastWheel = event.timeStamp;
+      distance += event.deltaX * (event.deltaMode === 1 ? 16 : 1);
+      if (!turned && Math.abs(distance) >= 40) {
+        const delta = Math.sign(distance);
+        setIndex(current => (Math.min(current, count - 1) + delta + count) % count);
+        turned = true;
+      }
     }
-    goTo(next);
+    node.addEventListener("wheel", wheel, { passive: false });
+    return () => { observer.disconnect(); node.removeEventListener("wheel", wheel); };
+  }, [count]);
+
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    if (!canMove || event.altKey || event.ctrlKey || event.metaKey) return;
+    switch (event.key) {
+      case "ArrowLeft": move(-1); break;
+      case "ArrowRight": move(1); break;
+      case "Home": setIndex(0); break;
+      case "End": setIndex(count - 1); break;
+      default: return;
+    }
+    event.preventDefault();
+    if (event.target instanceof Element && event.target.closest(".offer-slide")) {
+      event.currentTarget.querySelector<HTMLButtonElement>(".offer-next")?.focus({ preventScroll: true });
+    }
   }
+  function drag(event: PointerEvent<HTMLDivElement>) {
+    const start = gesture.current;
+    if (start?.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    if (Math.abs(dx) > Math.abs(event.clientY - start.y)) {
+      event.currentTarget.style.setProperty("--pull", Math.max(-24, Math.min(24, dx * .2)) + "px");
+    }
+  }
+  function resetDrag(event: PointerEvent<HTMLDivElement>) {
+    if (gesture.current?.id !== event.pointerId) return;
+    gesture.current = null;
+    event.currentTarget.style.removeProperty("--pull");
+    event.currentTarget.removeAttribute("data-dragging");
+  }
+
   return (
     <section className="promos" id="promociones" aria-labelledby="promos-title">
       <div className="parlor-width offer-inner" data-tour="specials" onKeyDown={navigate}>
         <div className="offer-header">
           <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
-          {offers.length > 1 && <div className="offer-controls">
-            <span aria-live="polite" aria-atomic="true">{active + 1} / {offers.length}</span>
-            <button type="button" aria-controls="offer-slides" aria-disabled={active === 0} aria-label={english ? "Previous offer" : "Promoción anterior"} onClick={() => goTo(active - 1)}><ArrowLeft aria-hidden="true" /></button>
-            <button type="button" aria-controls="offer-slides" aria-disabled={active === offers.length - 1} aria-label={english ? "Next offer" : "Siguiente promoción"} onClick={() => goTo(active + 1)}><ArrowRight aria-hidden="true" /></button>
-          </div>}
+          {canMove && <span className="offer-position" aria-hidden="true">{active + 1} / {count}</span>}
         </div>
-        {offers.length ? (
-          <div ref={track} className="offer-track" id="offer-slides" role="group" tabIndex={-1} aria-roledescription={english ? "carousel" : "carrusel"}
-            aria-labelledby="promos-title" onScroll={event => {
-              const rail = event.currentTarget;
-              if (rail.clientWidth) setIndex(Math.round(rail.scrollLeft / rail.clientWidth));
-            }}>
-            {offers.map((offer, position) => {
-              const item = products.find(p => p.id === offer.productId);
-              const flavor = cutoutFor(offer.imageUrl);
-              return <article key={offer.id} className="offer-slide" data-palette={flavor ?? "custom"} inert={position !== active}
-                aria-roledescription={english ? "slide" : "diapositiva"} aria-labelledby={`offer-title-${offer.id}`}>
-                <OfferArtwork offer={offer} english={english} flavor={flavor} />
+        {offer ? <div className="offer-counter" data-palette={cutoutFor(offer.imageUrl) ?? "custom"}
+          role="group" aria-roledescription={english ? "carousel" : "carrusel"} aria-labelledby="promos-title">
+          <div className="offer-stage">
+            <div ref={scene} className="offer-scene" aria-hidden="true"
+              onPointerDown={event => {
+                if (!canMove || !event.isPrimary || event.button !== 0) return;
+                gesture.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+                event.currentTarget.setPointerCapture(event.pointerId);
+                event.currentTarget.setAttribute("data-dragging", "");
+              }} onPointerMove={drag} onPointerCancel={resetDrag} onLostPointerCapture={resetDrag}
+              onPointerUp={event => {
+                const start = gesture.current;
+                if (start?.id !== event.pointerId) return;
+                const dx = event.clientX - start.x;
+                if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(event.clientY - start.y) * 1.3) move(dx < 0 ? 1 : -1);
+                resetDrag(event);
+              }}>
+              <div className="offer-ribbons" />
+              <div className="offer-fruit" />
+              <div className="offer-reel">
+                {offers.map((entry, position) => {
+                  const slot = slotAt(position, active, count);
+                  const flavor = cutoutFor(entry.imageUrl);
+                  return <div className="offer-slot" key={entry.id} data-slot={slot}>
+                    <div className="offer-shadow" />
+                    {slot !== "back" && <div className="offer-lift">
+                      <div className={flavor ? "offer-cut" : "offer-photo"} data-photo={flavor}>
+                        <CatalogPhoto src={entry.imageUrl} sizes={flavor === "waffles" ? "(max-width: 700px) 75vw, 660px" : "(max-width: 700px) 105vw, 900px"} />
+                      </div>
+                    </div>}
+                  </div>;
+                })}
+              </div>
+              {offer.discountPercent > 0 && <div className="offer-seal" key={offer.id}>
+                <strong>{offer.discountPercent}<small>%</small></strong><span>{english ? "off" : "descuento"}</span>
+              </div>}
+            </div>
+            {canMove && <>
+              <button className="offer-arrow offer-prev" type="button" aria-controls="offer-slides"
+                aria-label={english ? "Previous offer" : "Promoción anterior"} onClick={() => move(-1)}><ArrowLeft aria-hidden="true" /></button>
+              <button className="offer-arrow offer-next" type="button" aria-controls="offer-slides"
+                aria-label={english ? "Next offer" : "Siguiente promoción"} onClick={() => move(1)}><ArrowRight aria-hidden="true" /></button>
+            </>}
+          </div>
+          <div className="offer-labels" id="offer-slides">
+            {offers.map((entry, position) => {
+              const item = products.find(product => product.id === entry.productId);
+              return <article key={entry.id} className="offer-slide" inert={position !== active}
+                aria-roledescription={english ? "slide" : "diapositiva"} aria-labelledby={`offer-title-${entry.id}`}>
                 <div className="offer-copy">
-                  <h3 id={`offer-title-${offer.id}`}>{offer.title}</h3>
-                  {offer.subtitle && <p>{offer.subtitle}</p>}
-                  {!item && offer.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
-                  {item && <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
-                    {item.name} · {formatUsd(saleUnitPrice(item))} <ArrowUpRight aria-hidden="true" size={17} />
-                  </button>}
+                  <h3 id={`offer-title-${entry.id}`}>{entry.title}</h3>
+                  {entry.discountPercent > 0 && <span className="sr-only">{entry.discountPercent}% {english ? "off" : "de descuento"}</span>}
+                  {entry.subtitle && <p>{entry.subtitle}</p>}
+                  {!item && entry.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
                 </div>
+                {item && <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
+                  {item.name} · {formatUsd(saleUnitPrice(item))} <ArrowUpRight aria-hidden="true" size={17} />
+                </button>}
               </article>;
             })}
           </div>
-        ) : <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
+          <span className="sr-only" role="status" aria-atomic="true">{positionText}. {offer.title}</span>
+        </div> : <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
       </div>
     </section>
   );

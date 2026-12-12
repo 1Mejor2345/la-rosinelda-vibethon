@@ -61,7 +61,8 @@ test("Todo prioriza los dieciséis videos sin cambiar el orden de las categoría
   await page.goto("/");
   await page.locator("#catalogo").scrollIntoViewIfNeeded();
   const titles = page.locator(".product-tile strong");
-  const next = page.locator(".more-menu");
+  const next = page.getByRole("button", { name: "Productos siguientes" });
+  await expect(next).toBeVisible();
   async function visibleSequence() {
     const names = await titles.allTextContents();
     while (await next.count() && await next.getAttribute("aria-disabled") !== "true") {

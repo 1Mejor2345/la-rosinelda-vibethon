@@ -80,7 +80,6 @@
 .scoop-button,
 .hero-secondary,
 .menu-pick,
-.more-menu,
 .counter-strip a {
   display: flex;
   align-items: center;
@@ -402,23 +401,59 @@
   gap: .2rem .35rem;
   margin: 0;
 }
-.menu-filters button,
-.more-menu {
+.menu-filters button {
   border-radius: 99px;
   padding: .45rem .9rem;
   font-size: 0.88rem;
   font-weight: 650;
 }
-.menu-filters button[aria-pressed="true"],
-.more-menu {
+.menu-filters button[aria-pressed="true"] {
   background: var(--brand-red);
   color: var(--vanilla);
 }
 .menu-filters button:not([aria-pressed="true"]):hover {
   background: var(--hero-paper);
 }
+.menu-browser {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+}
+.menu-browser:has(.menu-arrow) {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: clamp(.25rem, 1vw, 1rem);
+}
+.menu-arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--red);
+  border-radius: 50%;
+  color: var(--vanilla);
+  background: var(--brand-red);
+}
+.menu-arrow svg { width: 25px; height: 25px; }
+.menu-arrow:disabled { visibility: hidden; }
+.menu-arrow[aria-disabled="true"] {
+  color: var(--text-muted);
+  border-color: var(--line);
+  background: var(--paper);
+  cursor: default;
+}
+.menu-arrow:not([aria-disabled="true"]):is(:hover, :focus-visible) {
+  color: var(--cocoa);
+  background: var(--mango);
+  border-color: var(--cocoa);
+}
 .menu-lines {
   min-height: 0;
+  min-width: 0;
+  align-self: stretch;
+  touch-action: pan-y pinch-zoom;
   display: grid;
   grid-template-columns: repeat(var(--menu-columns), minmax(0, 1fr));
   grid-auto-rows: var(--menu-row);
@@ -490,16 +525,6 @@
   font-size: .9rem;
   font-variant-numeric: tabular-nums;
 }
-.menu-previous {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-}
-.menu-pages button[aria-disabled="true"] { opacity: .55; cursor: default; }
-.menu-pages button:focus-visible { outline-offset: 2px; }
 .full-menu-link {
   display: inline-flex;
   align-items: center;
@@ -510,12 +535,6 @@
   text-decoration: underline;
   text-underline-offset: .2em;
   white-space: nowrap;
-}
-.more-menu {
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 40px;
-  padding: .4rem 1rem;
 }
 .parlor-footer {
   padding: 1rem max(9rem, calc((100% - 1320px) / 2)) 1rem max(5vw, calc((100% - 1320px) / 2));
@@ -704,6 +723,12 @@
   .parlor-footer { padding-bottom: calc(var(--dock-offset) + .5rem); }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .menu-lines[data-direction="next"] { --menu-arrival: .65rem; }
+  .menu-lines[data-direction="previous"] { --menu-arrival: -.65rem; }
+  .menu-lines[data-direction] .product-tile { animation: menu-arrive .18s ease-out; }
+  @keyframes menu-arrive {
+    from { opacity: .6; transform: translateX(var(--menu-arrival)); }
+  }
   .hero-copy h1 {
     animation: counter-letter 0.7s cubic-bezier(0.18, 0.76, 0.21, 1) both;
   }
@@ -788,7 +813,8 @@
   .nav-lang-short { display: inline; }
 }
 @media (max-width: 760px) {
-  .menu-section { --menu-inset: 64px; --menu-columns: 2; --menu-row: 11.4rem; }
+  .menu-section { --menu-inset: 64px; --menu-columns: 2; --menu-row: 11.4rem; width: 96%; }
+  .menu-section > :is(.menu-heading, .menu-filters) { margin-inline: 3vw; }
   .parlor-nav {
     min-height: 58px;
     gap: 0.55rem;
@@ -967,13 +993,8 @@
 @media (max-width: 430px) {
   .dock-label-long { display: none; }
   .dock-label-short { display: inline; }
-  .menu-pages {
-    gap: .25rem;
-    font-size: .81rem;
-  }
+  .menu-pages { font-size: .81rem; }
   .menu-pages > span { white-space: nowrap; }
-  .menu-previous { width: 36px; height: 36px; flex: none; }
-  .menu-pages .more-menu { gap: .25rem; padding-inline: .5rem; font-size: .81rem; white-space: nowrap; }
   .full-menu-link { font-size: .8rem; }
 }
 @media (min-width: 560px) and (max-width: 760px) and (min-height: 481px) {
@@ -1004,10 +1025,10 @@
   .menu-price { position: static; grid-area: 1 / 3; padding-inline: .35rem; }
   .menu-text { min-height: 0; grid-area: 1 / 2; }
   .menu-text strong { font-size: 1rem; }
-  .menu-pages, .more-menu, .menu-previous, .full-menu-link { min-height: 32px; }
-  .menu-previous { width: 32px; height: 32px; }
+  .menu-pages, .full-menu-link { min-height: 32px; }
 }
 @media (max-width: 355px) {
+  .menu-section { --menu-columns: 1; }
   .parlor-nav {
     width: calc(100% - 1rem);
     gap: .35rem;
