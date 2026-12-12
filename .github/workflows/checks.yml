@@ -27,11 +27,15 @@ jobs:
       - run: npm run test:e2e
 
   lighthouse:
-    name: Lighthouse en producción
+    name: Lighthouse en producción · visita ${{ matrix.visit }}
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        visit: [1, 2, 3]
     steps:
       - uses: actions/checkout@v6
         with:
@@ -41,29 +45,29 @@ jobs:
           node-version: 24
       - name: Instalar Lighthouse
         run: npm install --prefix "$RUNNER_TEMP/lighthouse-cli" --no-save --no-package-lock --ignore-scripts lighthouse@13.8.0
-      - name: Medir la portada con seis perfiles de Chrome nuevos
+      - name: Primera carga móvil en máquina nueva y visita de escritorio
         shell: bash
+        env:
+          VISIT: ${{ matrix.visit }}
         run: |
           export CHROME_PATH="$(command -v google-chrome)"
           "$CHROME_PATH" --version
           mkdir -p lighthouse-reports
           status=0
-          for run in 1 2 3; do
-            for device in mobile desktop; do
-              preset=()
-              if [[ "$device" == desktop ]]; then preset=(--preset=desktop); fi
-              "$RUNNER_TEMP/lighthouse-cli/node_modules/.bin/lighthouse" https://la-rosinelda.vercel.app/ \
-                "${preset[@]}" --chrome-flags="--headless=new --disable-dev-shm-usage --no-first-run" \
-                --only-categories=performance,accessibility,best-practices,seo \
-                --output=html --output=json --output-path="lighthouse-reports/$device-$run" || status=1
-            done
+          for device in mobile desktop; do
+            preset=()
+            if [[ "$device" == desktop ]]; then preset=(--preset=desktop); fi
+            "$RUNNER_TEMP/lighthouse-cli/node_modules/.bin/lighthouse" https://la-rosinelda.vercel.app/ \
+              "${preset[@]}" --chrome-flags="--headless=new --disable-dev-shm-usage --no-first-run" \
+              --only-categories=performance,accessibility,best-practices,seo \
+              --output=html --output=json --output-path="lighthouse-reports/$device-$VISIT" || status=1
           done
           exit "$status"
       - name: Mostrar los resultados de cada visita
         if: ${{ !cancelled() }}
-        run: node scripts/summarize-lighthouse.mjs lighthouse-reports | tee -a "$GITHUB_STEP_SUMMARY"
+        run: node scripts/summarize-lighthouse.mjs lighthouse-reports ${{ matrix.visit }} | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: ${{ !cancelled() }}
         with:
-          name: lighthouse-production
+          name: lighthouse-production-${{ matrix.visit }}
           path: lighthouse-reports/

@@ -7,7 +7,8 @@ console.log("## Lighthouse en producción\n");
 console.log("| Visita | Perfil | Rendimiento | Accesibilidad | Buenas prácticas | SEO | LCP (s) | TBT (ms) | CLS | Fecha UTC | URL visitada |");
 console.log("|---:|---|---:|---:|---:|---:|---:|---:|---:|---|---|");
 
-for (const run of [1, 2, 3]) {
+const runs = process.argv[3] ? [Number(process.argv[3])] : [1, 2, 3];
+for (const run of runs) {
   for (const device of ["mobile", "desktop"]) {
     const file = join(directory, `${device}-${run}.report.json`);
     const report = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
