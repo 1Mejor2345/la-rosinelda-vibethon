@@ -42,6 +42,7 @@
   background-size: 42px 42px;
 }
 .studio-stage { display: grid; place-items: center; min-height: 0; position: relative; }
+.studio-dessert[data-wafer-ready] { --wafer-texture: url("/images/products/cono_artesanal.webp"); }
 .studio-light {
   position: absolute;
   width: min(83%, 29rem);
@@ -93,7 +94,7 @@
   height: 145%;
   left: 0;
   top: 65%;
-  background: url("/images/products/cono_artesanal.webp") 50.6% 49.3% / 1480% auto;
+  background: #bf8343 var(--wafer-texture, none) 50.6% 49.3% / 1480% auto;
   clip-path: polygon(0 0,20% 14%,50% 23%,81% 12%,100% 0,77% 100%,24% 100%);
 }
 .studio-vessel {
@@ -102,7 +103,7 @@
   z-index: 2;
   /* The waffle texture is the actual cone photograph. Its upper contour
      leaves the filling on a separate layer so an empty cone stays empty. */
-  background: url("/images/products/cono_artesanal.webp") 50.2% 58% / 497% auto;
+  background: #b57a3f var(--wafer-texture, none) 50.2% 58% / 497% auto;
   clip-path: polygon(0 8%,5% 10%,11% 18%,25% 27%,42% 33%,47% 35%,60% 32%,74% 25%,88% 14%,99% 0,99% 10%,59% 99%,48% 100%,42% 99%,0 13%);
 }
 .studio-model[data-vessel="cup"] .studio-rim {

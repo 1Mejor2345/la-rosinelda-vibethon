@@ -47,11 +47,28 @@ function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
 }
 
 function Dessert({ base, scoops, toppings, english }: { base: Product; scoops: Product[]; toppings: Product[]; english: boolean }) {
+  const preview = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const figure = preview.current;
+    if (!figure) return;
+    if (typeof IntersectionObserver === "undefined") {
+      figure.dataset.waferReady = "";
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        figure.dataset.waferReady = "";
+        observer.disconnect();
+      }
+    }, { rootMargin: "280px 0px" });
+    observer.observe(figure);
+    return () => observer.disconnect();
+  }, []);
   const cup = base.slug === "armado-copa";
   const vessel = cup ? (english ? "Cup" : "Copa") : (english ? "Cone" : "Cono");
   const amount = english ? (scoops.length === 1 ? "scoop" : "scoops") : (scoops.length === 1 ? "bola" : "bolas");
   return (
-    <figure className="studio-dessert">
+    <figure className="studio-dessert" ref={preview}>
       <div className="studio-stage" aria-hidden="true">
         <div className="studio-light" />
         <div className="studio-model" data-vessel={cup ? "cup" : "cone"} data-scoops={scoops.length}>

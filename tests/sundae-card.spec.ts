@@ -1,6 +1,29 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+for (const width of [390, 1440]) {
+  test(`el barquillo se descarga al acercarse al armador a ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+    const texture = "/images/products/cono_artesanal.webp";
+    const requests: string[] = [];
+    page.on("request", request => {
+      if (new URL(request.url()).pathname === texture) requests.push(request.url());
+    });
+    await page.goto("/");
+    const preview = page.locator(".studio-dessert");
+    const vessel = preview.locator(".studio-vessel");
+    await expect(vessel).toHaveCSS("background-image", "none");
+    expect(requests).toHaveLength(0);
+    const loaded = page.waitForResponse(response => new URL(response.url()).pathname === texture && response.ok());
+    await page.goto("/?base=cono#arma-tu-helado");
+    await loaded;
+    await expect(vessel).toBeInViewport();
+    await expect(vessel).toHaveCSS("background-image", /cono_artesanal\.webp/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(preview).toHaveAttribute("data-wafer-ready", "");
+  });
+}
+
 for (const { path, width, height, colorScheme } of [
   { path: "/", width: 320, height: 568, colorScheme: "light" },
   { path: "/en", width: 1440, height: 900, colorScheme: "dark" },

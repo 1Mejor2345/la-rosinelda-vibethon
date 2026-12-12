@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("los accesos de la cabecera caben con un pedido de dos dígitos en una tableta horizontal", async ({ page }) => {
+test("los accesos de la cabecera caben con un pedido de dos dígitos en ambas orientaciones", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("rosinelda.pickup.v1", JSON.stringify({
     lines: [{ productId: 1, quantity: 10 }],
   })));
@@ -8,8 +8,8 @@ test("los accesos de la cabecera caben con un pedido de dos dígitos en una tabl
     await page.goto(home);
     const tools = page.locator(".nav-tools[data-has-order]");
     await expect(tools.getByRole("link", { name: /, 10 / })).toBeVisible();
-    for (const width of [761, 1025, 1101]) {
-      await page.setViewportSize({ width, height: 620 });
+    for (const [width, height] of [[761, 620], [1025, 620], [1101, 620], [1025, 1400], [1100, 1400], [1101, 1400]]) {
+      await page.setViewportSize({ width, height });
       const controls = page.locator(".parlor-nav .parlor-brand, #parlor-main-nav a, .nav-tools > *");
       const positions = await controls.evaluateAll(elements => elements.map(element => {
         const { left, right } = element.getBoundingClientRect();
