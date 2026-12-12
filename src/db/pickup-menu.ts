@@ -50,8 +50,8 @@ const additions: MenuAddition[] = [
     price: 175, photo: photos["cono_artesanal.webp"], recipe: [["CONO-ART", 1]],
   },
   {
-    slug: "armado-copa", category: "copas", name: ["Copa a tu gusto", "Build Your Own Cup"],
-    description: ["Copa con una bola a elección incluida.", "An ice cream cup with your choice of one scoop included."],
+    slug: "armado-copa", category: "copas", name: ["Copa a tu gusto", "Build Your Own Sundae"],
+    description: ["Copa con una bola a elección incluida.", "A sundae glass with your choice of one scoop included."],
     price: 200, photo: photos["sabor_mora_mango.webp"], recipe: [["VASO-COPA", 1]],
   },
   {
@@ -76,19 +76,49 @@ const additions: MenuAddition[] = [
   },
 ];
 
-export async function seedPickupMenu(db: Client) {
+const sundaeOptions: MenuAddition[] = [
+  {
+    slug: "armado-vaso", category: "copas", name: ["Vaso para llevar", "Takeaway Cup"],
+    description: ["Vaso de papel con una bola a elección incluida.", "A paper cup with your choice of one scoop included."],
+    price: 175, photo: catalogPhoto("armado-vaso.webp"), recipe: [["VASO-COPA", 1]],
+  },
+  {
+    slug: "armado-split", category: "copas", name: ["Banana split a tu gusto", "Build Your Own Banana Split"],
+    description: ["Un guineo entero abierto a lo largo con una bola a elección incluida.", "A whole banana split lengthwise with your choice of one scoop included."],
+    price: 295, photo: catalogPhoto("armado-split.webp"), recipe: [["BANANO", 120], ["VASO-COPA", 1]],
+  },
+  {
+    slug: "topping-queso", category: "toppings", name: ["Topping Queso rallado", "Grated Cheese"],
+    description: ["Queso fresco rallado para terminar tu helado.", "Grated fresh cheese to finish your ice cream."],
+    price: 65, photo: catalogPhoto("topping-queso.webp"), recipe: [["QUESO", 20]],
+  },
+  {
+    slug: "topping-barquillo", category: "toppings", name: ["Topping Barquillo", "Wafer Roll"],
+    description: ["Un barquillo dulce y crujiente para acompañar tu helado.", "A sweet, crunchy wafer roll for your ice cream."],
+    price: 40, photo: catalogPhoto("topping-barquillo.webp"), recipe: [["BARQUILLO", 1]],
+  },
+];
+
+export async function seedPickupMenu(db: Client, scope: "all" | "sundae-options" = "all") {
   const now = new Date().toISOString();
   const batch: InStatement[] = [];
-  const supplies = [
+  const sundaeSupplies = [
+    ["QUESO", "Queso fresco", "g", 2500, 350, 1],
+    ["BANANO", "Banano maduro", "g", 1800, 300, 1],
+    ["BARQUILLO", "Barquillo tubular dulce", "u", 100, 15, 10],
+  ];
+  const supplies = scope === "sundae-options" ? sundaeSupplies : [
     ["HUEVO", "Huevos", "u", 80, 15, 15], ["PAN", "Pan para desayuno y sánduches", "u", 120, 20, 10],
-    ["QUESO", "Queso fresco", "g", 2500, 350, 1], ["GUARNICION", "Porción de lechuga, aceitunas y chips", "u", 40, 8, 30],
-    ["VAINILLA", "Extracto de vainilla", "ml", 250, 30, 2], ["BANANO", "Banano maduro", "g", 1800, 300, 1],
+    ["GUARNICION", "Porción de lechuga, aceitunas y chips", "u", 40, 8, 30],
+    ["VAINILLA", "Extracto de vainilla", "ml", 250, 30, 2],
+    ...sundaeSupplies,
   ];
   for (const supply of supplies) {
     batch.push({ sql: `INSERT INTO supplies (code, name, unit, current_stock, min_stock, cost_cents, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(code) DO NOTHING`, args: [...supply, now] });
   }
-  for (const p of additions) {
+  const products = scope === "all" ? [...additions, ...sundaeOptions] : sundaeOptions;
+  for (const p of products) {
     // Only attach recipes and media to a SKU created in this run. Re-running
     // the migration must preserve stock levels and staff edits, even removals.
     batch.push({ sql: `INSERT INTO products (slug, name, category, description, price_cents, image_url, created_at, updated_at)
@@ -108,6 +138,12 @@ export async function seedPickupMenu(db: Client) {
       batch.push({ sql: "INSERT OR IGNORE INTO menu_english (source_text, english_text) VALUES (?, ?)", args: pair });
     }
   }
+  // Distinguish the sundae glass from the new takeaway cup in existing English menus.
+  batch.push(
+    "UPDATE menu_english SET english_text = 'Build Your Own Sundae' WHERE source_text = 'Copa a tu gusto' AND english_text = 'Build Your Own Cup'",
+    "UPDATE menu_english SET english_text = 'A sundae glass with your choice of one scoop included.' WHERE source_text = 'Copa con una bola a elección incluida.' AND english_text = 'An ice cream cup with your choice of one scoop included.'",
+  );
+  if (scope === "sundae-options") return db.batch(batch, "write");
   // These four demo SKUs used to share wide photos of several ingredients.
   // Keep any photography the team has already replaced in the admin panel.
   for (const [slug, oldFile, file] of [
@@ -119,5 +155,5 @@ export async function seedPickupMenu(db: Client) {
     batch.push({ sql: "UPDATE products SET image_url = ?, updated_at = ? WHERE slug = ? AND image_url IN (?, ?)",
       args: [catalogPhoto(file), now, slug, catalogPhoto(oldFile), "/images/products/" + oldFile] });
   }
-  await db.batch(batch, "write");
+  return db.batch(batch, "write");
 }

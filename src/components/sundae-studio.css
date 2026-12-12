@@ -22,7 +22,7 @@
   display: grid;
   grid-template-columns: .95fr 1.05fr;
   grid-template-rows: minmax(0, 1fr);
-  height: clamp(13rem, var(--studio-budget), 27rem);
+  height: clamp(24rem, var(--studio-budget), 30rem);
   overflow: clip;
   overflow-anchor: none;
   border-radius: 1.5rem;
@@ -41,108 +41,195 @@
   background-image: linear-gradient(#ffffff38 1px, transparent 1px), linear-gradient(90deg, #ffffff38 1px, transparent 1px);
   background-size: 42px 42px;
 }
-.studio-stage { display: grid; place-items: center; min-height: 0; position: relative; }
-.studio-dessert[data-wafer-ready] { --wafer-texture: url("/images/products/cono_artesanal.webp"); }
+.studio-stage {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  min-height: 0;
+  position: relative;
+}
 .studio-light {
   position: absolute;
-  width: min(83%, 29rem);
+  width: min(91%, 132cqh);
+  bottom: 0;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: radial-gradient(ellipse at 40% 35%, #fff4cd 10%, #f9e9bb 63%, #e3e5c5);
+  background: radial-gradient(ellipse at 40% 35%, #fff5d7 8%, #ffe9b9 65%, #f1dda8);
   z-index: -1;
 }
 .studio-model {
-  position: relative;
-  height: 98%;
-  max-width: 100%;
+  width: min(99cqh, 98cqw);
   aspect-ratio: 1;
-  align-self: end;
-  --rim: 46%;
+  position: relative;
+  --base-width: 34%;
+  --base-ratio: 270/467;
+  --scoop: 38%;
+  --first: 49%;
+  --front: polygon(0 5%, 9% 9%, 27% 12%, 52% 13%, 79% 11%, 94% 8%, 100% 5%, 100% 100%, 0 100%);
+  --shadow-width: 33%;
+  --wafer-bottom: 61%;
+  --wafer-left: 39%;
+  --wafer-height: 34%;
 }
-.studio-model[data-vessel="cup"] { --rim: 34%; }
-.studio-model { transform-origin: 50% 96%; }
-.studio-model[data-scoops="0"] { scale: 1.23; transform-origin: 50% 95%; }
-.studio-model[data-scoops="1"], .studio-model[data-scoops="2"] { scale: 1.2; }
-.studio-model[data-vessel="cup"]:is([data-scoops="1"], [data-scoops="2"]) { scale: 1.38; }
-.studio-model[data-vessel="cup"][data-scoops="3"] { scale: 1.08; }
+.studio-model[data-scoops="0"] { --base-width: 46%; }
+.studio-model[data-vessel="cone"][data-scoops="2"] {
+  --base-width: 28%;
+  --scoop: 31%;
+  --first: 40%;
+  --wafer-bottom: 55%;
+}
+.studio-model[data-vessel="cone"][data-scoops="3"] {
+  --base-width: 24%;
+  --scoop: 27%;
+  --first: 35%;
+  --wafer-bottom: 55%;
+  --wafer-height: 32%;
+}
+.studio-model[data-vessel="cup"] {
+  --base-width: 66%;
+  --base-ratio: 465/436;
+  --scoop: 34%;
+  --first: 41%;
+  --shadow-width: 58%;
+  --wafer-bottom: 52%;
+  --wafer-left: 33%;
+  --wafer-height: 43%;
+  --front: polygon(0 13%, 13% 14%, 20% 17%, 27% 19%, 37% 16%, 46% 17%, 57% 21%, 65% 19%, 75% 15%, 81% 13%, 89% 10%, 100% 10%, 100% 100%, 0 100%);
+}
+.studio-model[data-vessel="cup"][data-scoops="0"] { --base-width: 85%; }
+.studio-model[data-vessel="cup"][data-scoops="1"] { --scoop: 46%; --first: 36%; }
+.studio-model[data-vessel="cup"][data-scoops="3"] {
+  --base-width: 61%;
+  --scoop: 31%;
+  --first: 36%;
+}
+.studio-model[data-vessel="tub"] {
+  --base-width: 66%;
+  --base-ratio: 400/379;
+  --scoop: 38%;
+  --first: 33%;
+  --shadow-width: 52%;
+  --wafer-bottom: 48%;
+  --wafer-left: 31%;
+  --wafer-height: 45%;
+  --front: polygon(0 32%, 5% 35%, 14% 37%, 30% 39%, 49% 40%, 66% 39%, 82% 37%, 90% 35%, 96% 32%, 100% 32%, 100% 100%, 0 100%);
+}
+.studio-model[data-vessel="tub"][data-scoops="0"] { --base-width: 84%; }
+.studio-model[data-vessel="tub"][data-scoops="1"] { --scoop: 51%; --first: 30%; }
+.studio-model[data-vessel="tub"][data-scoops="3"] { --first: 31%; --scoop: 34%; }
+.studio-model[data-vessel="split"] {
+  width: min(98cqh, 77cqw);
+  --base-width: 124%;
+  --base-ratio: 502/223;
+  --scoop: 35%;
+  --first: 32%;
+  --shadow-width: 82%;
+  --wafer-bottom: 42%;
+  --wafer-left: 33%;
+  --wafer-height: 44%;
+  --front: polygon(0 30%, 5% 28%, 14% 31%, 25% 40%, 39% 48%, 52% 51%, 67% 48%, 80% 41%, 90% 31%, 95% 28%, 100% 30%, 100% 100%, 0 100%);
+}
+.studio-model[data-vessel="split"][data-scoops="1"] { --scoop: 46%; --first: 29%; }
+.studio-model[data-vessel="split"][data-scoops="2"] { --scoop: 40%; --first: 31%; }
+.studio-model[data-vessel="split"][data-scoops="3"] { --wafer-left: 22%; }
 .studio-shadow {
   position: absolute;
-  bottom: 2%;
-  left: 29%;
-  width: 42%;
-  height: 5%;
+  bottom: 1.5%;
+  left: 50%;
+  translate: -50%;
+  width: var(--shadow-width);
+  height: 6%;
   border-radius: 50%;
-  background: #43271855;
-  filter: blur(4px);
+  background: radial-gradient(ellipse, #5329066b, transparent 71%);
+  filter: blur(2px);
 }
-.studio-rim, .studio-vessel {
+/* Use the same photograph behind and in front of the scoops. Only the near
+   edge covers the filling, and the glass lets the ice cream show through. */
+.studio-board:has(.studio-dessert[data-ready]) {
+  --cone: url("/images/products/armado-cono.webp");
+  --cup: url("/images/products/armado-copa.webp");
+  --tub: url("/images/products/armado-vaso.webp");
+  --split: url("/images/products/armado-split.webp");
+}
+.studio-board [data-vessel="cone"] { --dish: var(--cone); }
+.studio-board [data-vessel="cup"] { --dish: var(--cup); }
+.studio-board [data-vessel="tub"] { --dish: var(--tub); }
+.studio-board [data-vessel="split"] { --dish: var(--split); }
+.studio-vessel, .studio-front {
   position: absolute;
-  left: 33%;
-  width: 34%;
+  width: var(--base-width);
+  aspect-ratio: var(--base-ratio);
+  translate: -50%;
+  left: 50%;
+  bottom: 5%;
+  background: var(--dish, none) center/contain no-repeat;
 }
-.studio-rim {
-  bottom: calc(var(--rim) - 5%);
-  height: 9%;
-  border-radius: 50%;
-  box-shadow: inset 0 .12em .35em #64380988;
-  background: radial-gradient(ellipse at top, #77401a, #ad7338 63%, #e3b376 75%);
+.studio-front { clip-path: var(--front); }
+.studio-model[data-scoops="0"] .studio-front { background: none; }
+.studio-model[data-vessel="cup"] .studio-front {
+  mask-image: linear-gradient(#000 17%, #0007 26%, #0006 39%, #000 57%);
 }
-.studio-model[data-vessel="cone"] .studio-rim::after {
+.studio-filling { position: absolute; inset: 0; }
+/* Follow the inside walls below the fluted rim. Above the rim, the
+   scoops and wafer can extend freely in both directions. */
+.studio-model[data-vessel="cup"] .studio-filling {
+  clip-path: polygon(0 0, 100% 0, 100% 32%, 78% 39%, 74% 43%, 71% 48%, 67% 60%, 59% 67%, 45% 67%, 37% 60%, 32% 46%, 29% 43%, 26% 39%, 0 32%);
+}
+.studio-model[data-vessel="cup"][data-scoops="3"] .studio-filling {
+  clip-path: polygon(0 0, 100% 0, 100% 36%, 76% 43%, 73% 47%, 70% 50%, 66% 62%, 58% 69%, 46% 69%, 38% 62%, 33% 50%, 30% 47%, 27% 43%, 0 36%);
+}
+.studio-model[data-vessel="tub"] .studio-front::after {
   content: "";
   position: absolute;
-  width: 100%;
-  height: 145%;
-  left: 0;
-  top: 65%;
-  background: #bf8343 var(--wafer-texture, none) 50.6% 49.3% / 1480% auto;
-  clip-path: polygon(0 0,20% 14%,50% 23%,81% 12%,100% 0,77% 100%,24% 100%);
+  inset: 53% 23% 18% 18%;
+  background: url("/brand/rosinelda-firma.svg") center/contain no-repeat;
+  mix-blend-mode: multiply;
 }
-.studio-vessel {
-  height: 50%;
-  bottom: 2%;
-  z-index: 2;
-  /* The waffle texture is the actual cone photograph. Its upper contour
-     leaves the filling on a separate layer so an empty cone stays empty. */
-  background: #b57a3f var(--wafer-texture, none) 50.2% 58% / 497% auto;
-  clip-path: polygon(0 8%,5% 10%,11% 18%,25% 27%,42% 33%,47% 35%,60% 32%,74% 25%,88% 14%,99% 0,99% 10%,59% 99%,48% 100%,42% 99%,0 13%);
-}
-.studio-model[data-vessel="cup"] .studio-rim {
-  width: 54%;
-  left: 23%;
-  background: radial-gradient(ellipse, #eadcc9 43%, #fffaf0 72%, #9c795e);
-}
-.studio-model[data-vessel="cup"] .studio-vessel {
-  width: 54%;
-  height: 32%;
-  left: 23%;
-  bottom: 4%;
-  background:
-    url("/brand/rosinelda-firma.svg") center 53% / 53% auto no-repeat,
-    linear-gradient(96deg, #c6b9a5, #fffaf0 22%, #fff9e8 62%, #ebdcca 89%, #b9a185);
-  clip-path: polygon(0 0,8% 4%,26% 8%,50% 10%,75% 8%,94% 4%,100% 0,89% 86%,83% 94%,66% 99%,45% 100%,23% 96%,14% 90%);
+.studio-wafer {
+  position: absolute;
+  left: var(--wafer-left);
+  bottom: var(--wafer-bottom);
+  height: var(--wafer-height);
+  aspect-ratio: 72/336;
+  background: url("/images/products/topping-barquillo.webp") center/contain no-repeat;
+  rotate: -24deg;
+  transform-origin: center bottom;
+  filter: drop-shadow(1px 2px 2px #5c240433);
 }
 .studio-ball-slot {
   position: absolute;
   isolation: isolate;
-  left: 33%;
-  bottom: calc(var(--rim) - 6%);
-  width: 34%;
-  height: 28%;
+  left: 50%;
+  translate: -50%;
+  bottom: var(--first);
+  width: var(--scoop);
+  aspect-ratio: 1;
 }
-.studio-model:not([data-scoops="1"]) .studio-ball-slot[data-slot="0"] { left: 23.5%; rotate: -9deg; }
-.studio-ball-slot[data-slot="1"] { left: 45%; bottom: calc(var(--rim) - 4%); rotate: 9deg; }
-.studio-ball-slot[data-slot="2"] { left: 33%; bottom: calc(var(--rim) + 14%); rotate: -4deg; }
-.studio-ball {
+.studio-model:not([data-vessel="cone"], [data-scoops="1"]) .studio-ball-slot[data-slot="0"] {
+  left: calc(50% - var(--scoop) * .37);
+  rotate: -9deg;
+}
+.studio-ball-slot[data-slot="1"] { left: calc(50% + var(--scoop) * .37); rotate: 9deg; }
+.studio-ball-slot[data-slot="2"] { bottom: calc(var(--first) + var(--scoop) * .68); rotate: -4deg; }
+.studio-model[data-vessel="cup"]:not([data-scoops="1"]) .studio-ball-slot[data-slot="0"] { left: calc(52% - var(--scoop) * .31); }
+.studio-model[data-vessel="cup"] .studio-ball-slot[data-slot="1"] { left: calc(52% + var(--scoop) * .31); }
+.studio-model[data-vessel="cup"] .studio-ball-slot[data-slot="2"] { left: 52%; }
+.studio-model[data-vessel="cone"] .studio-ball-slot[data-slot="1"] { left: 52%; bottom: calc(var(--first) + 16%); }
+.studio-model[data-vessel="cone"] .studio-ball-slot[data-slot="2"] { left: 49%; bottom: calc(var(--first) + 30%); }
+.studio-model[data-vessel="split"][data-scoops="3"] .studio-ball-slot[data-slot="0"] { left: 21%; }
+.studio-model[data-vessel="split"][data-scoops="3"] .studio-ball-slot[data-slot="1"] { left: 50%; bottom: 31%; }
+.studio-model[data-vessel="split"] .studio-ball-slot[data-slot="2"] { left: 79%; bottom: var(--first); }
+.studio-ball, .studio-mini {
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 51% 52% 42% 43% / 66% 68% 38% 39%;
-  background: url("/images/products/porcion-vainilla.webp") 50% 58% / 237% auto;
-  box-shadow: inset -4px -5px 9px #52251030, 0 2px 3px #53331240;
+  background: var(--dish, none) center/contain no-repeat;
+  filter: drop-shadow(0 2px 2px #50230b42);
 }
-.studio-ball[data-flavor="bola-mango-maracuya"] { background-image: url("/images/products/porcion-mango.webp"); }
-.studio-ball[data-flavor="bola-chocolate"] { background-image: url("/images/products/porcion-chocolate.webp"); }
-.studio-ball[data-flavor="bola-mora-andina"] { background-image: url("/images/products/porcion-mora.webp"); }
+.studio-board [data-flavor="bola-vainilla"] { background-image: url("/images/products/bola-vainilla.webp"); }
+.studio-board [data-flavor="bola-mango-maracuya"] { background-image: url("/images/products/bola-mango.webp"); }
+.studio-board [data-flavor="bola-chocolate"] { background-image: url("/images/products/bola-chocolate.webp"); }
+.studio-board [data-flavor="bola-mora-andina"] { background-image: url("/images/products/bola-mora.webp"); }
 .studio-garnish {
   position: absolute;
   inset: 0;
@@ -150,6 +237,14 @@
   z-index: 2;
 }
 .studio-garnish[data-garnish="topping-chantilly-coulis"] { z-index: 1; }
+.studio-garnish[data-garnish="topping-queso"] {
+  --piece-image: url("/images/products/topping-queso.webp");
+  --piece-ratio: 245/175;
+  --piece-position: center;
+  --piece-zoom: 100%;
+  --piece-outline: none;
+  z-index: 0;
+}
 .studio-garnish[data-garnish="topping-chispas-cacao"] { z-index: 3; }
 .studio-garnish-piece {
   position: absolute;
@@ -202,7 +297,8 @@
 .studio-dessert figcaption small {
   display: block;
   margin: .25rem auto 0;
-  max-width: 40ch;
+  max-width: 48ch;
+  text-wrap: balance;
   font: 600 .87rem/1.2 var(--font-display), sans-serif;
   letter-spacing: 0;
 }
@@ -219,7 +315,21 @@
 .studio-note { font-size: .91rem; line-height: 1.3; margin: .35rem 0 .65rem; }
 .studio-formats, .studio-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin-top: .65rem; }
 .studio-formats button, .studio-options label { display: flex; gap: .5rem; align-items: center; border: 1px solid var(--studio-edge); border-radius: .75rem; padding: .55rem .65rem; font-weight: 650; min-height: 45px; }
-.studio-formats button { flex-wrap: wrap; justify-content: center; }
+.studio-formats button { text-align: left; min-height: 4.3rem; padding-inline: .8rem; gap: .75rem; line-height: 1.1; }
+.studio-formats button > svg { margin-left: auto; flex: none; }
+.studio-formats button small { display: block; margin-top: .22rem; font-weight: 500; }
+.studio-formats .studio-mini { flex: none; width: 3rem; height: 3rem; }
+.studio-options .studio-mini { flex: none; width: 2.25rem; height: 2.25rem; }
+.studio-flavor-label { display: flex; align-items: center; gap: .4rem; }
+.studio-flavor-label .studio-mini { width: 1.9rem; height: 1.9rem; }
+.studio-sample { position: relative; flex: none; width: 2.3rem; height: 2.1rem; }
+.studio-sample .studio-garnish-piece { left: 50%; top: 50%; width: 100%; animation: none; }
+.studio-sample[data-garnish="topping-barquillo"] .studio-garnish-piece {
+  height: 100%;
+  background: url("/images/products/topping-barquillo.webp") center/contain no-repeat;
+  rotate: 32deg;
+}
+.studio-formats button:hover, .studio-options label:hover { border-color: var(--studio-ink); }
 .studio-formats small, .studio-options small, .studio-quantities small { font-size: .8rem; font-variant-numeric: tabular-nums; }
 .studio-options small { display: block; }
 .studio-options label { font-size: .92rem; line-height: 1.15; cursor: pointer; }
@@ -238,6 +348,11 @@
 .studio-added span { display: flex; align-items: center; gap: .25rem; font-size: .8rem; }
 .sundae-studio :is(button,input,a,.studio-step-body):focus-visible { outline: 3px solid light-dark(#982139,#ffbdc3); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
+  .studio-model { animation: studio-arrive .38s cubic-bezier(.2,.8,.35,1) both; }
+  .studio-wafer { animation: studio-drop .32s ease-out; }
+  .studio-vessel, .studio-front, .studio-ball-slot { transition: width .3s ease, bottom .3s ease, left .3s ease, rotate .3s ease; }
+  .studio-formats button, .studio-options label { transition: background-color .18s, color .18s, border-color .18s; }
+  @keyframes studio-arrive { from { opacity: 0; transform: translateY(5%) scale(.95); } to { opacity: 1; transform: none; } }
   .studio-ball { animation: studio-drop .3s ease-out both; }
   .studio-garnish-piece { animation: studio-finish .4s cubic-bezier(.2,.8,.35,1) var(--fall-delay) both; }
   @keyframes studio-finish { from { opacity: 0; transform: translateY(-60%) rotate(-8deg); } 74% { opacity: 1; transform: translateY(3%) rotate(1deg); } to { transform: none; } }
@@ -247,22 +362,37 @@
   .sundae-studio { --studio-inset: 72px; }
   .studio-wrap { width: 94%; }
   .studio-mix { padding: .85rem; }
+  .studio-formats button { font-size: .92rem; padding: .4rem; gap: .4rem; }
+  .studio-formats .studio-mini { width: 2.2rem; height: 2.7rem; }
   .studio-steps { justify-content: space-between; gap: .25rem; }
+}
+@media (max-width: 960px) {
+  .studio-sample { display: none; }
 }
 @media (max-width: 760px) {
   .sundae-studio { --studio-inset: 64px; --studio-title: clamp(1.9rem,6vw,2.7rem); --studio-gap: .45rem; }
 }
 @media (max-width: 720px) and (orientation: portrait), (max-width: 559px) {
-  .studio-board { grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(8.1rem,26svh,14.6rem) minmax(0,1fr); height: clamp(20.3rem, var(--studio-budget), 36rem); border-radius: 1.15rem; }
+  .studio-board { grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(8.1rem,28svh,16rem) minmax(0,1fr); height: clamp(26.2rem, var(--studio-budget), 39rem); border-radius: 1.15rem; }
   .studio-dessert figcaption { padding: 0 .5rem .4rem; font-size: 1.2rem; }
   .studio-dessert figcaption small { font-size: .76rem; margin-top: .1rem; }
   .studio-mix { padding: .55rem .75rem; }
   .studio-step-body h3 { font-size: 1.4rem; }
   .studio-formats, .studio-options { margin-top: .4rem; gap: .35rem; }
+  .studio-formats button { min-height: 3.6rem; }
+  .studio-options label { min-height: 44px; padding: .3rem .55rem; }
+  .studio-steps { margin-bottom: .3rem; }
+  .studio-note { margin-block: .2rem .35rem; }
   .studio-action { padding-top: .4rem; margin-top: .4rem; }
   .studio-action output { font-size: 1.4rem; }
 }
 @media (max-width: 380px), (max-height: 600px) {
+  .studio-flavor-label .studio-mini { display: none; }
+  .studio-formats button > svg { display: none; }
+  .studio-formats .studio-mini { width: 1.8rem; height: 2rem; }
+  .studio-formats button { font-size: .85rem; min-height: 3.1rem; }
+  .studio-options label { font-size: .85rem; line-height: 1.08; gap: .3rem; }
+  .studio-options .studio-mini { width: 1.7rem; height: 1.7rem; }
   .studio-steps button span { display: none; }
   .studio-steps button { border-bottom: 2px solid transparent; }
   .studio-steps button[aria-current] { border-color: currentColor; }
@@ -272,19 +402,38 @@
   .studio-quantities button { width: 2rem; height: 2rem; }
   .studio-added span { font-size: .73rem; }
 }
-@media (max-width: 559px) {
+@media (max-width: 1100px), (max-height: 700px) {
   .studio-action { padding-inline-end: var(--help-width, 3.25rem); }
   .studio-action button, .studio-added a { padding-inline: .7rem; }
 }
-@media (max-width: 380px) and (max-height: 680px) {
+@media (max-height: 820px) and (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
+  .studio-optional { display: none; }
+  .studio-quantities > div { padding-block: 0; grid-template-columns: minmax(0,1fr) 2rem 1ch 2rem; }
+  .studio-quantities button { width: 2rem; height: 2rem; }
+  .studio-quantities { gap: .15rem; }
+  .studio-step-body h3 { font-size: 1.25rem; }
+  .studio-options label { padding-block: .22rem; min-height: 40px; }
+  .studio-steps button { min-height: 28px; }
+  .studio-step-body:has(.studio-quantities) h3 { margin-bottom: .28rem; }
+}
+@media (max-width: 559px) and (max-height: 740px) {
   /* Give the dessert the full height of the preview on short phones. */
-  .studio-board { grid-template-rows: clamp(7.5rem, 23svh, 9rem) minmax(0,1fr); }
+  .studio-board { height: clamp(24.25rem, var(--studio-budget), 32rem); grid-template-rows: clamp(6.1rem, 19svh, 8.5rem) minmax(0,1fr); }
   .studio-dessert { grid-template: minmax(0,1fr) / minmax(0,1.08fr) minmax(0,1fr); align-items: center; }
   .studio-stage { height: 100%; }
-  .studio-light { width: 125%; }
+  .studio-light { width: 96%; bottom: auto; }
   .studio-dessert figcaption { padding: .4rem .65rem .4rem 0; text-align: start; }
   .studio-dessert figcaption small { line-height: 1.3; }
   .studio-action button { gap: .25rem; padding-inline: .55rem; font-size: .86rem; }
+}
+@media (max-width: 355px) {
+  .studio-mix { padding: .35rem .55rem; }
+  .studio-steps { margin-bottom: .1rem; }
+  .studio-action { margin-top: .25rem; padding-top: .25rem; gap: .15rem; }
+  .studio-action button { padding-inline: .45rem; font-size: .82rem; }
+  .studio-action small { font-size: .72rem; white-space: nowrap; }
+  .studio-dessert figcaption { font-size: 1.05rem; }
+  .studio-dessert figcaption small { font-size: .71rem; line-height: 1.12; }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .sundae-studio { --studio-title: 1.7rem; --studio-gap: .25rem; }

@@ -40,6 +40,11 @@ async function main() {
     console.log("Catálogo para recoger actualizado.");
     return;
   }
+  if (process.argv.includes("--sundae-options")) {
+    await seedPickupMenu(await ensureDb(), "sundae-options");
+    console.log("Opciones del armador actualizadas.");
+    return;
+  }
   if (process.argv.includes("--gallery-photos")) {
     const results = await seedGalleryPhotos(await ensureDb());
     console.log("Fotos adicionales vinculadas:", results.reduce((sum, result) => sum + result.rowsAffected, 0));

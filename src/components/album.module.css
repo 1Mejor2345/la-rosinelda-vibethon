@@ -8,6 +8,7 @@
 .bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; background: var(--brand-red); color: white; padding: .65rem max(5vw, calc((100vw - 76rem)/2)); border-bottom: .25rem solid var(--brand-yellow); }
 .bar > div, .bar a, .back, .contents a, .sectionTitle span, .more summary, .viewerPanel footer a { display: inline-flex; align-items: center; gap: .5rem; }
 .bar > div { gap: 1rem; }
+.bar button { min-width: 44px; min-height: 44px; justify-content: center; }
 .bar a { min-height: 44px; font-weight: 650; }
 .spread { width: min(90%, 76rem); margin: auto; padding-block: clamp(1.5rem, 4vw, 3.5rem) clamp(3rem, 7vw, 6rem); }
 .back { min-height: 44px; font-size: .95rem; }
@@ -97,4 +98,9 @@
   .filmSpread .caption { display: grid; gap: .2rem; }
   .contents { gap: .35rem; } .contents a { padding-inline: .65rem; font-size: .9rem; }
   .play { width: 33px; left: .4rem; bottom: .4rem; }
+}
+@media (max-width: 375px) {
+  .bar > div { gap: .4rem; }
+  .bar > a:first-child > img { max-width: 30vw; }
+  .bar a[lang] > svg { display: none; }
 }

@@ -45,7 +45,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     reply,
     matchedProducts: items.map(p => ({
       id: p.id, name: p.name.replace(/^(Porción|Topping)\s+/i, ""), category: p.category,
-      priceFormatted: (isMenuProduct(p) ? "" : "+") + formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
+      priceFormatted: (isSundaeFlavor(p) || p.category === "toppings" ? "+" : "") + formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
     })),
     suggestions: english ? ["Opening hours", "Get directions", "Specials"] : ["Horarios", "Cómo llegar", "Promociones"],
     needsEmailEscalation: escalate,
@@ -89,8 +89,19 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     const map = directions ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(store.address) : undefined;
     return answer(lines.join("\n"), [], false, map);
   }
-  if (/\b(armar|armador|arma tu|combinar|combinacion|simulador|build|builder|customize|customise|custom (sundae|ice cream))\b/.test(q)) {
-    return answer(t("Elige cono o copa y un primer sabor, que viene incluido. Puedes sumar hasta dos bolas extra y añadir toppings. Verás el precio de cada extra antes de añadir el helado a tu pedido.", "Choose a cone or cup and one included flavor. You can add up to two extra scoops and optional toppings. Each extra shows its price before you add the ice cream to your order."));
+  const wholeBanana = /\b(guineo|banano entero|banana entera|whole banana|base de (banana|banano))\b/.test(q);
+  const takeawayCup = /\b(vaso para llevar|takeaway cup|paper cup)\b/.test(q);
+  if (wholeBanana || takeawayCup || /\b(armar|armador|arma tu|bases?|combinar|combinacion|simulador|build|builder|customize|customise|custom (sundae|ice cream))\b/.test(q)) {
+    const bases = data.products.filter(p => isSundaeBase(p) && p.maxProducible > 0);
+    if (!bases.length || !available.some(isSundaeFlavor)) {
+      return answer(t("Hoy se agotaron las combinaciones del armador.", "Custom sundaes are sold out today."));
+    }
+    if (wholeBanana || takeawayCup) {
+      const base = bases.find(p => p.slug === (wholeBanana ? "armado-split" : "armado-vaso"));
+      if (!base) return answer(t("Hoy puedes armar tu helado con estas otras bases.", "These other bases are available today."), bases);
+      return answer(base.description, [base]);
+    }
+    return answer(t("Elige una base y el sabor de tu primera bola, que ya viene incluida. Puedes sumar hasta dos bolas extra y añadir toppings.", "Choose a base and a flavor for your included scoop. You can add up to two extra scoops and optional toppings."), bases);
   }
   if (/\b(recoger|retiro|retirar|pickup|pick up|takeaway|para llevar|carrito|cart|hacer (un )?pedido|place (an? |my )?order)\b/.test(q)) {
     return { ...answer(t("Abre «Pedir para recoger» y añade lo que te apetezca. En «Tu pedido» puedes cambiar cantidades, ver el IVA y probar el pago. Al confirmarlo recibirás un código de recogida de demostración.", "Open “Order for pickup” and add your favorites. In “Your order” you can change quantities, see the tax and try the payment. Once confirmed, you’ll receive a demo pickup code.")), pickup: true };
@@ -109,7 +120,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     if (named.length === 1) {
       const p = named[0];
       if (isSundaeFlavor(p)) return answer(t("Puedes elegir este sabor para una bola incluida. El precio de abajo corresponde a añadir una bola extra en el armador.", "Choose this flavor for an included scoop. The price below is for an extra scoop in the builder."), [p]);
-      if (p.category === "toppings") return answer(t("Puedes añadir este topping al armar tu copa o tu cono.", "You can add this topping when you build your cup or cone."), [p]);
+      if (p.category === "toppings") return answer(t("Puedes elegir este topping en el último paso de «Arma tu helado».", "Choose this topping in the last step of the sundae builder."), [p]);
       return answer(p.description || t("Esto es lo que figura en la carta.", "Here is the current menu listing."), [p], p.maxProducible <= 0);
     }
     return answer(t("Estas especialidades coinciden con tu búsqueda.", "These items match your search."), named);
@@ -121,7 +132,7 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     const items = available.filter(p => categories.some(c => c.id === "sabores" ? isSundaeFlavor(p) : c.id === p.category));
     const heading = categories.map(c => c.id === "sabores"
       ? t("El primer sabor está incluido en el armador. Estos son los precios por bola extra.", "Your first scoop is included in the builder. These are the extra scoop prices.")
-      : c.id === "toppings" ? t("Estos toppings se añaden a tu cono o copa en el armador.", "Add these toppings to your cone or cup in the builder.")
+      : c.id === "toppings" ? t("Elige los toppings después de escoger los sabores de tu helado.", "Choose toppings after picking your ice cream flavors.")
         : english ? c.en : c.es).join("\n");
     return answer(items.length ? heading : t("Hoy no quedan opciones disponibles de esa categoría.", "There are no available items in that category today."), budget ? byPrice(items) : items);
   }

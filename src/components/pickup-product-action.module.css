@@ -5,3 +5,7 @@
 .actions > button:disabled { opacity: .7; cursor: default; }
 .actions > a { text-decoration: underline; text-underline-offset: .2em; }
 .actions > span:not(:empty) { flex-basis: 100%; font-size: .86rem; }
+@media (max-width: 375px), (max-height: 475px) {
+  .actions { gap: .2rem .55rem; font-size: .875rem; margin-block-start: .55rem; }
+  .actions > button { padding-inline: .55rem; }
+}

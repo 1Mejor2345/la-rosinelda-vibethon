@@ -62,12 +62,19 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
   ];
   const language = english ? "Español" : "English";
   const languagePath = english ? "/" : "/en";
+  const staff = english ? "Staff sign-in" : "Acceso del personal";
   return (
     <header className="parlor-header">
       <div className="parlor-width parlor-nav">
-        <a href="#inicio" className="parlor-brand" aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}>
-          <RosineldaLogo variant="reverse" alt="" />
-        </a>
+        <div className="parlor-identity">
+          <a href="#inicio" className="parlor-brand" aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}>
+            <RosineldaLogo variant="reverse" alt="" />
+          </a>
+          <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={staff} title={staff}>
+            <KeyRound size={15} aria-hidden="true" />
+            <span>{english ? "Staff" : "Personal"}</span>
+          </Link>
+        </div>
         <nav aria-label={english ? "Main navigation" : "Navegación principal"} id="parlor-main-nav">
           {items.map(({ id, name, compactName, Icon }) => (
             <a key={id} href={"#" + id} aria-label={compactName ? name : undefined} aria-current={active === id ? "location" : undefined}>
@@ -78,10 +85,6 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
         </nav>
         <div className="nav-tools" data-has-order={hasOrder || undefined}>
           {hasOrder && <PickupCartLink english={english} compact />}
-          <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={english ? "Staff sign-in" : "Acceso del personal"}>
-            <KeyRound size={15} aria-hidden="true" />
-            <span>{english ? "Staff" : "Personal"}</span>
-          </Link>
           <a className="nav-language" href={languagePath + (active && active !== "portada" ? "#" + active : "")}
             hrefLang={english ? "es" : "en"} lang={english ? "es" : "en"} aria-label={language} title={language}>
             <Globe2 size={15} aria-hidden="true" />

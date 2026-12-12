@@ -89,6 +89,7 @@
   min-height: 76px;
   gap: 1.3rem;
 }
+.parlor-identity { display: contents; }
 .parlor-brand {
   flex-shrink: 0;
   min-height: 44px;
@@ -114,15 +115,6 @@
   background: var(--vanilla);
   color: var(--brand-red);
 }
-@media (min-width: 1201px) {
-  .parlor-nav { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); gap: clamp(.5rem, 1.25vw, 1.2rem); }
-  .parlor-brand { justify-self: start; }
-  .nav-tools { justify-self: end; }
-}
-@media (min-width: 761px) and (max-width: 1200px) and (orientation: landscape), (min-width: 1025px) and (max-width: 1200px) {
-  .parlor-nav nav { gap: 0; }
-  .parlor-nav nav > a { padding-inline: .55rem; white-space: nowrap; }
-}
 .nav-tools {
   gap: 0.8rem;
 }
@@ -135,7 +127,7 @@
   font-weight: 650;
 }
 .nav-language:hover, .nav-staff:hover { text-decoration: underline; text-underline-offset: 3px; }
-.nav-staff { white-space: nowrap; }
+.nav-staff { margin-inline-start: auto; white-space: nowrap; }
 .nav-lang-short { display: none; }
 .dock-label-short { display: none; }
 .nav-tools > button {
@@ -736,18 +728,65 @@
 @media (min-width: 761px) and (max-width: 1100px) {
   .menu-section { --menu-columns: 3; }
 }
-@media (min-width: 761px) and (max-width: 1200px) {
+/* Give the logo and the utilities identical tracks. The menu stays on the
+   page centreline when the order counter appears or the language changes. */
+@media (min-width: 1025px), (min-width: 761px) and (orientation: landscape) {
+  .parlor-nav {
+    display: grid;
+    width: min(1320px, clamp(90%, 72rem, 94%));
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: clamp(.65rem, 1.2vw, 1.15rem);
+    white-space: nowrap;
+  }
+  .parlor-identity, .nav-tools { container: nav-side / inline-size; }
+  .parlor-identity {
+    display: flex;
+    align-items: center;
+    gap: clamp(.9rem, 1.8vw, 1.8rem);
+  }
+  .parlor-identity::before {
+    content: "";
+    height: 1.25rem;
+    border-inline-start: 1px solid var(--brand-beige);
+  }
+  .parlor-brand { order: -1; --signature-width: clamp(6.5rem, 12vw, 11.25rem); }
+  .nav-staff { margin: 0; }
+  .parlor-nav nav { gap: clamp(0px, 1vw - .62rem, .25rem); }
+  .parlor-nav nav > a { padding-inline: clamp(.45rem, 1.8vw - .65rem, 1rem); }
+  .nav-tools {
+    justify-content: flex-end;
+    gap: clamp(.35rem, 2vw - .9rem, .75rem);
+  }
+  .nav-tools > * { flex: none; }
+  .nav-tools > a[href$="#pedido"] { padding-inline: .15rem; }
+}
+@media (min-width: 761px) and (max-width: 980px) and (orientation: landscape) {
+  .parlor-nav nav > a > svg { display: none; }
+  .nav-tools { gap: .3rem; }
+}
+@media (min-width: 761px) and (max-width: 900px) and (orientation: landscape) {
+  .parlor-nav nav > a { padding-inline: .38rem; }
+  .parlor-nav .dock-label-long { display: none; }
+  .parlor-nav .dock-label-short { display: inline; }
+}
+@container nav-side (16.75rem <= width < 20.5rem) {
+  .nav-tools[data-has-order] .nav-lang-long, .nav-tools[data-has-order] .nav-visit > svg:last-child { display: none; }
+  .nav-tools[data-has-order] .nav-lang-short { display: inline; }
+  .nav-tools[data-has-order] .nav-visit { padding-inline: .7rem; }
+}
+@container nav-side (width < 16.75rem) {
+  .nav-visit { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .nav-staff { min-width: 40px; justify-content: center; }
+  .nav-staff svg { width: 18px; height: 18px; }
+  .nav-visit span, .nav-visit > svg:last-child, .nav-staff span, .nav-lang-long { display: none; }
+  .nav-lang-short { display: inline; }
+}
+@media (min-width: 761px) and (max-width: 1024px) and (orientation: portrait) {
   .parlor-nav { width: 94%; gap: .45rem; }
-  .parlor-nav nav > a, .nav-visit { white-space: nowrap; }
-  .parlor-brand { --signature-width: clamp(6.5rem, 13vw, 8rem); }
+  .parlor-brand { --signature-width: 8rem; }
   .nav-tools { gap: .45rem; }
   .nav-lang-long { display: none; }
   .nav-lang-short { display: inline; }
-}
-@media (min-width: 761px) and (max-width: 900px) and (orientation: landscape) {
-  .parlor-nav nav > a { padding-inline: .55rem; }
-  .parlor-nav nav > a > svg, .parlor-nav .dock-label-long { display: none; }
-  .parlor-nav .dock-label-short { display: inline; }
 }
 @media (max-width: 760px) {
   .menu-section { --menu-inset: 64px; --menu-columns: 2; --menu-row: 11.4rem; width: 96%; }
@@ -777,7 +816,7 @@
     height: 40px;
   }
 }
-@media (max-width: 460px), (min-width: 761px) and (max-width: 1100px) and (orientation: landscape), (min-width: 1025px) and (max-width: 1100px) {
+@media (max-width: 460px) {
   .nav-visit {
     width: 40px;
     height: 40px;
@@ -791,12 +830,14 @@
   .nav-language { min-width: 32px; }
   .nav-language > svg { display: none; }
 }
-@media (max-width: 560px), (min-width: 761px) and (max-width: 1000px) and (orientation: landscape) {
-  .nav-tools[data-has-order] .nav-staff { min-width: 36px; justify-content: center; }
-  .nav-tools[data-has-order] .nav-staff span { display: none; }
+@media (max-width: 560px) {
+  .parlor-nav { width: clamp(90%, 28rem, 95%); }
+  .parlor-nav:has([data-has-order]) .nav-staff { min-width: 36px; justify-content: center; }
+  .parlor-nav:has([data-has-order]) .nav-staff span { display: none; }
 }
 @media (max-width: 360px) {
-  .parlor-nav:has([data-has-order]) { gap: .18rem; width: 97%; }
+  .parlor-nav:not(:has([data-has-order])) .nav-staff svg { display: none; }
+  .parlor-nav:has([data-has-order]) { gap: .18rem; }
   .parlor-nav:has([data-has-order]) .parlor-brand { --signature-width: 5.25rem; }
 }
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
@@ -923,7 +964,6 @@
   }
 }
 @media (max-width: 380px) {
-  .parlor .menu-heading h2 { font-size: 2.2rem; }
   .menu-pick { flex: none; gap: .2rem; padding-inline: .55rem; white-space: nowrap; }
 }
 @media (max-width: 430px) {
@@ -969,7 +1009,6 @@
 }
 @media (max-width: 355px) {
   .parlor-nav {
-    width: calc(100% - 1rem);
     gap: .35rem;
   }
   .hero-actions {
@@ -1059,10 +1098,10 @@
     font-size: .78rem;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 450px) {
   .menu-heading { gap: .4rem; }
-  .parlor .menu-heading h2 { font-size: 1.85rem; white-space: nowrap; }
-  .full-menu-link { gap: .35rem; padding-inline: .65rem; font-size: .82rem; }
+  .parlor .menu-heading h2 { font-size: clamp(1.85rem, 9.4vw, 2.65rem); white-space: nowrap; }
+  .full-menu-link { gap: .4rem; padding-inline: clamp(.65rem, 5vw - .35rem, 1rem); font-size: clamp(.82rem, 3.75vw, 1rem); }
 }
 @media (min-width: 560px) and (max-width: 1024px) and (orientation: portrait) {
   .menu-section { --menu-columns: 3; row-gap: 1.1rem; }

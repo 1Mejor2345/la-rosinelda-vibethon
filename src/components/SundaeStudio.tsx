@@ -2,21 +2,30 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowRight, Check, IceCreamBowl, IceCreamCone, Minus, Plus, ShoppingBag } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
 import { addPickupSundae } from "@/lib/pickup-cart";
-import { isSundaeBase, isSundaeFlavor, quoteSundae } from "@/lib/sundae-order";
+import { isSundaeFlavor, quoteSundae } from "@/lib/sundae-order";
 import "./sundae-studio.css";
 
 type Product = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
 const labels = { es: ["Base", "Sabor", "Extras", "Toppings"], en: ["Base", "Flavor", "Extras", "Toppings"] };
 const nameOf = (p: Product) => p.name.replace(/^(porción|topping)\s+/i, "");
+const formats = [
+  { slug: "armado-cono", vessel: "cone", es: "Cono", en: "Cone" },
+  { slug: "armado-copa", vessel: "cup", es: "Copa", en: "Sundae" },
+  { slug: "armado-vaso", vessel: "tub", es: "Vaso", en: "Cup" },
+  { slug: "armado-split", vessel: "split", es: "Banana split", en: "Banana split" },
+] as const;
+
+type StudioBase = Product & { format: typeof formats[number] };
 
 // Centers and widths are percentages of a scoop, so the fruit stays on the ice
 // cream when switching vessels, resizing, or adding another scoop.
 type GarnishPiece = readonly [x: number, y: number, width: number, angle: number];
 const garnishPieces: Record<string, readonly GarnishPiece[]> = {
+  "topping-queso": [[48, 27, 86, 4]],
   "topping-chantilly-coulis": [[50, 8, 80, -5]],
   "topping-fresa": [[74, 24, 48, 14], [36, 65, 34, -23], [42, 23, 37, -42]],
   "topping-banano": [[25, 30, 43, -19], [72, 62, 35, 21], [57, 18, 37, 8]],
@@ -46,47 +55,53 @@ function Garnish({ slug, crown, leftScoop, singleScoop, crowded }: {
   </span>;
 }
 
-function Dessert({ base, scoops, toppings, english }: { base: Product; scoops: Product[]; toppings: Product[]; english: boolean }) {
+function Dessert({ base, scoops, toppings, english }: { base: StudioBase; scoops: Product[]; toppings: Product[]; english: boolean }) {
   const preview = useRef<HTMLElement>(null);
   useEffect(() => {
     const figure = preview.current;
     if (!figure) return;
     if (typeof IntersectionObserver === "undefined") {
-      figure.dataset.waferReady = "";
+      figure.dataset.ready = "";
       return;
     }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
-        figure.dataset.waferReady = "";
+        figure.dataset.ready = "";
         observer.disconnect();
       }
     }, { rootMargin: "280px 0px" });
     observer.observe(figure);
     return () => observer.disconnect();
   }, []);
-  const cup = base.slug === "armado-copa";
-  const vessel = cup ? (english ? "Cup" : "Copa") : (english ? "Cone" : "Cono");
+  const { format } = base;
+  const vessel = english ? format.en : format.es;
+  const wafer = toppings.some(t => t.slug === "topping-barquillo");
+  const garnish = toppings.filter(t => t.slug !== "topping-barquillo");
   const amount = english ? (scoops.length === 1 ? "scoop" : "scoops") : (scoops.length === 1 ? "bola" : "bolas");
   return (
     <figure className="studio-dessert" ref={preview}>
       <div className="studio-stage" aria-hidden="true">
         <div className="studio-light" />
-        <div className="studio-model" data-vessel={cup ? "cup" : "cone"} data-scoops={scoops.length}>
+        <div key={base.slug} className="studio-model" data-vessel={format.vessel} data-scoops={scoops.length}>
           <i className="studio-shadow" />
-          <i className="studio-rim" />
-          {scoops.map((scoop, index) => (
-            <div className="studio-ball-slot" data-slot={index} key={index}>
-              <i key={scoop.id} className="studio-ball" data-flavor={scoop.slug} />
-              {toppings.map(topping => <Garnish key={topping.id} slug={topping.slug} crown={index === scoops.length - 1}
-                leftScoop={index === 0 && scoops.length > 1} singleScoop={scoops.length === 1} crowded={toppings.length > 2} />)}
-            </div>
-          ))}
           <div className="studio-vessel" />
+          <div className="studio-filling">
+            {wafer && <i className="studio-wafer" />}
+            {scoops.map((scoop, index) => (
+              <div className="studio-ball-slot" data-slot={index} key={index}>
+                <i key={scoop.id} className="studio-ball" data-flavor={scoop.slug} />
+                {garnish.map(topping => <Garnish key={topping.id} slug={topping.slug}
+                  crown={index === scoops.length - 1 || (format.vessel === "split" && topping.slug !== "topping-chantilly-coulis")}
+                  leftScoop={index === 0 && scoops.length > 1} singleScoop={scoops.length === 1} crowded={garnish.length > 2} />)}
+              </div>
+            ))}
+          </div>
+          <div className="studio-front" />
         </div>
       </div>
       <figcaption>
         {vessel}{scoops.length > 0 && <> · {scoops.length} {amount}</>}
-        <small>{[...scoops, ...toppings].map(nameOf).join(" · ") || (english ? "One scoop included" : "Una bola incluida")}</small>
+        <small>{[...scoops, ...toppings].map(nameOf).join(" · ") || base.description}</small>
       </figcaption>
     </figure>
   );
@@ -96,7 +111,7 @@ type StudioProps = { products: Product[]; ivaRateBps: number; english?: boolean 
 
 export function SundaeStudio(props: StudioProps) {
   const format = useSearchParams().get("base");
-  const requested = format === "cono" || format === "copa" ? "armado-" + format : undefined;
+  const requested = formats.find(item => item.slug === "armado-" + format)?.slug;
   const [visit, setVisit] = useState(0);
   useEffect(() => {
     function revisit(event: MouseEvent) {
@@ -115,7 +130,10 @@ export function SundaeStudio(props: StudioProps) {
 
 function SundaeRecipe({ products, ivaRateBps, english = false, requested }: StudioProps & { requested?: string }) {
   const available = products.filter(p => p.maxProducible > 0);
-  const bases = available.filter(isSundaeBase);
+  const bases = formats.flatMap(format => {
+    const product = available.find(p => p.slug === format.slug);
+    return product ? [{ ...product, format }] : [];
+  });
   const flavors = available.filter(isSundaeFlavor);
   const toppings = available.filter(p => p.category === "toppings");
   const byId = new Map(available.map(p => [p.id, p]));
@@ -128,7 +146,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   const [cartResult, setCartResult] = useState<"added" | "error" | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-  const base = bases.find(p => p.id === baseId) ?? bases.find(p => p.slug === "armado-cono") ?? bases[0];
+  const base = bases.find(p => p.id === baseId) ?? bases[0];
   const included = flavors.find(p => p.id === flavorId);
   const extras = extraIds.flatMap(id => byId.get(id) ?? []);
   const selectedToppings = toppings.filter(p => toppingIds.includes(p.id));
@@ -140,8 +158,8 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   const total = computeOrderTotals({ lines: [{ unitPriceCents: unit, quantity: 1 }], taxRateBps: ivaRateBps }).totalCents;
   const steps = english ? labels.en : labels.es;
   const headings = english
-    ? ["Cone or cup?", "Pick your included scoop", "An extra scoop?", "Finish with toppings"]
-    : ["¿Cono o copa?", "Elige tu bola incluida", "¿Otra bola?", "Dale el toque final"];
+    ? ["Choose your base", "Pick your included scoop", "An extra scoop?", "Finish with toppings"]
+    : ["Elige tu base", "Elige tu bola incluida", "¿Otra bola?", "Dale el toque final"];
   const actions = english ? ["Choose flavor", "Continue", "Choose toppings", "Add to order"] : ["Elegir sabor", "Continuar", "Elegir toppings", "Añadir al pedido"];
   const cartPath = english ? "/en/menu#pedido" : "/carta#pedido";
 
@@ -180,16 +198,15 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
               <div className="studio-step-body" role="region" aria-labelledby="studio-step-heading" tabIndex={0}>
                 <h3 ref={heading} tabIndex={-1} id="studio-step-heading">{headings[step]}</h3>
                 {step === 0 && <>
-                  <p className="studio-note">{english ? "Both include your first scoop." : "Ambos incluyen la primera bola."}</p>
+                  <p className="studio-note">{english ? "One scoop included · Prices before VAT" : "Una bola incluida · Precios sin IVA"}</p>
                   <div className="studio-formats">
-                    {bases.map(p => {
-                      const cup = p.slug === "armado-copa";
-                      const Icon = cup ? IceCreamBowl : IceCreamCone;
-                      return <button type="button" key={p.id} aria-pressed={base.id === p.id} onClick={() => setBase(p.id)}>
-                        <Icon size={19} aria-hidden="true" />{cup ? (english ? "Cup" : "Copa") : (english ? "Cone" : "Cono")}
-                        <small>{formatUsd(saleUnitPrice(p))}</small>
-                      </button>;
-                    })}
+                    {bases.map(p => (
+                      <button type="button" key={p.id} aria-pressed={base.id === p.id} onClick={() => setBase(p.id)}>
+                        <i className="studio-mini" data-vessel={p.format.vessel} aria-hidden="true" />
+                        <span>{english ? p.format.en : p.format.es}<small>{formatUsd(saleUnitPrice(p))}</small></span>
+                        {p.id === base.id && <Check size={16} aria-hidden="true" />}
+                      </button>
+                    ))}
                   </div>
                 </>}
                 {step === 1 && (
@@ -197,17 +214,21 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                     {flavors.map(p => <label key={p.id}>
                       <input type="radio" name="sundae-flavor" checked={included?.id === p.id}
                         disabled={extras.filter(extra => extra.id === p.id).length >= p.maxProducible} onChange={() => setFlavor(p.id)} />
+                      <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
                       <span>{nameOf(p)}</span>
                     </label>)}
                   </div>
                 )}
                 {step === 2 && <>
-                  <p className="studio-note">{english ? "Optional · Up to two extra scoops." : "Opcional · Hasta dos bolas extra."}</p>
+                  <p className="studio-note studio-optional">{english ? "Optional · Up to two extra scoops." : "Opcional · Hasta dos bolas extra."}</p>
                   <div className="studio-quantities">
                     {flavors.map(p => {
                       const count = extraIds.filter(id => id === p.id).length;
                       return <div key={p.id}>
-                        <span>{nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small></span>
+                        <span className="studio-flavor-label">
+                          <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
+                          {nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small>
+                        </span>
                         <button type="button" disabled={!count} aria-label={(english ? "Remove one scoop of " : "Quitar una bola de ") + nameOf(p)}
                           onClick={() => setExtras(extraIds.filter((_, i) => i !== extraIds.lastIndexOf(p.id)))}><Minus size={15} aria-hidden="true" /></button>
                         <span className="studio-count">{count}</span>
@@ -219,11 +240,16 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   </div>
                 </>}
                 {step === 3 && <>
-                  <p className="studio-note">{english ? "Optional · Pick your favorites." : "Opcional · Elige tus favoritos."}</p>
+                  <p className="studio-note studio-optional">{english ? "Optional · Pick your favorites." : "Opcional · Elige tus favoritos."}</p>
                   <div className="studio-options">
                     {toppings.map(p => <label key={p.id}>
                       <input type="checkbox" checked={toppingIds.includes(p.id)} disabled={toppingIds.length >= 8 && !toppingIds.includes(p.id)}
                         onChange={e => { setCartResult(null); setToppings(e.target.checked ? [...toppingIds, p.id] : toppingIds.filter(id => id !== p.id)); }} />
+                      {p.slug in garnishPieces || p.slug === "topping-barquillo" ? (
+                        <i className="studio-sample studio-garnish" data-garnish={p.slug} aria-hidden="true">
+                          <i className="studio-garnish-piece" />
+                        </i>
+                      ) : null}
                       <span>{nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small></span>
                     </label>)}
                     {toppings.length === 0 && <p>{english ? "Toppings are sold out today." : "Hoy se agotaron los toppings."}</p>}

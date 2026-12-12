@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 import { isMenuProduct } from "../src/lib/menu-products";
 
+test("el cono doble muestra ambas bolas y la acción de pedido al abrir la ficha", async ({ page }) => {
+  await page.goto("/carta#conos");
+  await page.getByRole("button", { name: "Elegir sabor Cono Artesanal Doble" }).click();
+  const dialog = page.getByRole("dialog", { name: "Cono Artesanal Doble" });
+  for (const [width, height] of [[1024, 640], [320, 568], [668, 375]]) {
+    await page.setViewportSize({ width, height });
+    await expect(dialog.getByLabel("Primera bola")).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByLabel("Segunda bola")).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Añadir al pedido" })).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("la carta completa abre el video en bucle y permite recorrer dos fotos del producto", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "no-preference" });

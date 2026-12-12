@@ -16,7 +16,7 @@ export interface SundaeProduct {
   offerPercent: number;
 }
 
-export const isSundaeBase = (p: { slug: string }) => ["armado-cono", "armado-copa"].includes(p.slug);
+export const isSundaeBase = (p: { slug: string }) => ["armado-cono", "armado-copa", "armado-vaso", "armado-split"].includes(p.slug);
 export const isSundaeFlavor = (p: { slug: string; category: string }) => p.category === "sabores" && p.slug.startsWith("bola-");
 export function coneScoops(product: { slug: string }): 0 | 1 | 2 {
   if (product.slug === "cono-sencillo") return 1;

@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 for (const width of [390, 1440]) {
   test(`el barquillo se descarga al acercarse al armador a ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-    const texture = "/images/products/cono_artesanal.webp";
+    const texture = "/images/products/armado-cono.webp";
     const requests: string[] = [];
     page.on("request", request => {
       if (new URL(request.url()).pathname === texture) requests.push(request.url());
@@ -18,9 +18,9 @@ for (const width of [390, 1440]) {
     await page.goto("/?base=cono#arma-tu-helado");
     await loaded;
     await expect(vessel).toBeInViewport();
-    await expect(vessel).toHaveCSS("background-image", /cono_artesanal\.webp/);
+    await expect(vessel).toHaveCSS("background-image", /armado-cono\.webp/);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await expect(preview).toHaveAttribute("data-wafer-ready", "");
+    await expect(preview).toHaveAttribute("data-ready", "");
   });
 }
 
@@ -54,7 +54,7 @@ for (const { path, width, height, colorScheme } of [
     await expect(model).toHaveAttribute("data-scoops", "2");
     await studio.getByRole("button", { name: english ? "Choose toppings" : "Elegir toppings" }).click();
     await studio.getByRole("checkbox", { name: english ? /Whipped Cream/ : /Chantilly/ }).check();
-    await expect(studio.locator(".studio-garnish")).toHaveCount(1);
+    await expect(model.locator(".studio-garnish")).toHaveCount(1);
     await expect(price).toHaveText("$4.72"); // (1.75 + 1.50 + 0.85) × 1.15
     const audit = await new AxeBuilder({ page }).include("#arma-tu-helado").analyze();
     expect(audit.violations.map(issue => issue.id)).toEqual([]);
@@ -86,7 +86,7 @@ test("entrar desde una copa permite vestir todas las bolas con fruta y chocolate
     expect(await scoop.locator('.studio-garnish[data-garnish="topping-chispas-cacao"] i').count()).toBeGreaterThan(2);
   }
   await studio.getByRole("checkbox", { name: /Banano/ }).uncheck();
-  await expect(studio.locator('[data-garnish="topping-banano"]')).toHaveCount(0);
+  await expect(studio.locator('.studio-model [data-garnish="topping-banano"]')).toHaveCount(0);
   await studio.locator(".studio-steps button").first().click();
   await studio.getByRole("button", { name: /^Cono/ }).click();
   const menu = page.locator("#catalogo");
@@ -98,4 +98,33 @@ test("entrar desde una copa permite vestir todas las bolas con fruta y chocolate
   await page.goto("/en?base=cono#arma-tu-helado");
   await expect(studio.locator(".studio-model")).toHaveAttribute("data-vessel", "cone");
   await expect(studio.getByRole("heading", { name: "Pick your included scoop" })).toBeVisible();
+});
+
+test("el split coloca las bolas en fila y el vaso conserva sabores y toppings al cambiar de base", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#arma-tu-helado");
+  const studio = page.locator("#arma-tu-helado");
+  const model = studio.locator(".studio-model");
+  const button = (name: RegExp) => studio.getByRole("button", { name });
+  await button(/^Banana split/).click();
+  await button(/Elegir sabor/).click();
+  await studio.getByRole("radio", { name: /Vainilla/ }).check();
+  await button(/Continuar/).click();
+  await button(/Añadir una bola de Chocolate/).click();
+  await button(/Añadir una bola de Mora/).click();
+  await button(/Elegir toppings/).click();
+  await studio.getByRole("checkbox", { name: /Queso/ }).check();
+  await studio.getByRole("checkbox", { name: /Barquillo/ }).check();
+  await expect(model).toHaveAttribute("data-vessel", "split");
+  const [first, middle, last] = await model.locator(".studio-ball-slot").evaluateAll(balls =>
+    balls.map(ball => ball.getBoundingClientRect().x));
+  expect(first).toBeLessThan(middle);
+  expect(middle).toBeLessThan(last);
+  await expect(studio.locator("output")).toHaveText("$8.05");
+  await studio.locator(".studio-steps button").first().click();
+  await button(/^Vaso/).click();
+  await expect(model).toHaveAttribute("data-vessel", "tub");
+  await expect(model.locator(".studio-wafer")).toBeVisible();
+  await expect(model.locator('[data-garnish="topping-queso"]')).toHaveCount(3);
+  await expect(studio.locator("output")).toHaveText("$6.67");
 });

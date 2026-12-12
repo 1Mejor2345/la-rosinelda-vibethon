@@ -1,5 +1,12 @@
 import { expect, test } from "@playwright/test";
 
+test("el tema del álbum cabe en una pantalla estrecha con carrito e idioma", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/galeria");
+  const theme = page.getByRole("banner").getByRole("button", { name: /Cambiar a modo/ });
+  await expect(theme).toBeInViewport({ ratio: 1 });
+});
+
 test("el álbum abre las portadas completas y devuelve el foco a la pieza de entrada", async ({ page }) => {
   await page.goto("/galeria?pieza=cover-portada-1-06");
   const viewer = page.getByRole("dialog");

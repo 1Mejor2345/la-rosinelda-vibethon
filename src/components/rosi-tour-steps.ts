@@ -5,7 +5,7 @@ export const storefrontSteps: TourStep[] = [
   { target: ".scoop-button", face: "saludo", es: "Entra a la carta desde aquí.", en: "Start here to explore the menu." },
   { target: ".menu-filters", face: "pensativa", es: "Elige una categoría para filtrar la carta.", en: "Pick a category to filter the menu." },
   { target: ".product-tile", face: "sorpresa", es: "Abre una especialidad y añádela a tu pedido.", en: "Open a specialty and add it to your order." },
-  { target: ".studio-mix", face: "entusiasmo", es: "Elige un cono o una copa con una bola incluida. Tú decides los extras.", en: "Choose a cone or cup with one scoop included. Pick any extras you like." },
+  { target: ".studio-mix", face: "entusiasmo", es: "Elige la base y el sabor de tu primera bola. Después puedes sumar extras.", en: "Pick a base and the flavor of your included scoop. Then add any extras you like." },
   { target: '[data-tour="specials"]', face: "feliz", es: "Desliza o usa las flechas para ver las promociones.", en: "Swipe or use the arrows to browse the specials." },
   { target: "#galeria", face: "sorpresa", es: "Abre el álbum para hojear las portadas, ver las fotos y reproducir los videos.", en: "Open the album to browse our posters, see photographs and play the films." },
   { target: ".parlor-visit-link", face: "guino", es: "Abre el mapa para llegar a la heladería.", en: "Open the map for directions to the shop." },

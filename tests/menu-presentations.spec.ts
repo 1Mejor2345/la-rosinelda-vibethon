@@ -1,6 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("los accesos de la cabecera caben con un pedido de dos dígitos en ambas orientaciones", async ({ page }) => {
+async function expectCenteredNavigation(page: Page) {
+  const offset = await page.locator("#parlor-main-nav").evaluate(nav => {
+    const { left, width } = nav.getBoundingClientRect();
+    return left + width / 2 - document.documentElement.clientWidth / 2;
+  });
+  expect(Math.abs(offset)).toBeLessThan(1);
+}
+
+test("la navegación permanece centrada con un pedido de dos dígitos en ambas orientaciones", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("rosinelda.pickup.v1", JSON.stringify({
     lines: [{ productId: 1, quantity: 10 }],
   })));
@@ -8,9 +16,14 @@ test("los accesos de la cabecera caben con un pedido de dos dígitos en ambas or
     await page.goto(home);
     const tools = page.locator(".nav-tools[data-has-order]");
     await expect(tools.getByRole("link", { name: /, 10 / })).toBeVisible();
-    for (const [width, height] of [[761, 620], [1025, 620], [1101, 620], [1025, 1400], [1100, 1400], [1101, 1400]]) {
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of [
+      [761, 620], [1025, 620], [1101, 620], [1280, 720], [1366, 768], [1920, 1080],
+      [1025, 1400], [1100, 1400], [1101, 1400],
+    ]) {
       await page.setViewportSize({ width, height });
-      const controls = page.locator(".parlor-nav .parlor-brand, #parlor-main-nav a, .nav-tools > *");
+      await expectCenteredNavigation(page);
+      const controls = page.locator(".parlor-brand, .nav-staff, #parlor-main-nav a, .nav-tools > *");
       const positions = await controls.evaluateAll(elements => elements.map(element => {
         const { left, right } = element.getBoundingClientRect();
         return [left, right];
@@ -41,6 +54,7 @@ for (const [width, height] of [[1280, 720], [1440, 900]]) {
     expect(new Set(positions.map(([,y]) => y)).size).toBe(2);
     const rows = await menu.locator(".menu-filters button").evaluateAll(buttons => new Set(buttons.map(b => b.getBoundingClientRect().top)).size);
     expect(rows).toBe(1);
+    await expectCenteredNavigation(page);
     const album = page.locator("#parlor-main-nav").getByRole("link", { name: "Álbum" });
     await expect(album).toBeInViewport({ ratio: 1 });
     await album.click();

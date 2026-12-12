@@ -3,6 +3,7 @@
   inset: 0;
   margin: auto;
   width: min(94vw, 540px);
+  max-width: none;
   max-height: 91dvh;
   overflow: auto;
   overscroll-behavior: contain;
@@ -45,8 +46,40 @@
 @media (hover: hover) {
   .close:hover, .previous:hover, .next:hover, .playback:hover { color: var(--brand-brown); background: var(--brand-yellow); }
 }
-@media (max-height: 475px) and (min-width: 580px) {
-  .dialog { width: min(94vw, 760px); }
-  .content { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; }
-  .copy { padding-right: 2.6rem; }
+@media (min-width: 720px) and (max-height: 870px), (min-width: 580px) and (max-height: 740px) {
+  .dialog { width: min(94vw, 940px); }
+  .content {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr);
+    align-items: center;
+    gap: clamp(1rem, 2vw, 1.6rem);
+    padding: clamp(.85rem, 2vw, 1.55rem);
+  }
+  .gallery { border-radius: .85rem; overflow: clip; }
+  .copy { padding: 0; min-width: 0; }
+  .copy > p:first-child { padding-right: 2.7rem; }
+  .copy h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
+  .close { top: -.7rem; right: -.45rem; }
+  .playback { top: auto; bottom: .3rem; right: .45rem; background: #362215e8; color: white; }
+  .dialog .playback:focus-visible { outline-color: var(--brand-yellow); }
+}
+@media (max-height: 740px) {
+  .dialog { max-height: 95dvh; }
+  .copy { font-size: .94rem; line-height: 1.35; }
+  .copy h2 { margin: .32rem 0 .42rem; }
+  .offer { padding-top: .55rem; margin-top: .55rem; gap: .4rem; }
+  .offer > span { text-align: right; text-wrap: balance; }
+  .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .45rem; }
+  .price strong { font-size: 1.22rem; }
+  .price span { white-space: nowrap; }
+}
+@media (max-width: 579px) and (max-height: 740px) {
+  .copy { padding: .85rem; }
+  .close { top: .06rem; right: .3rem; }
+  .copy h2 { font-size: 1.47rem; }
+  .copy > p:first-child { min-height: 1.3rem; }
+  .playback { top: 100%; }
+}
+@media (min-width: 580px) and (max-width: 719px) and (max-height: 740px) {
+  .playback { right: 3.6rem; }
 }

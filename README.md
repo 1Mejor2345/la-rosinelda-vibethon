@@ -13,7 +13,7 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-En «Arma tu helado», elige cono o copa y un primer sabor incluido. Puedes sumar hasta dos bolas y elegir toppings, cada uno con su precio. Añade la combinación a «Tu pedido». La caja y la tienda calculan el precio y consumen las mismas recetas, incluida la primera bola.
+En «Arma tu helado», elige cono, copa de vidrio, vaso para llevar o banana split con un guineo entero. Cada base incluye la primera bola. Puedes sumar hasta dos bolas extra y añadir fresas, banano en rodajas, cacao, chantilly, queso rallado o un barquillo tubular. El precio se actualiza al elegir cada ingrediente. La caja y la tienda calculan el precio y consumen las mismas recetas, incluida la primera bola.
 
 En «Todo» aparecen primero los productos con video. En escritorio se muestran ocho especialidades por página en dos filas. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir.
 
@@ -31,7 +31,7 @@ La guía de la tienda se abre desde la cabecera del chat de Rosi. Cada paso ilum
 
 La carta pública también está en [inglés](https://la-rosinelda.vercel.app/en). Ambos idiomas leen el mismo catálogo de Turso. En móvil, la barra inferior da acceso a la carta, al armador de helados, a las promociones y al álbum.
 
-Las 21 portadas, 24 fotografías y 20 clips individuales enlazan con su especialidad. Los dos montajes generales abren la tienda. Las ocho imágenes de porciones de sabores y toppings son ilustraciones generadas para identificar los ingredientes. Las fotos y los clips de los platos del álbum proceden del material del concurso.
+Las 21 portadas, 24 fotografías y 20 clips individuales enlazan con su especialidad. Los dos montajes generales abren la tienda. Las fotos y los clips de los platos del álbum proceden del material del concurso. Las imágenes del armador son ilustraciones generadas con IA. Para la copa, el queso rallado y el banana split se tomó como referencia la presentación de los platos del álbum. El vaso para llevar, las cantidades de la receta y los precios son propuestas de demostración.
 
 ### Recorrido de la venta
 
@@ -293,5 +293,7 @@ El proyecto de Vercel utiliza el repositorio de GitHub y la base remota de Turso
 Para incorporar la carta de recogida a una instalación existente, ejecuta `npm run blob:upload -- --missing` y después `npm run db:seed -- --pickup-menu`. Esta migración añade las especialidades y sus recetas y conserva las existencias de los insumos ya creados.
 
 Para actualizar los conos de una instalación anterior, ejecuta `npm run db:seed -- --cone-flavors` después de subir las imágenes. La caja descontará las bolas a partir de los sabores elegidos. La migración reconoce las recetas y fotos originales y conserva las que editó el personal.
+
+Para añadir el vaso, el banana split personalizable, el queso y el barquillo al armador de una instalación existente, ejecuta `npm run blob:upload -- --missing` y después `npm run db:seed -- --sundae-options`.
 
 Las bases del VibeThon piden el repositorio público con historial, la URL de producción y un vídeo de YouTube de **2 a 4 minutos**, grabado en la URL de producción. En el vídeo se presenta la heladería, se muestran la vista móvil y la de escritorio, se explica el mapa de datos y se completa una venta hasta comprobar la factura, el inventario y los totales del panel. El cierre se cuenta desde el stream de inauguración, a las 72 horas.
