@@ -1,12 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import blobs from "@/db/blob-urls.json";
-
-const localPhotos = new Map(
-  Object.entries(blobs).map(([name, url]) => [url, "/images/products/" + name]),
-);
 
 export function CatalogPhoto({
   src, alt = "", sizes, loading = "lazy", style,
@@ -18,12 +14,18 @@ export function CatalogPhoto({
   style?: CSSProperties;
 }) {
   const [failedSrc, setFailedSrc] = useState<string>();
-  const bundled = localPhotos.get(src);
+  const archiveFile = src.split(/[?#]/, 1)[0].split("/rosinelda/products/")[1];
+  const bundled = archiveFile && Object.hasOwn(blobs, archiveFile) ? "/images/products/" + archiveFile : undefined;
   const useBackup = failedSrc === src;
   const canResize = src.startsWith("/images/products/") ||
     /^https:\/\/[\w-]+\.public\.blob\.vercel-storage\.com\//i.test(src);
+  const checkOnMount = useCallback((image: HTMLImageElement | null) => {
+    // A responsive source may have already failed before React attached onError.
+    if (image?.currentSrc && image.complete && image.naturalWidth === 0) setFailedSrc(src);
+  }, [src]);
   return (
     <Image
+      ref={checkOnMount}
       src={useBackup ? bundled ?? src : src}
       alt={alt}
       width={1400}

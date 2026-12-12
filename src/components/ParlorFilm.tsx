@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import Image from "next/image";
 
@@ -19,6 +19,9 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
       ? archive + "vitrina-3b3364c43a4e.webp"
       : localStill,
   );
+  const checkCover = useCallback((image: HTMLImageElement | null) => {
+    if (image?.currentSrc && image.complete && image.naturalWidth === 0) setStill(localStill);
+  }, []);
 
   useEffect(() => {
     const video = film.current;
@@ -123,6 +126,7 @@ export function ParlorFilm({ english = false }: { english?: boolean }) {
       />
       {!started && (
         <Image
+          ref={checkCover}
           fill
           unoptimized={still === localStill}
           sizes="(max-width: 680px) 100vw, 50vw"
