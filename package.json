@@ -9,7 +9,8 @@
     "lint": "eslint",
     "db:seed": "tsx src/db/seed.ts",
     "blob:upload": "tsx scripts/upload-blob-assets.ts",
-    "verify": "tsx scripts/verify-all.ts"
+    "verify": "tsx scripts/verify-all.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
@@ -21,6 +22,8 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

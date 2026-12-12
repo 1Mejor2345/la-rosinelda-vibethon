@@ -4,6 +4,8 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 [Visitar la heladería](https://la-rosinelda.vercel.app/) · [Entrar a la caja de demostración](https://la-rosinelda.vercel.app/login) · [Repositorio de GitHub](https://github.com/1Mejor2345/la-rosinelda-vibethon)
 
+[Recorrido de la venta](#recorrido-de-la-venta) · [Mapa de la base de datos](#mapa-de-la-base-de-datos) · [Pruebas reproducibles](#comprobar-el-flujo-completo) · [Verificaciones en GitHub](https://github.com/1Mejor2345/la-rosinelda-vibethon/actions/workflows/checks.yml)
+
 ## Probar la aplicación
 
 La portada es pública. Puedes pausar la película de las especialidades, explorar los productos por categoría y abrir una ficha para ver sus detalles. En «Arma tu helado», elige un cono o una copa, añade sabores y toppings y consulta tu combinación de ejemplo. Los ingredientes se muestran junto a la base y el simulador calcula un precio referencial con IVA. El Drive no documenta una oferta comercial de combinaciones personalizadas. La caja opera por separado. Las promociones, los precios y los datos del local provienen del backend de la aplicación.
@@ -25,8 +27,8 @@ En `/login` puedes usar los botones de demostración o estas credenciales del ju
 
 ### Recorrido de la venta
 
-1. Entra como administrador. En `/admin/catalogo`, elige un producto, ajusta su precio y guarda. Abre la carta pública de nuevo y revisa el precio en `/pos`.
-2. Entra como cajero. Añade dos unidades al pedido, aplica un descuento y comprueba el subtotal, el IVA y el total. El IVA inicial es del 15 % y puede ajustarse desde el panel.
+1. Abre Caja en una ventana y Administración en otra sesión del navegador. Con Caja abierta, cambia el precio de un producto en `/admin/catalogo`. La caja consulta los cambios cada dos segundos mientras está visible y al recuperar el foco. Si cambian las condiciones de un pedido durante el cobro, solicita revisarlo.
+2. Con los datos iniciales, agrega un Cono Artesanal Doble y un Affogato de la Casa. El cono baja de $2.75 a $2.20 con su promoción del 20%. El café conserva su precio de $3.25. El subtotal es $5.45, el IVA del 15% es $0.82 y el total es **$6.27**. En el teléfono, toca «Pedido» para ver el detalle.
 3. En «Cobrar», elige «Tarjeta». Selecciona la tarjeta de prueba sin fondos (terminada en 0002) y confirma el importe. El intento queda registrado y el pedido permanece abierto. Pulsa «Probar otra tarjeta» para preparar la tarjeta de prueba con saldo (4242) y confirma otra vez. Revisa la referencia del pago en la factura. También puedes volver al pedido o elegir efectivo para probar el vuelto.
 4. En `/facturacion` abre el comprobante e imprímelo. Comprueba el descuento de los insumos de la receta en `/admin/inventario` y el total del día por forma de pago en `/admin/panel`.
 5. Como administrador, anula la factura con un motivo. Comprueba la devolución de los ingredientes y el ajuste del total neto. En `/cocina` se gestionan los pedidos vigentes.
@@ -41,7 +43,7 @@ Los pagos y comprobantes son simulados. Para la demostración usa los datos fict
 | Interfaz | HTML semántico y CSS con React, TypeScript, Next.js 16 App Router y Tailwind CSS 4 |
 | Backend y alojamiento | Rutas de API del mismo proyecto Next.js en Vercel |
 | Base de datos | Turso y libSQL con transacciones de escritura y valores monetarios en centavos enteros |
-| Medios | Vercel Blob aloja las fotos del catálogo, el video de portada, su póster y las expresiones de Rosi. La aplicación incluye copias locales de respaldo. |
+| Medios | Vercel Blob aloja las fotografías, la película en dos tamaños y las expresiones de Rosi. La portada sirve su primera imagen con la aplicación y conserva copias locales de los medios. |
 | Comprobantes | Número secuencial único, QR y estilos de impresión |
 
 ### Mapa de la base de datos
@@ -123,6 +125,11 @@ erDiagram
         INTEGER unit_price_cents
         INTEGER line_total_cents
     }
+    sale_item_offers {
+        INTEGER sale_item_id PK, FK
+        INTEGER list_unit_price_cents
+        INTEGER discount_percent
+    }
     sale_consumptions {
         INTEGER id PK
         INTEGER sale_id FK
@@ -181,6 +188,7 @@ erDiagram
     users ||--o{ sales : "registra"
     sales ||--|{ sale_items : "detalla"
     products ||--o{ sale_items : "aparece_en"
+    sale_items ||--o| sale_item_offers : "conserva_oferta_aplicada"
     sales ||--o{ sale_consumptions : "snapshot_insumos"
     supplies ||--o{ sale_consumptions : "descontado"
     sales |o--o{ payments : "cierra"
@@ -192,6 +200,8 @@ erDiagram
     users |o--o{ inventory_movements : "registra"
     users |o--o{ invoices : "anula"
 ```
+
+Si coinciden varias ofertas de producto, se aplica el mayor porcentaje vigente. La caja redondea el precio unitario en oferta al centavo y luego multiplica por la cantidad. Un descuento adicional del cajero se aplica sobre el subtotal resultante antes del IVA. La factura conserva el importe cobrado y los datos de la oferta aunque luego cambie la carta. La revisión del catálogo en `settings` se actualiza dentro de la misma transacción que modifica los datos de caja.
 
 El servidor calcula el IVA y los descuentos en centavos. En una sola transacción registra la venta, sus líneas, el pago aprobado, el siguiente número de factura y los movimientos de inventario. Un intento de tarjeta rechazado se conserva en `payments` con `sale_id` vacío. La anulación repone las cantidades guardadas en `sale_consumptions`, incluso si el administrador cambió la receta después de cobrar.
 
@@ -228,21 +238,18 @@ Abre [la web local](http://localhost:3000/). La carga inicial crea usuarios de d
 
 ### Comprobar el flujo completo
 
-Usa una base de pruebas con los datos iniciales y el IVA al 15 %. La verificación cambia un precio, registra intentos de pago, emite y anula una factura y comprueba el IVA.
+Estos comandos prueban la compilación de producción con Node.js 24 y las dependencias instaladas mediante `npm ci`.
 
 ```sh
 npm run lint
 npm run build
-npm run start -- -p 3099
+npx playwright install chromium
+npm run test:e2e
 ```
 
-Con el servidor abierto, ejecuta en otra terminal:
+Playwright crea una base libSQL de prueba en `.next/`, la carga con los datos iniciales y arranca la compilación de producción en el puerto 3278. Cada ejecución usa una base nueva. La suite recorre las API de catálogo, permisos, cobros, facturas, inventario y panel. También comprueba que dos cajas no puedan vender la última porción dos veces ni duplicar una factura al reintentar un cobro. En Chromium comprueba las ofertas en ambos idiomas, el cobro desde un teléfono y el cambio de precio entre dos sesiones. Las comprobaciones de accesibilidad incluyen el formulario de cobro y el panel en modo oscuro.
 
-```sh
-npm run verify
-```
-
-El script consulta por defecto `http://127.0.0.1:3099`. Puedes indicar otro servidor de pruebas con `VERIFY_URL`.
+GitHub Actions ejecuta la misma suite en cada solicitud de integración y en cada actualización de `main`. Para ejecutar únicamente las pruebas de API sobre un servidor de pruebas que ya esté abierto, usa `npm run verify`. Puedes indicar su dirección con `VERIFY_URL`. Por defecto se utiliza `http://127.0.0.1:3099`.
 
 ## Infraestructura del concurso
 
