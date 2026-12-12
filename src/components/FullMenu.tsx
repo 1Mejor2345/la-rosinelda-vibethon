@@ -26,7 +26,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
   return (
     <div className={styles.page}>
       <header className={styles.bar}>
-        <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" alt="" /></a>
+        <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" /></a>
         <div>
           <a className={styles.albumShortcut} href={publicPages.gallery[language]}><Images size={17} aria-hidden="true" /> {english ? "Album" : "Álbum"}</a>
           <a href={publicPages.menu[otherLanguage]} hrefLang={otherLanguage} lang={otherLanguage} aria-label={english ? "Español" : "English"}><Globe2 size={16} aria-hidden="true" /> {english ? "ES" : "EN"}</a>

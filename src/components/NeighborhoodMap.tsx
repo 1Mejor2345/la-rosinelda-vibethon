@@ -55,7 +55,10 @@ export function NeighborhoodMap({ listing, english }: { listing: string; english
   return (
     <figure className="parlor-location-map" aria-label={english ? "Location of La Rosinelda in Ibarra" : "Ubicación de La Rosinelda en Ibarra"}>
       <div className="visit-map-stage">
-        {(!open || !state) && <Image className="visit-map-preview" src="/brand/mapa-ibarra.svg" alt="" width={520} height={260} loading="lazy" unoptimized />}
+        {(!open || !state) && <Image className="visit-map-preview" src="/brand/mapa-ibarra.svg"
+          alt={english ? "La Rosinelda on Calle Bartolomé García near Avenida Teodoro Gómez de la Torre in Ibarra" :
+            "La Rosinelda en la calle Bartolomé García, junto a la avenida Teodoro Gómez de la Torre en Ibarra"}
+          width={520} height={260} loading="lazy" unoptimized />}
         {!open ? <button type="button" ref={trigger} className="visit-map-explore" onClick={() => setOpen(true)}>
           <Expand size={16} aria-hidden="true" />{english ? "Explore map" : "Explorar mapa"}
         </button> : <>

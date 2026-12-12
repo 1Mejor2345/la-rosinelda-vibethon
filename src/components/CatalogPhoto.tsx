@@ -5,10 +5,10 @@ import { useCallback, useState, type CSSProperties } from "react";
 import blobs from "@/db/blob-urls.json";
 
 export function CatalogPhoto({
-  src, alt = "", sizes, loading = "lazy", style,
+  src, alt, sizes, loading = "lazy", style,
 }: {
   src: string;
-  alt?: string;
+  alt: string;
   sizes: string;
   loading?: "eager" | "lazy";
   style?: CSSProperties;

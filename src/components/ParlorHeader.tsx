@@ -69,7 +69,7 @@ export function ParlorHeader({ english = false }: { english?: boolean }) {
       <div className="parlor-width parlor-nav">
         <div className="parlor-identity">
           <a href="#inicio" className="parlor-brand" aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}>
-            <RosineldaLogo variant="reverse" alt="" />
+            <RosineldaLogo variant="reverse" />
           </a>
           <Link className="nav-staff" href="/login" prefetch={false} hrefLang="es" aria-label={staff} title={staff}>
             <KeyRound size={15} aria-hidden="true" />

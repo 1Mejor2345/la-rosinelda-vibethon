@@ -29,12 +29,16 @@ test("las páginas del sitemap declaran sus canónicas y entregan la carta en el
           canonical: links('link[rel="canonical"]'),
           spanish: links('link[rel="alternate"][hreflang="es"]'),
           english: links('link[rel="alternate"][hreflang="en"]'),
+          missingAlt: Array.from(document.images)
+            .filter(image => !image.hasAttribute("alt") || !image.alt.trim())
+            .map(image => image.getAttribute("src")),
           dishes: document.querySelectorAll('[itemtype="https://schema.org/MenuSection"] [itemtype="https://schema.org/MenuItem"] [itemprop="name"]').length,
         };
       }, await response.text());
       expect(markup.canonical).toEqual([url]);
       expect(markup.spanish).toEqual([origin + pair[0]]);
       expect(markup.english).toEqual([origin + pair[1]]);
+      expect(markup.missingAlt, path).toEqual([]);
       expect(markup.robots).not.toMatch(/noindex|none/i);
       expect(markup.title).toContain("Ibarra");
       expect(markup.description).toBeTruthy();
@@ -43,4 +47,14 @@ test("las páginas del sitemap declaran sus canónicas y entregan la carta en el
     }
   }
   expect(titles.size).toBe(pagePairs.length * 2);
+});
+
+test("los textos de las fotos no duplican el nombre accesible del producto", async ({ page }) => {
+  for (const path of ["/", "/en"]) {
+    await page.goto(path);
+    const button = page.locator(".product-tile").first();
+    const name = await button.locator("strong").innerText();
+    await expect(button.locator("img")).toHaveAttribute("alt", name);
+    await expect(button).toHaveAccessibleName((await button.innerText()).replace(/\s+/g, " "));
+  }
 });

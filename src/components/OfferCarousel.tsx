@@ -133,7 +133,8 @@ export function OfferCarousel({ offers, products, english, onOpen }: {
                     <div className="offer-shadow" />
                     {slot !== "back" && <div className="offer-lift">
                       <div className={flavor ? "offer-cut" : "offer-photo"} data-photo={flavor}>
-                        <CatalogPhoto src={entry.imageUrl} sizes={flavor === "waffles" ? "(max-width: 700px) 75vw, 660px" : "(max-width: 700px) 105vw, 900px"} />
+                        <CatalogPhoto src={entry.imageUrl} alt={products.find(product => product.id === entry.productId)?.name ?? entry.title}
+                          sizes={flavor === "waffles" ? "(max-width: 700px) 75vw, 660px" : "(max-width: 700px) 105vw, 900px"} />
                       </div>
                     </div>}
                   </div>;

@@ -218,8 +218,8 @@ export function PublicStorefront({
                     aria-haspopup="dialog"
                     onClick={event => openDetail(p, event.currentTarget)}
                   >
-                    <span className="menu-thumb">
-                      <CatalogPhoto src={p.imageUrl}
+                    <span className="menu-thumb" aria-hidden="true">
+                      <CatalogPhoto src={p.imageUrl} alt={p.name}
                         sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px" />
                     </span>
                     <span className="menu-text">

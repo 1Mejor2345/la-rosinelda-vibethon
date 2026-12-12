@@ -33,7 +33,7 @@ export function ParlorFooter({ store, english = false }: { store: Store; english
           </a>}
         </div>
         <a className="footer-brand" href="#inicio" aria-label={english ? "La Rosinelda, back to top" : "La Rosinelda, volver al inicio"}>
-          <RosineldaLogo variant="reverse" alt="" />
+          <RosineldaLogo variant="reverse" />
         </a>
       </div>
     </footer>

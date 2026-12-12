@@ -22,7 +22,7 @@ export async function AlbumPage({ english = false, initialId }: { english?: bool
   const selected = items.find(item => item.id === initialId);
   return <div className={styles.page}>
     <header className={styles.bar}>
-      <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" alt="" /></a>
+      <a href={home} aria-label={english ? "La Rosinelda, home" : "La Rosinelda, inicio"}><RosineldaLogo variant="reverse" /></a>
       <div>
         <PickupCartLink english={english} compact />
         <a href={publicPages.gallery[other] + (selected ? "?pieza=" + encodeURIComponent(selected.id) : "")} lang={other} hrefLang={other}>

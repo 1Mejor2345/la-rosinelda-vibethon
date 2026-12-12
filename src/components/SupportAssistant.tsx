@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Route, X } from "lucide-react";
 import { RosiPortrait } from "./RosiPortrait";
+import avatar from "@/assets/rosi-avatar.webp";
 import { currentStorefrontSection, type StorefrontSection } from "./storefront-section";
 import "./support-assistant.css";
 
@@ -53,7 +54,7 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
           setIsOpen(true);
         }}
         className="help-launcher">
-        <RosiPortrait pose="gatita" width={44} height={44} />
+        <RosiPortrait pose="gatita" width={44} height={44} alt={english ? "Rosi, the ice cream cat" : "Rosi, la gatita de helado"} />
         <span className="rosi-launch-label">Chat</span>
       </button>
       <dialog ref={dialog} id="rosi-chat" aria-labelledby="rosi-chat-title" onClose={() => {
@@ -66,7 +67,8 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
         <div className="rosi-panel">
           <div className="flex shrink-0 items-center gap-2 bg-[var(--brand-red)] px-3 py-2 text-white sm:gap-3 sm:px-4">
-            <RosiPortrait pose="gatita" width={36} height={36} className="size-9 rounded-full bg-white object-contain" />
+            <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-white bg-contain bg-center bg-no-repeat"
+              style={{ backgroundImage: `url("${avatar.src}")` }} />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
             {page === "storefront" && <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
               <Route size={16} aria-hidden="true" />{english ? "Rosi’s tour" : "Guía de Rosi"}

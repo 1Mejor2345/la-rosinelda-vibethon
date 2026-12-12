@@ -11,12 +11,12 @@ import styles from "./album.module.css";
 function MediaCard({ item, onOpen, english }: { item: AlbumItem; onOpen: () => void; english: boolean }) {
   const isFilm = item.group === "videos";
   const seconds = Math.round(item.duration ?? 0);
-  return <button type="button" className={styles.card} aria-haspopup="dialog" id={item.id} onClick={onOpen}>
+  return <button type="button" className={styles.card} aria-haspopup="dialog" id={item.id} aria-labelledby={item.id + "-caption"} onClick={onOpen}>
     <span className={styles.frame}>
-      <Image src={item.preview} unoptimized width={item.width} height={item.height} alt="" loading="lazy" />
+      <Image src={item.preview} unoptimized width={item.width} height={item.height} alt={item.alt || item.title} loading="lazy" />
       {isFilm && <span className={styles.play}><Play size={18} fill="currentColor" aria-hidden="true" /></span>}
     </span>
-    <span className={styles.caption}><span className="sr-only">{isFilm ? (english ? "Play " : "Reproducir ") : (english ? "Enlarge " : "Ampliar ")}</span>{item.title}
+    <span id={item.id + "-caption"} className={styles.caption}><span className="sr-only">{isFilm ? (english ? "Play " : "Reproducir ") : (english ? "Enlarge " : "Ampliar ")}</span>{item.title}
       {isFilm && <small>{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</small>}
     </span>
   </button>;

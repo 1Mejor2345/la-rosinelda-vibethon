@@ -52,7 +52,7 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                   <h3 className={styles.cardHeading}><button type="button" className={styles.dish} aria-labelledby={"dish-" + product.id} aria-haspopup="dialog" onClick={event => {
                     trigger.current = event.currentTarget; setSelected(product);
                   }}>
-                    <span className={styles.photo}><CatalogPhoto src={product.imageUrl} sizes="(max-width: 560px) 44vw, (max-width: 1100px) 30vw, 275px" /></span>
+                    <span className={styles.photo}><CatalogPhoto src={product.imageUrl} alt={product.name} sizes="(max-width: 560px) 44vw, (max-width: 1100px) 30vw, 275px" /></span>
                     <span className={styles.dishTitle} id={"dish-" + product.id} itemProp="name">{product.name}</span>
                   </button></h3>
                   <p className={styles.description} itemProp="description">{product.description}</p>
