@@ -1,6 +1,7 @@
 import { createClient, type Client } from "@libsql/client";
 import { SCHEMA_SQL } from "./schema";
 import { MENU_ENGLISH_SQL } from "./menu-english";
+import { POS_REVISION_SQL } from "./catalog-revision";
 
 const globalForDb = globalThis as unknown as {
   __rosineldaClient?: Client;
@@ -8,7 +9,7 @@ const globalForDb = globalThis as unknown as {
   __rosineldaSchemaSql?: string;
 };
 
-const schemaSql = SCHEMA_SQL + MENU_ENGLISH_SQL;
+const schemaSql = SCHEMA_SQL + MENU_ENGLISH_SQL + POS_REVISION_SQL;
 
 export function getDbClient(): Client {
   if (!globalForDb.__rosineldaClient) {
@@ -50,7 +51,10 @@ export async function getTaxRateBps(client: Pick<Client, "execute">): Promise<nu
     sql: "SELECT value FROM settings WHERE key = 'iva_rate_bps'",
     args: [],
   });
-  const raw = res.rows[0]?.value;
+  return parseTaxRateBps(res.rows[0]?.value);
+}
+
+export function parseTaxRateBps(raw: unknown): number {
   if (raw == null) return 1500;
   const parsed = Number(raw);
   if (!Number.isFinite(parsed) || parsed < 0 || parsed > 3000) return 1500;

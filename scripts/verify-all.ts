@@ -34,7 +34,7 @@ async function run() {
   assert.equal(pubHtml.status, 200, "GET / debe devolver 200 sin login");
   const pubApi = await new HttpSession().req("/api/public");
   assert.equal(pubApi.status, 200, "GET /api/public debe devolver 200");
-  const pubProducts = pubApi.json.products as Array<{ id: number; name: string; priceCents: number; imageUrl: string }>;
+  const pubProducts = pubApi.json.products as Array<{ id: number; slug: string; name: string; priceCents: number; offerPercent: number; imageUrl: string }>;
   assert.ok(pubProducts.length >= 15, "Debe haber al menos 15 productos en sitio público");
   console.log(`✔ 1. Sitio público OK (${pubProducts.length} productos activos)`);
 
@@ -77,7 +77,8 @@ async function run() {
   console.log("✔ 3. Control de acceso por rol (403 Forbidden para Cajero) OK");
 
   // 4. Catálogo vivo: cambio de precio se refleja de inmediato en POS y Sitio Público
-  const targetProd = pubProducts[0];
+  const targetProd = pubProducts.find(product => product.offerPercent === 0);
+  assert.ok(targetProd, "La carta de prueba incluye un producto a precio regular");
   const origPrice = targetProd.priceCents;
   const tempPrice = origPrice + 100;
   const patchRes = await admin.req(`/api/products/${targetProd.id}`, {
@@ -301,6 +302,67 @@ async function run() {
   const tickets = (await admin.req("/api/support")).json.tickets as {id: number; status: string}[];
   assert.equal(tickets.find(t => t.id === ticket.json.ticketId)?.status, "resolved");
   console.log("✔ 11. Asistente de catálogo y consulta de demostración resuelta en administración");
+
+  // A mixed order keeps the advertised cone discount off the coffee, including after a promotion is edited.
+  const cone = pubProducts.find(p => p.slug === "cono-artesanal-doble");
+  const coffee = pubProducts.find(p => p.slug === "affogato-rosinelda");
+  assert.ok(cone && coffee && cone.offerPercent > 0 && coffee.offerPercent === 0);
+  const offers = pubApi.json.promotions as { id: number; productId: number; discountPercent: number }[];
+  const offer = offers.find(p => p.productId === cone.id && p.discountPercent === cone.offerPercent);
+  assert.ok(offer, "El descuento de caja corresponde a la oferta pública");
+  const coneUnit = Math.round(cone.priceCents * (100 - cone.offerPercent) / 100);
+  const discountedSub = coneUnit * 2 + coffee.priceCents;
+  const manualDiscount = Math.round(discountedSub * 0.1);
+  const mixedTaxable = discountedSub - manualDiscount;
+  const mixedTotal = mixedTaxable + Math.round(mixedTaxable * taxRate / 10000);
+  const mixedOrder = { items: [{productId: cone.id, quantity: 2}, {productId: coffee.id, quantity: 1}],
+    discountType: "percent", discountValue: 10, expectedTotalCents: mixedTotal,
+    payment: {method: "cash", receivedCents: mixedTotal + 100} };
+  const shiftedQuote = await cashier.req("/api/sales", { method: "POST", body: JSON.stringify({
+    ...mixedOrder, items: [{ ...mixedOrder.items[0], expectedListUnitPriceCents: cone.priceCents + 1 }, mixedOrder.items[1]],
+  }) });
+  assert.equal(shiftedQuote.status, 409, "Un total coincidente no autoriza cambios de precio por línea");
+  const mixed = await cashier.req("/api/sales", { method: "POST", body: JSON.stringify(mixedOrder) });
+  assert.equal(mixed.status, 201);
+  type ReceiptLine = { productId: number; unitPriceCents: number; lineTotalCents: number; listUnitPriceCents: number; offerPercent: number };
+  type Receipt = { id: number; subtotalCents: number; discountCents: number; totalCents: number; items: ReceiptLine[] };
+  const receipt = mixed.json.invoice as Receipt;
+  try {
+    assert.equal(receipt.subtotalCents, discountedSub);
+    assert.equal(receipt.discountCents, manualDiscount);
+    assert.equal(receipt.totalCents, mixedTotal);
+    assert.equal((mixed.json.payment as {changeCents: number}).changeCents, 100);
+    const [saleCone, saleCoffee] = receipt.items;
+    assert.equal(saleCone.offerPercent, cone.offerPercent);
+    assert.equal(saleCone.listUnitPriceCents, cone.priceCents);
+    assert.equal(saleCone.unitPriceCents, coneUnit);
+    assert.equal(saleCone.lineTotalCents, coneUnit * 2);
+    assert.equal(saleCoffee.unitPriceCents, coffee.priceCents);
+    assert.equal(saleCoffee.offerPercent, 0);
+
+    const activateOffer = (active: boolean) => admin.req("/api/promotions", { method: "PATCH",
+      body: JSON.stringify({id: offer.id, active}) });
+    assert.equal((await activateOffer(false)).status, 200);
+    try {
+      const stale = await cashier.req("/api/sales", { method: "POST", body: JSON.stringify(mixedOrder) });
+      assert.equal(stale.status, 409);
+      assert.equal(stale.json.code, "price_changed");
+      const detail = (await cashier.req(`/api/invoices/${receipt.id}`)).json.invoice as Receipt;
+      assert.deepEqual(detail.items, receipt.items, "El comprobante conserva los precios de la venta");
+      const invoices = (await cashier.req("/api/invoices")).json.invoices as Receipt[];
+      assert.deepEqual(invoices.find(inv => inv.id === receipt.id)?.items, receipt.items);
+      const catalog = (await cashier.req("/api/products?activeOnly=1")).json.products as typeof pubProducts;
+      assert.equal(catalog.find(p => p.id === cone.id)?.offerPercent, 0);
+    } finally {
+      assert.equal((await activateOffer(true)).status, 200);
+    }
+  } finally {
+    assert.equal((await admin.req(`/api/invoices/${receipt.id}/void`, {
+      method: "POST", body: JSON.stringify({reason: "Fin de la prueba de promoción mixta"}),
+    })).status, 200);
+  }
+  assert.deepEqual(stockById((await admin.req("/api/inventory")).json.supplies as typeof invListBefore), stockById(invListBefore));
+  console.log("✔ 12. Oferta por producto, pedido mixto, descuento adicional, factura histórica y anulación");
 
   console.log("\n✅ TODAS LAS VERIFICACIONES E2E PASARON AL 100 %\n");
 }

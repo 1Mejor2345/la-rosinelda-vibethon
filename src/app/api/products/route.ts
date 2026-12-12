@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDb } from "@/db/client";
 import { requireAdmin, requireAuth } from "@/lib/auth";
-import { loadProductsWithRecipes } from "@/lib/catalog";
+import { getPosCatalog, loadProductsWithRecipes } from "@/lib/catalog";
 import { nowIso } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +25,12 @@ export async function GET(req: Request) {
     const activeOnly = searchParams.get("activeOnly") === "1";
     const auth = activeOnly ? await requireAuth() : await requireAdmin();
     if ("response" in auth) return auth.response;
+    if (activeOnly) {
+      const previous = req.headers.get("if-none-match")?.match(/^"pos-(\d+)"$/)?.[1];
+      const snapshot = await getPosCatalog(previous);
+      const headers = { "Cache-Control": "private, no-store", ETag: `"pos-${snapshot?.revision ?? previous}"` };
+      return snapshot ? NextResponse.json(snapshot, { headers }) : new Response(null, { status: 304, headers });
+    }
     const products = await loadProductsWithRecipes(activeOnly);
     return NextResponse.json({ products });
   } catch (err) {

@@ -69,6 +69,19 @@ CREATE TABLE IF NOT EXISTS promotions (
   updated_at TEXT NOT NULL
 );
 
+-- Only update the original demo descriptions. Preserve promotions edited by the shop.
+UPDATE promotions SET subtitle = 'El descuento se aplica automáticamente al cono doble en caja.',
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+WHERE product_id = (SELECT id FROM products WHERE slug = 'cono-artesanal-doble')
+  AND title = 'Cono Artesanal Doble' AND badge = 'CONO DE LA CASA' AND discount_percent = 20
+  AND subtitle = 'Pide el descuento en caja al elegir tu cono doble.';
+
+UPDATE promotions SET subtitle = 'El descuento se aplica al waffle. Puedes añadir un affogato a precio de carta.',
+  updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+WHERE product_id = (SELECT id FROM products WHERE slug = 'waffle-fresas-helado')
+  AND title = 'Tarde de Waffle y Café' AND badge = 'COMBO TARDE' AND discount_percent = 15
+  AND subtitle = 'Acompaña tu Waffle con Helado junto a un Affogato recién preparado.';
+
 CREATE TABLE IF NOT EXISTS sequences (
   name TEXT PRIMARY KEY,
   current_value INTEGER NOT NULL DEFAULT 0
@@ -101,6 +114,15 @@ CREATE TABLE IF NOT EXISTS sale_items (
   line_total_cents INTEGER NOT NULL,
   notes TEXT NOT NULL DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS sale_item_offers (
+  sale_item_id INTEGER PRIMARY KEY REFERENCES sale_items(id) ON DELETE CASCADE,
+  list_unit_price_cents INTEGER NOT NULL CHECK (list_unit_price_cents >= 0),
+  discount_percent INTEGER NOT NULL CHECK (discount_percent BETWEEN 1 AND 100)
+);
+
+CREATE INDEX IF NOT EXISTS idx_promotions_active_product
+ON promotions(product_id, discount_percent) WHERE active = 1;
 
 CREATE TABLE IF NOT EXISTS sale_consumptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

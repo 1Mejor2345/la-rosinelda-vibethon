@@ -53,6 +53,8 @@ INSERT OR IGNORE INTO menu_english (source_text, english_text) VALUES
   ('Fresas frescas de temporada con nuestra clásica crema dulce.', 'Fresh seasonal strawberries with our classic sweet cream.'),
   ('Tradición Copa Rosinelda', 'The Original Rosinelda Sundae'),
   ('Tarde de Waffle y Café', 'Waffle & Coffee Afternoon'),
+  ('El descuento se aplica automáticamente al cono doble en caja.', 'The double cone discount is applied automatically at checkout.'),
+  ('El descuento se aplica al waffle. Puedes añadir un affogato a precio de carta.', 'The discount applies to the waffle. Add an affogato at its regular menu price.'),
   ('Pide el descuento en caja al elegir tu cono doble.', 'Ask for the discount at the counter when you order a double cone.'),
   ('Nuestra receta insignia desde 1988 con fruta fresca del día y chantilly.', 'Our signature recipe since 1988, with fresh fruit and whipped cream.'),
   ('Acompaña tu Waffle con Helado junto a un Affogato recién preparado.', 'Pair your waffle and ice cream with a freshly brewed affogato.'),

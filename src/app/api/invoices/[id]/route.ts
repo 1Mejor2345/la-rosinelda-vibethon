@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDb } from "@/db/client";
 import { requireAuth } from "@/lib/auth";
+import { invoiceItem, invoiceItemsSql } from "@/lib/invoice-items";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +35,7 @@ export async function GET(
     }
 
     const itemsRes = await db.execute({
-      sql: "SELECT product_id, product_name, quantity, unit_price_cents, line_total_cents, notes FROM sale_items WHERE sale_id = ?",
+      sql: invoiceItemsSql + " WHERE si.sale_id = ? ORDER BY si.id",
       args: [Number(row.sale_id)],
     });
 
@@ -61,14 +62,7 @@ export async function GET(
         voidedAt: row.voided_at ? String(row.voided_at) : null,
         issuedAt: String(row.issued_at),
         cashierName: row.cashier_name ? String(row.cashier_name) : "Cajero",
-        items: itemsRes.rows.map((it) => ({
-          productId: Number(it.product_id),
-          name: String(it.product_name),
-          quantity: Number(it.quantity),
-          unitPriceCents: Number(it.unit_price_cents),
-          lineTotalCents: Number(it.line_total_cents),
-          notes: String(it.notes || ""),
-        })),
+        items: itemsRes.rows.map(invoiceItem),
       },
     });
   } catch (err) {

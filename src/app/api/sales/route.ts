@@ -3,7 +3,9 @@ import type { Transaction } from "@libsql/client";
 import { NextResponse } from "next/server";
 import { ensureDb, getTaxRateBps } from "@/db/client";
 import { requireAuth } from "@/lib/auth";
-import { computeOrderTotals, type DiscountType } from "@/lib/money";
+import { computeOrderTotals, saleUnitPrice, type DiscountType } from "@/lib/money";
+import { offerPercentSql } from "@/lib/catalog";
+import { saveSaleItem, type SaleLine } from "@/lib/invoice-items";
 import { nowIso } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
@@ -50,10 +52,13 @@ interface CheckoutItemInput {
   productId: number;
   quantity: number;
   notes?: string;
+  expectedListUnitPriceCents?: number;
+  expectedOfferPercent?: number;
 }
 
 interface CheckoutInput {
   expectedTotalCents?: number;
+  expectedTaxRateBps?: number;
   items?: CheckoutItemInput[];
   discountType?: DiscountType;
   discountValue?: number;
@@ -99,28 +104,23 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
   const uniqueIds = Array.from(new Set(cleanItems.map((i) => i.productId)));
   const placeholders = uniqueIds.map(() => "?").join(",");
   const prodRes = await db.execute({
-    sql: `SELECT id, name, price_cents, active FROM products WHERE id IN (${placeholders})`,
+    sql: `SELECT id, name, price_cents, active, ${offerPercentSql} AS offer_percent
+          FROM products WHERE id IN (${placeholders})`,
     args: uniqueIds,
   });
 
-  const prodMap = new Map<number, { id: number; name: string; priceCents: number; active: boolean }>();
+  const prodMap = new Map<number, { id: number; name: string; priceCents: number; offerPercent: number; active: boolean }>();
   for (const p of prodRes.rows) {
     prodMap.set(Number(p.id), {
       id: Number(p.id),
       name: String(p.name),
       priceCents: Number(p.price_cents),
+      offerPercent: Number(p.offer_percent),
       active: Number(p.active) === 1,
     });
   }
 
-  const resolvedLines: Array<{
-    productId: number;
-    name: string;
-    quantity: number;
-    unitPriceCents: number;
-    lineTotalCents: number;
-    notes: string;
-  }> = [];
+  const resolvedLines: SaleLine[] = [];
 
   for (const it of cleanItems) {
     const p = prodMap.get(it.productId);
@@ -133,25 +133,34 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
         { status: 409 }
       );
     }
+    const unitPriceCents = saleUnitPrice(p);
     resolvedLines.push({
       productId: p.id,
       name: p.name,
       quantity: it.quantity,
-      unitPriceCents: p.priceCents,
-      lineTotalCents: p.priceCents * it.quantity,
+      unitPriceCents,
+      listUnitPriceCents: p.priceCents,
+      offerPercent: p.offerPercent,
+      lineTotalCents: unitPriceCents * it.quantity,
       notes: it.notes,
     });
   }
 
   const totals = computeOrderTotals({
-    lines: resolvedLines.map((l) => ({ unitPriceCents: l.unitPriceCents, quantity: l.quantity })),
+    lines: resolvedLines,
     discountType: body.discountType || "none",
     discountValue: body.discountValue || 0,
     taxRateBps,
   });
 
-  if (body.expectedTotalCents !== undefined && body.expectedTotalCents !== totals.totalCents) {
-    return NextResponse.json({ error: "Cambió el importe del pedido. Revisa el nuevo total antes de cobrar.", code: "price_changed", taxRateBps }, { status: 409 });
+  const lineChanged = resolvedLines.some((line, index) => {
+    const quote = rawItems[index];
+    return (quote.expectedListUnitPriceCents !== undefined && quote.expectedListUnitPriceCents !== line.listUnitPriceCents)
+      || (quote.expectedOfferPercent !== undefined && quote.expectedOfferPercent !== line.offerPercent);
+  });
+  if (lineChanged || (body.expectedTotalCents !== undefined && body.expectedTotalCents !== totals.totalCents)
+      || (body.expectedTaxRateBps !== undefined && body.expectedTaxRateBps !== taxRateBps)) {
+    return NextResponse.json({ error: "Cambió el precio, la promoción o el IVA. Revisa el pedido antes de cobrar.", code: "price_changed", taxRateBps }, { status: 409 });
   }
 
   // Validación de recetas/stock antes de simular el cobro
@@ -277,20 +286,8 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
   });
   const saleId = Number(saleRes.lastInsertRowid);
 
-  for (const l of resolvedLines) {
-    await db.execute({
-      sql: `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_cents, line_total_cents, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        saleId,
-        l.productId,
-        l.name,
-        l.quantity,
-        l.unitPriceCents,
-        l.lineTotalCents,
-        l.notes,
-      ],
-    });
+  for (const line of resolvedLines) {
+    await saveSaleItem(db, saleId, line);
   }
 
   // Secuencia atómica de facturación

@@ -747,13 +747,16 @@ export function CatalogManager({
               className="w-full rounded-xl border px-3 py-2 text-xs"
               style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
             >
-              <option value="">Ninguno</option>
+              <option value="">Ninguno · anuncio informativo</option>
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name} ({formatUsd(p.priceCents)})
                 </option>
               ))}
             </select>
+            <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>
+              Caja aplica el mayor descuento activo de cada producto vinculado.
+            </p>
           </div>
           <label className="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
             <input type="checkbox" checked={promoActive} onChange={(e) => setPromoActive(e.target.checked)} />

@@ -1,6 +1,6 @@
 import { getCatalogImageUrl } from "@/lib/catalog-image";
 import type { ResultSet } from "@libsql/client";
-import { ensureDb } from "@/db/client";
+import { ensureDb, parseTaxRateBps } from "@/db/client";
 import { getEcuadorTodayBoundsIso } from "./time";
 
 export interface RecipeItemDto {
@@ -18,6 +18,7 @@ export interface ProductDto {
   category: string;
   description: string;
   priceCents: number;
+  offerPercent: number;
   imageUrl: string;
   active: boolean;
   featured: boolean;
@@ -26,8 +27,13 @@ export interface ProductDto {
   updatedAt: string;
 }
 
+// Use the best active product offer in both the catalog and the payment transaction.
+export const offerPercentSql = `COALESCE((SELECT MAX(discount_percent) FROM promotions
+  WHERE active = 1 AND product_id = products.id), 0)`;
+
 function productQuery(activeOnly: boolean) {
-  return `SELECT id, slug, name, category, description, price_cents, image_url, active, featured, updated_at
+  return `SELECT id, slug, name, category, description, price_cents, image_url, active, featured, updated_at,
+                 ${offerPercentSql} AS offer_percent
           FROM products
           ${activeOnly ? "WHERE active = 1" : ""}
           ORDER BY featured DESC, category ASC, name ASC`;
@@ -70,6 +76,7 @@ function productsWithRecipes(prodRes: ResultSet, recRes: ResultSet): ProductDto[
       category: String(p.category),
       description: String(p.description),
       priceCents: Number(p.price_cents),
+      offerPercent: Number(p.offer_percent),
       imageUrl: getCatalogImageUrl(p.image_url),
       active: Number(p.active) === 1,
       featured: Number(p.featured) === 1,
@@ -84,6 +91,33 @@ export async function loadProductsWithRecipes(activeOnly = false): Promise<Produ
   const db = await ensureDb();
   const [products, recipes] = await db.batch([productQuery(activeOnly), recipeQuery], "read");
   return productsWithRecipes(products, recipes);
+}
+
+const posRevisionQuery = "SELECT value FROM settings WHERE key = 'pos_catalog_revision'";
+
+export interface PosCatalog {
+  products: ProductDto[];
+  taxRateBps: number;
+  revision: string;
+}
+
+export function getPosCatalog(): Promise<PosCatalog>;
+export function getPosCatalog(previousRevision: string | undefined): Promise<PosCatalog | null>;
+export async function getPosCatalog(previousRevision?: string): Promise<PosCatalog | null> {
+  const db = await ensureDb();
+  if (previousRevision) {
+    const revision = await db.execute(posRevisionQuery);
+    if (String(revision.rows[0].value) === previousRevision) return null;
+  }
+  // Read prices, available stock, tax and their version from the same snapshot.
+  const [products, recipes, tax, revision] = await db.batch([
+    productQuery(true), recipeQuery, "SELECT value FROM settings WHERE key = 'iva_rate_bps'", posRevisionQuery,
+  ], "read");
+  return {
+    products: productsWithRecipes(products, recipes),
+    taxRateBps: parseTaxRateBps(tax.rows[0]?.value),
+    revision: String(revision.rows[0].value),
+  };
 }
 
 export async function getPublicCatalogData() {
@@ -138,6 +172,7 @@ export async function getPublicCatalogData() {
       description: product.description,
       category: product.category,
       priceCents: product.priceCents,
+      offerPercent: product.offerPercent,
       imageUrl: product.imageUrl,
       featured: product.featured,
       maxProducible: product.maxProducible,

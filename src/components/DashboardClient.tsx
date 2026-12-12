@@ -184,7 +184,7 @@ export function DashboardClient({
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
               Ventas de hoy
             </p>
-            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-berry)" }}>
+            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-berry-ink)" }}>
               {formatUsd(data.kpis.todaySalesCents)}
             </p>
           </div>
@@ -193,7 +193,7 @@ export function DashboardClient({
             <p className="text-xs font-bold" style={{ color: "var(--text-muted)" }}>
               Facturas vigentes
             </p>
-            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-royal)" }}>
+            <p className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1" style={{ color: "var(--brand-royal-ink)" }}>
               {data.kpis.completedCount}
             </p>
             <p className="text-[11px] mt-0.5" style={{ color: "var(--text-muted)" }}>
@@ -216,7 +216,7 @@ export function DashboardClient({
             </p>
             <p
               className="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1"
-              style={{ color: data.lowStockSupplies.length > 0 ? "#dc2626" : "#15803d" }}
+              style={{ color: data.lowStockSupplies.length > 0 ? "var(--brand-berry-ink)" : "light-dark(#166534, #86efac)" }}
             >
               {data.lowStockSupplies.length}
             </p>
@@ -231,7 +231,7 @@ export function DashboardClient({
           >
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm flex items-center gap-2">
-                <Receipt className="w-4 h-4" style={{ color: "var(--brand-royal)" }} />
+                <Receipt className="w-4 h-4" style={{ color: "var(--brand-royal-ink)" }} />
                 Ventas por forma de pago
               </h2>
               <span className="text-xs font-extrabold tabular-nums">
@@ -242,9 +242,9 @@ export function DashboardClient({
             <div data-tour="payments" className="space-y-3">
               {(
                 [
-                  ["Efectivo", data.paymentBreakdown.cash, Banknote, "#61340E"],
-                  ["Tarjeta (simulada)", data.paymentBreakdown.card, CreditCard, "#7DCBE3"],
-                  ["Transferencia", data.paymentBreakdown.transfer, Landmark, "#BB1F34"],
+                  ["Efectivo", data.paymentBreakdown.cash, Banknote, "var(--brand-royal-ink)"],
+                  ["Tarjeta (simulada)", data.paymentBreakdown.card, CreditCard, "var(--brand-sky-ink)"],
+                  ["Transferencia", data.paymentBreakdown.transfer, Landmark, "var(--brand-berry-ink)"],
                 ] as const
               ).map(([label, stat, Icon, barColor]) => {
                 const pct = data.kpis.todaySalesCents > 0 ? Math.round((stat.totalCents / totalDay) * 100) : 0;
@@ -268,7 +268,7 @@ export function DashboardClient({
             {/* Configuración rápida IVA */}
             <div data-tour="tax" className="pt-4 border-t space-y-2" style={{ borderColor: "var(--border-subtle)" }}>
               <h3 className="text-xs font-bold flex items-center gap-1.5">
-                <Settings2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
+                <Settings2 className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />
                 IVA aplicado en caja
               </h3>
               {isAdmin ? (
@@ -310,7 +310,7 @@ export function DashboardClient({
           >
             <div className="flex items-center justify-between">
               <h2 className="font-bold text-sm flex items-center gap-2">
-                <TrendingUp className="w-4 h-4" style={{ color: "var(--brand-berry)" }} />
+                <TrendingUp className="w-4 h-4" style={{ color: "var(--brand-berry-ink)" }} />
                 Ventas por hora en Ibarra
               </h2>
               {data.iceCreamOfTheDay && (
@@ -318,7 +318,7 @@ export function DashboardClient({
                   className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold"
                   style={{ backgroundColor: "var(--mango-soft)", color: "var(--brand-cacao-ink)" }}
                 >
-                  <Flame className="w-3.5 h-3.5" style={{ color: "var(--brand-berry)" }} />
+                  <Flame className="w-3.5 h-3.5" style={{ color: "var(--brand-berry-ink)" }} />
                   Estrella: {data.iceCreamOfTheDay.name}
                 </span>
               )}
@@ -357,6 +357,7 @@ export function DashboardClient({
             style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
           >
             <h2 className="font-bold text-sm">Productos más vendidos</h2>
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>Importes con ofertas aplicadas, antes de IVA y descuentos adicionales al pedido.</p>
             <div className="space-y-2.5">
               {data.topProducts.map((p, idx) => (
                 <div
@@ -365,7 +366,7 @@ export function DashboardClient({
                   style={{ borderColor: "var(--border-subtle)", backgroundColor: "var(--bg-page)" }}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-6 text-center text-xs font-extrabold" style={{ color: "var(--brand-berry)" }}>
+                    <span className="w-6 text-center text-xs font-extrabold" style={{ color: "var(--brand-berry-ink)" }}>
                       #{idx + 1}
                     </span>
                     <Image unoptimized width={80} height={64} src={p.imageUrl} alt={p.name} className="w-10 h-8 rounded-lg object-cover shrink-0" />
@@ -376,7 +377,7 @@ export function DashboardClient({
                       </p>
                     </div>
                   </div>
-                  <span className="text-xs font-extrabold tabular-nums" style={{ color: "var(--brand-royal)" }}>
+                  <span className="text-xs font-extrabold tabular-nums" style={{ color: "var(--brand-royal-ink)" }}>
                     {formatUsd(p.revenueCents)}
                   </span>
                 </div>
@@ -397,7 +398,7 @@ export function DashboardClient({
               <Link
                 href="/admin/inventario"
                 className="text-xs font-bold underline"
-                style={{ color: "var(--brand-royal)" }}
+                style={{ color: "var(--brand-royal-ink)" }}
               >
                 Ir a Inventario
               </Link>

@@ -32,6 +32,8 @@ export interface InvoiceViewData {
     name: string;
     quantity: number;
     unitPriceCents: number;
+    offerPercent?: number;
+    listUnitPriceCents?: number;
     lineTotalCents: number;
     notes?: string;
   }>;
@@ -163,6 +165,11 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                     <td className="py-2 font-bold tabular-nums">{it.quantity}</td>
                     <td className="py-2">
                       <span className="font-semibold">{it.name}</span>
+                      {!!it.offerPercent && it.listUnitPriceCents !== undefined && (
+                        <span className="block text-[11px]" style={{ color: "var(--brand-berry-ink)" }}>
+                          Oferta −{it.offerPercent} % · Precio regular {formatUsd(it.listUnitPriceCents)}
+                        </span>
+                      )}
                       {it.notes && (
                         <span className="block text-[11px]" style={{ color: "var(--text-muted)" }}>
                           {it.notes}
@@ -183,7 +190,7 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
               </div>
               {invoice.discountCents > 0 && (
                 <div className="flex justify-between" style={{ color: "var(--brand-berry)" }}>
-                  <span>Descuento</span>
+                  <span>Descuento al pedido</span>
                   <span className="tabular-nums font-semibold">-{formatUsd(invoice.discountCents)}</span>
                 </div>
               )}

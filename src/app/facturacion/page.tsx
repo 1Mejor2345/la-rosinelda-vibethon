@@ -2,6 +2,7 @@ import React from "react";
 import { redirect } from "next/navigation";
 import { ensureDb } from "@/db/client";
 import { getSession } from "@/lib/auth";
+import { groupInvoiceItems, recentInvoiceItemsSql } from "@/lib/invoice-items";
 import { InvoicesClient, type InvoiceRecord, type PaymentAttemptRecord } from "@/components/InvoicesClient";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +12,7 @@ export default async function FacturacionPage() {
   if (!session) redirect("/login");
 
   const db = await ensureDb();
-  const [invRes, itemsRes, payRes] = await Promise.all([
-    db.execute(
+  const [invRes, itemsRes, payRes] = await db.batch([
       `SELECT i.*, p.received_cents, p.change_cents, p.reference, p.card_last4,
               u.name AS cashier_name, vu.name AS voided_by_name
        FROM invoices i
@@ -21,36 +21,17 @@ export default async function FacturacionPage() {
        LEFT JOIN users u ON u.id = s.cashier_id
        LEFT JOIN users vu ON vu.id = i.voided_by
        ORDER BY i.id DESC
-       LIMIT 150`
-    ),
-    db.execute(
-      `SELECT sale_id, product_name, quantity, unit_price_cents, line_total_cents, notes
-       FROM sale_items
-       ORDER BY id ASC`
-    ),
-    db.execute(
+       LIMIT 150`,
+    recentInvoiceItemsSql,
       `SELECT p.*, i.invoice_number, u.name AS cashier_name
        FROM payments p
        LEFT JOIN invoices i ON i.sale_id = p.sale_id
        LEFT JOIN users u ON u.id = p.cashier_id
        ORDER BY p.created_at DESC, p.id DESC
-       LIMIT 60`
-    ),
-  ]);
+       LIMIT 60`,
+  ], "read");
 
-  const itemsMap = new Map<number, InvoiceRecord["items"]>();
-  for (const r of itemsRes.rows) {
-    const sid = Number(r.sale_id);
-    const list = itemsMap.get(sid) || [];
-    list.push({
-      name: String(r.product_name),
-      quantity: Number(r.quantity),
-      unitPriceCents: Number(r.unit_price_cents),
-      lineTotalCents: Number(r.line_total_cents),
-      notes: String(r.notes || ""),
-    });
-    itemsMap.set(sid, list);
-  }
+  const itemsMap = groupInvoiceItems(itemsRes.rows);
 
   const invoices: InvoiceRecord[] = invRes.rows.map((r) => ({
     id: Number(r.id),

@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { ensureDb } from "./client";
 import { hashPassword } from "../lib/auth";
-import { computeOrderTotals } from "../lib/money";
+import { computeOrderTotals, saleUnitPrice } from "../lib/money";
+import { saveSaleItem } from "../lib/invoice-items";
+import { offerPercentSql } from "../lib/catalog";
 import { nowIso } from "../lib/time";
 
 function loadBlobMap(): Record<string, string> {
@@ -389,7 +391,7 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
     const promos = [
       {
         title: "Cono Artesanal Doble",
-        subtitle: "Pide el descuento en caja al elegir tu cono doble.",
+        subtitle: "El descuento se aplica automáticamente al cono doble en caja.",
         badge: "CONO DE LA CASA",
         discount: 20,
         productId: conoId,
@@ -405,7 +407,7 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       },
       {
         title: "Tarde de Waffle y Café",
-        subtitle: "Acompaña tu Waffle con Helado junto a un Affogato recién preparado.",
+        subtitle: "El descuento se aplica al waffle. Puedes añadir un affogato a precio de carta.",
         badge: "COMBO TARDE",
         discount: 15,
         productId: waffleId,
@@ -427,7 +429,7 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
           WHERE title = ? AND subtitle = ? AND badge = ? AND discount_percent = 20
             AND product_id = (SELECT id FROM products WHERE slug = 'cono-artesanal-doble')`,
     args: [
-      "Cono Artesanal Doble", "Pide el descuento en caja al elegir tu cono doble.", "CONO DE LA CASA", now,
+      "Cono Artesanal Doble", "El descuento se aplica automáticamente al cono doble en caja.", "CONO DE LA CASA", now,
       "2x1 en Cono Artesanal Doble", "Todos los jueves en nuestro local de Ibarra con sabores 100 % naturales.", "JUEVES DE CONOS",
     ],
   });
@@ -486,16 +488,20 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
       },
     ];
 
+    const priced = await db.execute(`SELECT id, ${offerPercentSql} AS percent FROM products`);
+    const offers = new Map(priced.rows.map(row => [Number(row.id), Number(row.percent)]));
     for (const order of demoOrders) {
-      const lines = order.slugs
-        .map(([slug, qty]) => {
-          const p = productBySlug.get(slug);
-          return p ? { product: p, qty } : null;
-        })
-        .filter((x): x is { product: { id: number; priceCents: number; name: string }; qty: number } => Boolean(x));
+      const lines = order.slugs.flatMap(([slug, quantity]) => {
+        const p = productBySlug.get(slug);
+        if (!p) return [];
+        const offerPercent = offers.get(p.id) ?? 0;
+        const unitPriceCents = saleUnitPrice({ priceCents: p.priceCents, offerPercent });
+        return [{ productId: p.id, name: p.name, quantity, listUnitPriceCents: p.priceCents,
+          offerPercent, unitPriceCents, lineTotalCents: unitPriceCents * quantity, notes: "" }];
+      });
 
       const totals = computeOrderTotals({
-        lines: lines.map((l) => ({ unitPriceCents: l.product.priceCents, quantity: l.qty })),
+        lines,
         discountType: "none",
         discountValue: 0,
         taxRateBps: 1500,
@@ -556,19 +562,15 @@ export async function seedDatabase(): Promise<{ seeded: boolean }> {
         });
 
         const consumeMap = new Map<number, number>();
-        for (const l of lines) {
-          await tx.execute({
-            sql: `INSERT INTO sale_items (sale_id, product_id, product_name, quantity, unit_price_cents, line_total_cents, notes)
-                  VALUES (?, ?, ?, ?, ?, ?, '')`,
-            args: [saleId, l.product.id, l.product.name, l.qty, l.product.priceCents, l.product.priceCents * l.qty],
-          });
+        for (const line of lines) {
+          await saveSaleItem(tx, saleId, line);
           const recRows = await tx.execute({
             sql: "SELECT supply_id, qty_required FROM product_recipes WHERE product_id = ?",
-            args: [l.product.id],
+            args: [line.productId],
           });
           for (const rr of recRows.rows) {
             const sId = Number(rr.supply_id);
-            const qtyConsumed = Number(rr.qty_required) * l.qty;
+            const qtyConsumed = Number(rr.qty_required) * line.quantity;
             consumeMap.set(sId, (consumeMap.get(sId) || 0) + qtyConsumed);
           }
         }

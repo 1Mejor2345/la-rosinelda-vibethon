@@ -3,7 +3,7 @@
 import Image from "next/image";
 import "./checkout.css";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Banknote,
@@ -23,8 +23,8 @@ import {
 import { AppShell, type NavUser } from "./AppShell";
 import { InvoiceModal, type InvoiceViewData } from "./InvoiceModal";
 import { CATEGORIES } from "@/db/schema";
-import { computeOrderTotals, dollarsToCents, formatUsd, type DiscountType } from "@/lib/money";
-import type { ProductDto } from "@/lib/catalog";
+import { computeOrderTotals, dollarsToCents, formatUsd, saleUnitPrice, type DiscountType } from "@/lib/money";
+import type { PosCatalog, ProductDto } from "@/lib/catalog";
 
 interface CartLine {
   product: ProductDto;
@@ -34,13 +34,16 @@ interface CartLine {
 
 interface PosTerminalProps {
   user: NavUser;
-  initialProducts: ProductDto[];
-  taxRateBps: number;
+  initialCatalog: PosCatalog;
 }
 
-export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: PosTerminalProps) {
-  const [taxRateBps, setTaxRate] = useState(initialRate);
-  const [products, setProducts] = useState<ProductDto[]>(initialProducts);
+export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
+  const [taxRateBps, setTaxRate] = useState(initialCatalog.taxRateBps);
+  const [products, setProducts] = useState(initialCatalog.products);
+  const revision = useRef(initialCatalog.revision);
+  const [refreshTick, setRefreshTick] = useState(0);
+  const [syncError, setSyncError] = useState(false);
+  const [orderNotice, setOrderNotice] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
@@ -96,18 +99,79 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
   const [selFlavorIds, setSelFlavorIds] = useState<number[]>([]);
   const [selToppingIds, setSelToppingIds] = useState<number[]>([]);
 
-  const reloadProducts = async () => {
-    const res = await fetch("/api/products?activeOnly=1");
-    if (res.ok) {
-      const data = await res.json();
-      const updated: ProductDto[] = data.products;
-      setProducts(updated);
-      setCart(lines => lines.flatMap(line => {
-        const live = updated.find(p => p.id === line.product.id);
-        return live && live.maxProducible > 0 ? [{ ...line, product: live, quantity: Math.min(line.quantity, live.maxProducible) }] : [];
-      }));
+  const applyCatalog = useEffectEvent((snapshot: PosCatalog) => {
+    // An ambiguous network result must keep its exact original order and idempotency key.
+    if (busyRef.current || attempt.current) return;
+    const byId = new Map(snapshot.products.map(product => [product.id, product]));
+    const changes: string[] = [];
+    const nextCart = cart.flatMap(line => {
+      const product = byId.get(line.product.id);
+      if (!product || !product.maxProducible) {
+        changes.push(`${line.product.name} ya no está disponible`);
+        return [];
+      }
+      const quantity = Math.min(line.quantity, product.maxProducible);
+      if (quantity < line.quantity) changes.push(`${product.name}: quedan ${quantity}`);
+      if (product.priceCents !== line.product.priceCents) changes.push(`${product.name}: cambió el precio`);
+      if (product.offerPercent !== line.product.offerPercent) changes.push(`${product.name}: cambió la promoción`);
+      return [{ ...line, product, quantity }];
+    });
+    if (cart.length && snapshot.taxRateBps !== taxRateBps) changes.push(`IVA actualizado al ${snapshot.taxRateBps / 100} %`);
+    revision.current = snapshot.revision;
+    setProducts(snapshot.products);
+    setTaxRate(snapshot.taxRateBps);
+    setCart(nextCart);
+    if (changes.length) {
+      const message = changes.join(". ") + ". Revisa el pedido antes de cobrar.";
+      setOrderNotice(message);
+      if (payDialogRef.current?.open) {
+        setDeclined(false);
+        setReviewOrder(true);
+        setPayError(message);
+      }
     }
-  };
+  });
+
+  useEffect(() => {
+    let disposed = false;
+    let request: AbortController | undefined;
+    async function refresh() {
+      if (document.hidden || request || busyRef.current || attempt.current) return;
+      request = new AbortController();
+      const deadline = window.setTimeout(() => request?.abort(), 10000);
+      try {
+        const res = await fetch("/api/products?activeOnly=1", {
+          cache: "no-store",
+          headers: { "If-None-Match": `"pos-${revision.current}"` },
+          signal: request.signal,
+        });
+        if (res.status !== 304 && !res.ok) throw new Error("Catálogo de caja no disponible");
+        if (res.status !== 304) {
+          const snapshot: PosCatalog = await res.json();
+          if (!disposed) applyCatalog(snapshot);
+        }
+        if (!disposed) setSyncError(false);
+      } catch {
+        if (!disposed) setSyncError(true);
+      } finally {
+        window.clearTimeout(deadline);
+        request = undefined;
+      }
+    }
+    void refresh();
+    const timer = window.setInterval(refresh, 2000);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      disposed = true;
+      request?.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [refreshTick]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -153,7 +217,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
   const totals = useMemo(
     () =>
       computeOrderTotals({
-        lines: cart.map((l) => ({ unitPriceCents: l.product.priceCents, quantity: l.quantity })),
+        lines: cart.map((l) => ({ unitPriceCents: saleUnitPrice(l.product), quantity: l.quantity })),
         discountType,
         discountValue: discountValueNum,
         taxRateBps,
@@ -181,6 +245,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
   };
 
   const openCheckout = () => {
+    setOrderNotice("");
     setPayError("");
     setDeclined(false);
     setReviewOrder(false);
@@ -200,9 +265,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
       if (!attempt.current) {
         const body = JSON.stringify({
           expectedTotalCents: totals.totalCents,
+          expectedTaxRateBps: taxRateBps,
           items: cart.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
+            expectedListUnitPriceCents: l.product.priceCents,
+            expectedOfferPercent: l.product.offerPercent,
             notes: l.notes || "",
           })),
           discountType,
@@ -238,7 +306,6 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
           if ([409, 404].includes(res.status)) {
             setReviewOrder(true);
             if (typeof data.taxRateBps === "number") setTaxRate(data.taxRateBps);
-            await reloadProducts().catch(() => {});
           }
         }
         return;
@@ -246,6 +313,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
 
       payDialogRef.current?.close();
       setCart([]);
+      setOrderNotice("");
       setConsumerFinal(true);
       setCustomerName("");
       setCustomerIdNumber("");
@@ -261,17 +329,20 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
         cardLast4: data.payment.cardLast4,
         status: "issued",
       });
-      void reloadProducts().catch(() => {});
     } catch {
       setUnconfirmed(true);
       setPayError("Falta la respuesta de caja. Comprueba el mismo intento para recuperar su resultado.");
     } finally {
       busyRef.current = false;
       setSubmitting(false);
+      if (!attempt.current) setRefreshTick(tick => tick + 1);
     }
   };
 
   const cartItemsCount = cart.reduce((acc, l) => acc + l.quantity, 0);
+  const orderUpdate = orderNotice && (
+    <p role="status" className="mb-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm">{orderNotice}</p>
+  );
 
   const ticket = (
     <>
@@ -284,7 +355,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
           {cart.length > 0 && (
             <button
               type="button"
-              onClick={() => setCart([])}
+              onClick={() => { setCart([]); setOrderNotice(""); }}
               className="text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
               style={{ color: "var(--text-muted)" }}
             >
@@ -305,6 +376,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
         </div>
       </div>
 
+      {mobileCartOpen && orderUpdate}
       {cart.length === 0 ? (
         <p className="py-8 text-center text-xs" style={{ color: "var(--text-muted)" }}>
           Elige un producto de la carta para empezar.
@@ -320,7 +392,8 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
               <div className="min-w-0">
                 <p className="text-xs font-bold truncate">{line.product.name}</p>
                 <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
-                  {formatUsd(line.product.priceCents)} c/u
+                  {formatUsd(saleUnitPrice(line.product))} c/u
+                  {line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
@@ -345,7 +418,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <span className="w-14 text-right text-xs font-extrabold tabular-nums">
-                  {formatUsd(line.product.priceCents * line.quantity)}
+                  {formatUsd(saleUnitPrice(line.product) * line.quantity)}
                 </span>
               </div>
             </div>
@@ -396,7 +469,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
 
       {/* Descuento */}
       <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-        <span className="text-xs font-bold block">Descuento</span>
+        <span className="text-xs font-bold block">Descuento adicional al pedido</span>
         <div className="grid grid-cols-3 gap-1.5">
           {(
             [
@@ -446,7 +519,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
         </div>
         {totals.discountCents > 0 && (
           <div className="flex justify-between" style={{ color: "var(--brand-berry-ink)" }}>
-            <span>Descuento</span>
+            <span>Descuento al pedido</span>
             <span className="tabular-nums font-bold">-{formatUsd(totals.discountCents)}</span>
           </div>
         )}
@@ -477,6 +550,8 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
 
   return (
     <AppShell user={user}>
+      {syncError && <p role="status" className="mb-3 text-sm">Conexión con el catálogo interrumpida. La caja volverá a comprobar los precios.</p>}
+      {!mobileCartOpen && orderUpdate}
       {unconfirmed && (
         <div className="checkout-recover" role="status">
           <span>Hay un cobro pendiente de confirmación.</span>
@@ -534,7 +609,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                       }}
                     >
                       <span>{b.name}</span>
-                      <span className="tabular-nums font-bold">{formatUsd(b.priceCents)}</span>
+                      <span className="tabular-nums font-bold">{formatUsd(saleUnitPrice(b))}{b.offerPercent > 0 && ` (−${b.offerPercent} %)`}</span>
                     </button>
                   ))}
                 </div>
@@ -561,7 +636,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                         }}
                       >
                         <span>{f.name}</span>
-                        <span className="tabular-nums font-bold">+{formatUsd(f.priceCents)}</span>
+                        <span className="tabular-nums font-bold">+{formatUsd(saleUnitPrice(f))}{f.offerPercent > 0 && ` (−${f.offerPercent} %)`}</span>
                       </button>
                     );
                   })}
@@ -589,7 +664,7 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                         }}
                       >
                         <span>{t.name}</span>
-                        <span className="tabular-nums font-bold">+{formatUsd(t.priceCents)}</span>
+                        <span className="tabular-nums font-bold">+{formatUsd(saleUnitPrice(t))}{t.offerPercent > 0 && ` (−${t.offerPercent} %)`}</span>
                       </button>
                     );
                   })}
@@ -691,7 +766,12 @@ export function PosTerminal({ user, initialProducts, taxRateBps: initialRate }: 
                       <div className="p-3">
                         <p className="text-xs sm:text-sm font-bold leading-snug line-clamp-1">{p.name}</p>
                         <p className="text-sm font-extrabold tabular-nums mt-0.5" style={{ color: "var(--brand-royal-ink)" }}>
-                          {formatUsd(p.priceCents)}
+                          {formatUsd(saleUnitPrice(p))}
+                          {p.offerPercent > 0 && (
+                            <span className="ml-1.5 inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: "var(--brand-berry-ink)" }}>
+                              <del>{formatUsd(p.priceCents)}</del> −{p.offerPercent} %
+                            </span>
+                          )}
                         </p>
                       </div>
                     </button>

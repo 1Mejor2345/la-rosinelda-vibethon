@@ -20,6 +20,12 @@
 }
 .workroom button:enabled, .wr-login button:enabled { cursor: pointer; }
 .workroom button:disabled, .wr-login button:disabled { cursor: default; }
+@media (pointer: coarse), (max-width: 760px) {
+  .wr-main :where(button, select, input:not([type="checkbox"], [type="radio"], [type="file"])) {
+    min-height: 44px;
+  }
+  .wr-main button[aria-label] { min-width: 44px; }
+}
 .workroom { display: flex; }
 .wr-column { min-width: 0; flex: 1; }
 .wr-sidebar, .wr-drawer:modal {

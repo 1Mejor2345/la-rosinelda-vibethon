@@ -23,6 +23,10 @@ export interface OrderLineInput {
   quantity: number;
 }
 
+export function saleUnitPrice({ priceCents, offerPercent = 0 }: { priceCents: number; offerPercent?: number }): number {
+  return Math.round((priceCents * (100 - offerPercent)) / 100);
+}
+
 export type DiscountType = "none" | "percent" | "fixed";
 
 export interface OrderTotals {

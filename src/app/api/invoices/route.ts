@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { ensureDb } from "@/db/client";
 import { requireAuth } from "@/lib/auth";
+import { groupInvoiceItems, recentInvoiceItemsSql } from "@/lib/invoice-items";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export async function GET(req: Request) {
     const q = (searchParams.get("q") || "").trim().toLowerCase();
 
     const db = await ensureDb();
-    const invRes = await db.execute(
+    const [invRes, itemsRes] = await db.batch([
       `SELECT i.*, p.received_cents, p.change_cents, p.reference, p.card_last4,
               u.name AS cashier_name, vu.name AS voided_by_name
        FROM invoices i
@@ -24,40 +25,10 @@ export async function GET(req: Request) {
        LEFT JOIN users u ON u.id = s.cashier_id
        LEFT JOIN users vu ON vu.id = i.voided_by
        ORDER BY i.id DESC
-       LIMIT 150`
-    );
-
-    const itemsRes = await db.execute(
-      `SELECT sale_id, product_id, product_name, quantity, unit_price_cents, line_total_cents, notes
-       FROM sale_items
-       ORDER BY id ASC`
-    );
-
-    const itemsBySale = new Map<
-      number,
-      Array<{
-        productId: number;
-        name: string;
-        quantity: number;
-        unitPriceCents: number;
-        lineTotalCents: number;
-        notes: string;
-      }>
-    >();
-
-    for (const row of itemsRes.rows) {
-      const sid = Number(row.sale_id);
-      const list = itemsBySale.get(sid) || [];
-      list.push({
-        productId: Number(row.product_id),
-        name: String(row.product_name),
-        quantity: Number(row.quantity),
-        unitPriceCents: Number(row.unit_price_cents),
-        lineTotalCents: Number(row.line_total_cents),
-        notes: String(row.notes || ""),
-      });
-      itemsBySale.set(sid, list);
-    }
+       LIMIT 150`,
+      recentInvoiceItemsSql,
+    ], "read");
+    const itemsBySale = groupInvoiceItems(itemsRes.rows);
 
     const filtered = invRes.rows
       .map((r) => ({
