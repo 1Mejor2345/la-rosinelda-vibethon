@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
 import Link from "next/link";
 import { CatalogPhoto } from "./CatalogPhoto";
 import dynamic from "next/dynamic";
@@ -44,6 +44,57 @@ export function PublicStorefront({
   iceCreamOfTheDay,
   english = false,
 }: Omit<Storefront, "store"> & { ivaRateBps: number; english?: boolean }) {
+  const [detail, setDetail] = useState<Product | null>(null);
+  const detailTrigger = useRef<HTMLElement | null>(null);
+
+  const products = allProducts.filter(isMenuProduct);
+  const featuredOffers = ["waffle-fresas-helado", "copa-rosinelda", "cono-artesanal-doble"].flatMap(slug => {
+    const product = products.find(item => item.slug === slug);
+    const offer = promotions.find(item => item.productId === product?.id);
+    return offer ? [offer] : [];
+  });
+  const orderedOffers = [...featuredOffers, ...promotions.filter(offer => !featuredOffers.includes(offer))];
+  function openDetail(p: Product, trigger = document.activeElement) {
+    detailTrigger.current = trigger instanceof HTMLElement ? trigger : null;
+    setDetail(p);
+  }
+  function closeDetail() {
+    setDetail(null);
+    const trigger = detailTrigger.current;
+    if (!trigger) return;
+    trigger.focus({ preventScroll: true });
+    // Native dialog focus restoration can leave the tapped card underneath the mobile dock.
+    const dock = document.getElementById("parlor-main-nav");
+    const top = document.querySelector(".parlor-header")?.getBoundingClientRect().bottom ?? 0;
+    const bottom = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
+    const rect = trigger.getBoundingClientRect();
+    if (rect.top < top || rect.bottom > bottom) {
+      window.scrollBy({ top: rect.top + rect.height / 2 - (top + bottom) / 2, behavior: "instant" });
+    }
+  }
+  return (
+    <>
+      <MenuPreview english={english} allProducts={allProducts} products={products}
+        iceCreamOfTheDay={iceCreamOfTheDay} openDetail={openDetail} />
+      <Suspense fallback={null}>
+        <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
+      </Suspense>
+      {detail && <ProductDialog key={detail.id} product={detail} products={allProducts} english={english} onClose={closeDetail} />}
+    </>
+  );
+}
+
+// Changing categories, swiping and measuring a new page size only update the menu.
+function MenuPreview({ english, allProducts, products, iceCreamOfTheDay, openDetail }: {
+  english: boolean;
+  allProducts: Product[];
+  products: Product[];
+  iceCreamOfTheDay: Storefront["iceCreamOfTheDay"];
+  openDetail: (product: Product, trigger?: Element | null) => void;
+}) {
   const [category, setCategory] = useState("all");
   const [firstProduct, setFirstProduct] = useState(0);
   const [pageDirection, setPageDirection] = useState<"next" | "previous">();
@@ -51,10 +102,7 @@ export function PublicStorefront({
   const menuList = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
-  const [detail, setDetail] = useState<Product | null>(null);
-  const detailTrigger = useRef<HTMLElement | null>(null);
 
-  const products = allProducts.filter(isMenuProduct);
   const vessel = builderVessel(category, allProducts);
   const categories = menuCategories(english).filter((c) =>
     products.some((p) => p.category === c.id) || !!builderVessel(c.id, allProducts),
@@ -70,12 +118,6 @@ export function PublicStorefront({
   const signatures = houseSlugs.flatMap((slug) =>
     products.filter((product) => product.slug === slug),
   );
-  const featuredOffers = ["waffle-fresas-helado", "copa-rosinelda", "cono-artesanal-doble"].flatMap(slug => {
-    const product = products.find(item => item.slug === slug);
-    const offer = promotions.find(item => item.productId === product?.id);
-    return offer ? [offer] : [];
-  });
-  const orderedOffers = [...featuredOffers, ...promotions.filter(offer => !featuredOffers.includes(offer))];
   const filtered =
     category === "all"
       ? [
@@ -99,7 +141,7 @@ export function PublicStorefront({
     const measure = () => {
       const columns = measureMenu(list);
       if (columns) setColumnCount(columns);
-      if (heading && title && pick && order) {
+      if (columns && columns >= 3 && heading && title && pick && order) {
         // Keep the three natural widths independent of the current row.
         // A longer product name or a font change can move the pick as well.
         const gap = parseFloat(getComputedStyle(heading).columnGap);
@@ -161,24 +203,6 @@ export function PublicStorefront({
     if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.4) {
       swiped.current = true;
       changePage(dx < 0 ? 1 : -1);
-    }
-  }
-  function openDetail(p: Product, trigger = document.activeElement) {
-    detailTrigger.current = trigger instanceof HTMLElement ? trigger : null;
-    setDetail(p);
-  }
-  function closeDetail() {
-    setDetail(null);
-    const trigger = detailTrigger.current;
-    if (!trigger) return;
-    trigger.focus({ preventScroll: true });
-    // Native dialog focus restoration can leave the tapped card underneath the mobile dock.
-    const dock = document.getElementById("parlor-main-nav");
-    const top = document.querySelector(".parlor-header")?.getBoundingClientRect().bottom ?? 0;
-    const bottom = dock && getComputedStyle(dock).position === "fixed" ? dock.getBoundingClientRect().top : innerHeight;
-    const rect = trigger.getBoundingClientRect();
-    if (rect.top < top || rect.bottom > bottom) {
-      window.scrollBy({ top: rect.top + rect.height / 2 - (top + bottom) / 2, behavior: "instant" });
     }
   }
   return (
@@ -283,9 +307,6 @@ export function PublicStorefront({
             {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
           </span>
         </section>
-        <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
-        <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
-      {detail && <ProductDialog key={detail.id} product={detail} products={allProducts} english={english} onClose={closeDetail} />}
     </>
   );
 }
