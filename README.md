@@ -13,6 +13,18 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
+El [guion de demostración](DEMO.md) propone dos ventas, una por la web y otra en el mostrador. Incluye los tiempos, el recorrido de los ocho módulos y las cantidades para contrastar con las facturas.
+
+### Seguir un pedido con Rosi
+
+1. En la tienda, confirma el pago simulado y pulsa **Seguir mi pedido**. También puedes desplegar el QR. Si compras en caja, escanea el QR impreso en el comprobante. El icono de recibo de la portada recupera el último pedido web mientras conserves su confirmación.
+2. Abre **Cocina** en otra pantalla con el perfil Caja. El pedido aparece con el código web o las últimas cuatro cifras de la factura. Cuando esté preparado, pulsa **Marcar listo**. El cliente ve **Listo para retirar** y el código que debe mostrar en el local.
+3. Comprueba el código, entrega el pedido y pulsa **Marcar entregado**. El mismo enlace permite calificar de una a cinco estrellas una sola vez. En **Resumen de ventas**, pulsa **Actualizar cifras** para ver el promedio y el número de calificaciones recibidas hoy en Ecuador. Una factura anulada queda fuera del cálculo.
+
+Con la página visible, cliente y cocina consultan los cambios cada tres segundos durante la preparación y la espera de recogida. Al recuperar la conexión o volver a la pestaña, consultan de nuevo. El seguimiento funciona dentro de la página, sin solicitar permisos de notificación.
+
+El QR es privado. Quien tenga el enlace puede ver ese pedido y enviar su única calificación tras la entrega. Evita mostrarlo en la grabación pública. Para probar con dos dispositivos usa el dominio de producción, porque un QR generado en localhost apunta al propio dispositivo. La reimpresión recupera el enlace original de cada compra nueva. Los comprobantes anteriores conservan un QR de demostración sin seguimiento.
+
 En «Arma tu helado», elige cono, copa de vidrio, vaso para llevar o banana split con un guineo entero. Cada base incluye la primera bola. Puedes sumar hasta dos bolas extra y añadir fresas, banano en rodajas, cacao, chantilly, queso rallado o un barquillo tubular. El precio se actualiza al elegir cada ingrediente. La caja y la tienda calculan el precio y consumen las mismas recetas, incluida la primera bola.
 
 En «Todo» aparecen primero los productos con video. En escritorio se muestran ocho especialidades por página en dos filas. Las flechas laterales y el gesto horizontal permiten pasar de página. Al abrir una ficha, el clip se reproduce sin sonido y en bucle. Usa las flechas o desliza para recorrer las fotos. Con movimiento reducido, el video espera a que pulses reproducir.
@@ -220,11 +232,20 @@ erDiagram
         TEXT pickup_code UK
     }
     sales ||--o| pickup_orders : "identifica_recogida"
+    order_tracking {
+        INTEGER sale_id PK, FK
+        TEXT token UK
+        INTEGER rating
+        TEXT rated_at
+    }
+    sales ||--o| order_tracking : "permite_seguimiento"
     supplies ||--o{ inventory_movements : "traza"
     invoices |o--o{ inventory_movements : "origina"
     users |o--o{ inventory_movements : "registra"
     users |o--o{ invoices : "anula"
 ```
+
+`order_tracking` vincula cada venta nueva con una clave aleatoria y su calificación. El estado se lee siempre de `sales`. El navegador obtiene la clave del fragmento del enlace y la envía en la cabecera de autorización a `/api/tracking`. La consulta devuelve solo el código, el estado, los productos y la calificación. Omite datos de pago, identidad y notas libres de caja. El registro de la calificación comprueba en una sola escritura que la venta esté vigente y entregada y que aún no tenga voto.
 
 Si coinciden varias ofertas de producto, se aplica el mayor porcentaje vigente. La caja redondea el precio unitario en oferta al centavo y luego multiplica por la cantidad. Un descuento adicional del cajero se aplica sobre el subtotal resultante antes del IVA. La factura conserva el importe cobrado y los datos de la oferta aunque luego cambie la carta. La revisión del catálogo en `settings` se actualiza dentro de la misma transacción que modifica los datos de caja.
 
