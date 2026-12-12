@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Check, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ShowOrderQR } from "./ShowOrderQR";
+import { trackingPath } from "@/lib/tracking-link";
+import { orderLabels, useOrderStatus } from "./use-order-status";
 import {
   beginPickup, changePickupQuantity, dismissPickupReceipt, finishPickup, pickupCount,
   pickupLineKey, usePickupCart, type PickupLine, type PickupPayment,
@@ -12,6 +15,18 @@ import { coneScoops, ingredientsFor, quoteSundae } from "@/lib/sundae-order";
 import { isMenuProduct } from "@/lib/menu-products";
 import type { GalleryProduct } from "./ProductDialog";
 import styles from "./full-menu.module.css";
+
+function ReceiptTracking({ token, code, english }: { token: string; code: string; english: boolean }) {
+  const { order, error } = useOrderStatus(token);
+  const href = trackingPath(token, english);
+  return <div className={styles.tracking}>
+    <p role="status">{error
+      ? (english ? "Unable to check the order status." : "No pudimos consultar el estado.")
+      : order ? orderLabels(english)[order.status] : (english ? "Checking your order…" : "Consultando tu pedido…")}</p>
+    <a href={href} className={styles.pay}>{english ? "Track my order" : "Seguir mi pedido"} <ArrowRight size={18} aria-hidden="true" /></a>
+    <ShowOrderQR href={href} code={code} english={english} />
+  </div>;
+}
 
 function quoteCart(lines: PickupLine[], products: GalleryProduct[]) {
   const byId = new Map(products.map(product => [product.id, product]));
@@ -97,7 +112,8 @@ export function PickupCheckout({ products, taxRateBps, english }: {
       const result = await res.json();
       if (res.ok && result.ok && typeof result.pickupCode === "string" && typeof result.invoiceNumber === "string" && Number.isSafeInteger(result.totalCents)) {
         focusReceipt.current = true;
-        finishPickup(attempt.key, { pickupCode: result.pickupCode, invoiceNumber: result.invoiceNumber, totalCents: result.totalCents });
+        finishPickup(attempt.key, { pickupCode: result.pickupCode, invoiceNumber: result.invoiceNumber,
+          totalCents: result.totalCents, trackingToken: result.trackingToken });
         refreshCatalog(() => router.refresh());
       } else if ([400, 402, 409].includes(res.status)) {
         finishPickup(attempt.key);
@@ -133,6 +149,8 @@ export function PickupCheckout({ products, taxRateBps, english }: {
       <h3 ref={receiptHeading} tabIndex={-1}>{t("Pedido de prueba confirmado", "Demo order confirmed")}</h3>
       <p>{t("Código de recogida", "Pickup code")}</p><strong className={styles.pickupCode}>{cart.receipt.pickupCode}</strong>
       <p>{t("Comprobante", "Receipt")} {cart.receipt.invoiceNumber} · {formatUsd(cart.receipt.totalCents)}</p>
+      {cart.receipt.trackingToken && <ReceiptTracking key={cart.receipt.trackingToken} token={cart.receipt.trackingToken}
+        code={cart.receipt.pickupCode} english={english} />}
       <a href="#categorias" className={styles.more} onClick={() => { dismissPickupReceipt(); setMessage(""); }}>{t("Hacer otro pedido", "Start another order")} <ArrowRight size={16} /></a>
     </div> : !qty ? <div className={styles.empty}>
       <p>{t("¿Qué se te antoja?", "What are you craving?")}</p>

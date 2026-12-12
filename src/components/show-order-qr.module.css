@@ -1,0 +1,20 @@
+.trigger {
+  display: inline-flex; min-height: 44px; align-items: center; gap: .45rem; cursor: pointer;
+  font-size: .9rem; font-weight: 700; color: light-dark(#96172b, #ffacb2);
+}
+.trigger:hover { text-decoration: underline; }
+.modal { margin: auto; padding: 0; border-radius: 1.4rem; width: min(92vw, 22rem); max-height: 95dvh; }
+.modal > div { padding: 1.6rem 1rem; display: grid; gap: .5rem; justify-items: center; text-align: center; }
+.modal button { position: absolute; inset: .4rem .4rem auto auto; min-width: 44px; min-height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
+.modal strong { font: 700 1.8rem/1 var(--font-display), sans-serif; }
+.modal p { font-size: .9rem; line-height: 1.35; max-width: 30ch; }
+.modal svg[role=img] { width: min(100%, 18rem, 65dvh); }
+@media (max-height: 460px) and (min-width: 540px) {
+  .modal { width: min(94vw, 34rem); }
+  .modal > div { grid-template-columns: 1fr 1fr; align-content: center; padding-block: .85rem; }
+  .modal svg[role=img] { grid-area: 1 / 1 / 4 / 2; }
+  .modal p:first-of-type { align-self: end; }
+}
+@media print {
+  .trigger, .modal { display: none !important; }
+}

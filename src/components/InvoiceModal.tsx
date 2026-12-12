@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
-
-import React, { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
+import React, { useEffect, useRef } from "react";
+import OrderQR from "./OrderQR";
+import { ShowOrderQR } from "./ShowOrderQR";
+import { trackingPath } from "@/lib/tracking-link";
 import { Printer, X } from "lucide-react";
 import { RosineldaLogo } from "./RosineldaLogo";
 import { formatUsd } from "@/lib/money";
@@ -12,6 +12,8 @@ import { formatEcuadorDateTime } from "@/lib/time";
 export interface InvoiceViewData {
   id: number;
   invoiceNumber: string;
+  trackingToken?: string | null;
+  pickupCode?: string | null;
   customerName: string;
   customerIdNumber: string;
   subtotalCents: number;
@@ -52,17 +54,14 @@ interface InvoiceModalProps {
 
 export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  const [qrUrl, setQrUrl] = useState<string>("");
+  const tracking = invoice?.trackingToken && invoice.status !== "voided" ? trackingPath(invoice.trackingToken) : null;
 
   useEffect(() => {
     const dlg = dialogRef.current;
     if (!dlg) return;
     if (invoice && !dlg.open) {
       dlg.showModal();
-      const payload = `LA-ROSINELDA|${invoice.invoiceNumber}|${invoice.customerIdNumber}|${formatUsd(invoice.totalCents)}|DEMO`;
-      QRCode.toDataURL(payload, { width: 132, margin: 1 })
-        .then(setQrUrl)
-        .catch(() => setQrUrl(""));
+      dlg.querySelector("#printable-invoice")?.scrollTo(0, 0);
     } else if (!invoice && dlg.open) {
       dlg.close();
     }
@@ -221,14 +220,25 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
               )}
             </div>
 
-            {qrUrl && (
-              <div className="pt-2 flex flex-col items-center gap-1 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-                <Image unoptimized width={132} height={132} src={qrUrl} alt="Código QR de comprobante demo" className="w-24 h-24 rounded-lg bg-white p-1" />
-                <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>
-                  ¡Gracias por visitar La Rosinelda!
-                </span>
+            {tracking ? (
+              <div className="flex flex-wrap items-center justify-center gap-3 border-t pt-3 break-inside-avoid"
+                style={{ borderColor: "var(--border-subtle)" }}>
+                <OrderQR value={tracking} label="QR de seguimiento del pedido" size={164} />
+                <div className="flex-1 min-w-40">
+                  <p className="text-xs font-bold">Código de recogida</p>
+                  <p className="font-display text-2xl">{invoice.pickupCode || invoice.invoiceNumber.slice(-4)}</p>
+                  <p className="text-xs">Escanea para saber cuándo retirar tu pedido y calificar la atención.</p>
+                  <div className="no-print flex flex-wrap gap-x-3">
+                    <ShowOrderQR href={tracking} code={invoice.pickupCode || invoice.invoiceNumber.slice(-4)} enlarge />
+                    <a href={tracking} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center min-h-11 text-xs font-bold underline underline-offset-4">Seguir mi pedido</a>
+                  </div>
+                </div>
               </div>
-            )}
+            ) : invoice.status !== "voided" && <div className="grid justify-items-center">
+              <OrderQR value={`LA-ROSINELDA|${invoice.invoiceNumber}|${formatUsd(invoice.totalCents)}|DEMO`}
+                label="Código QR de comprobante demo" size={112} />
+            </div>}
           </div>
         </div>
       )}

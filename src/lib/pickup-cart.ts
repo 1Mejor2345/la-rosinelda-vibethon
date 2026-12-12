@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { isTrackingToken } from "./tracking-link";
 import { positiveId, validSundae, type SundaeSelection } from "./sundae-order";
 
 export type PickupLine = {
@@ -17,7 +18,7 @@ export type PickupRequest = {
   expectedTaxRateBps: number;
   payment: PickupPayment;
 };
-export type PickupReceipt = { pickupCode: string; invoiceNumber: string; totalCents: number };
+export type PickupReceipt = { pickupCode: string; invoiceNumber: string; totalCents: number; trackingToken?: string };
 type Attempt = { key: string; body: PickupRequest };
 type Cart = { lines: PickupLine[]; revision?: string; attempt?: Attempt; receipt?: PickupReceipt };
 
@@ -35,6 +36,7 @@ function validSavedCart(cart: Cart) {
   if (!cart || !Array.isArray(cart.lines) || cart.lines.length > 20 ||
     !cart.lines.every(validLine) || pickupCount(cart.lines) > 24) return false;
   if (cart.receipt && (typeof cart.receipt.pickupCode !== "string" ||
+    (cart.receipt.trackingToken !== undefined && !isTrackingToken(cart.receipt.trackingToken)) ||
     typeof cart.receipt.invoiceNumber !== "string" || !Number.isSafeInteger(cart.receipt.totalCents))) return false;
   if (!cart.attempt) return true;
   const { key, body } = cart.attempt;

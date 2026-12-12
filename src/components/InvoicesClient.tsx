@@ -47,6 +47,23 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
   const [methodFilter, setMethodFilter] = useState("");
   const [query, setQuery] = useState("");
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceViewData | null>(null);
+  const [opening, setOpening] = useState<number | null>(null);
+  const [openError, setOpenError] = useState(false);
+
+  async function openReceipt(id: number) {
+    if (opening !== null) return;
+    setOpening(id);
+    setOpenError(false);
+    try {
+      const response = await fetch(`/api/invoices/${id}`, { cache: "no-store", signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error();
+      setSelectedInvoice((await response.json()).invoice);
+    } catch {
+      setOpenError(true);
+    } finally {
+      setOpening(null);
+    }
+  }
 
   const voidDialogRef = useRef<HTMLDialogElement>(null);
   const [voidTarget, setVoidTarget] = useState<InvoiceRecord | null>(null);
@@ -115,6 +132,7 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
   return (
     <AppShell user={user}>
       <div className="space-y-5">
+        {openError && <p className="wr-error" role="alert">No se pudo abrir el comprobante. Vuelve a intentarlo.</p>}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold">Facturación</h1>
@@ -246,12 +264,12 @@ export function InvoicesClient({ user, initialInvoices, initialPayments }: Invoi
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={() => setSelectedInvoice(inv)}
+                            onClick={() => openReceipt(inv.id)} disabled={opening !== null}
                             className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 font-bold border cursor-pointer"
                             style={{ borderColor: "var(--border-subtle)" }}
                           >
                             <Eye className="w-3.5 h-3.5" />
-                            Ver / Imprimir
+                            {opening === inv.id ? "Abriendo…" : "Ver / Imprimir"}
                           </button>
                           {inv.status === "issued" && user.role === "admin" && (
                             <button

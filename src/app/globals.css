@@ -282,28 +282,50 @@ dialog::backdrop {
   }
 }
 
-/* Impresión limpia de facturas / tickets */
+/* Print only the open receipt. Hidden workroom panels would still add pages. */
 @media print {
-  body * {
-    visibility: hidden !important;
+  html:has(#printable-invoice),
+  body:has(#printable-invoice) {
+    display: block;
+    overflow: visible;
+    color-scheme: light !important;
+    background: white;
   }
-  #printable-invoice,
-  #printable-invoice * {
-    visibility: visible !important;
-  }
-  #printable-invoice {
-    position: fixed !important;
-    inset: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 16px !important;
-    background: #ffffff !important;
-    color: #111111 !important;
-    box-shadow: none !important;
-    border: none !important;
-  }
+  body:has(#printable-invoice) :not(:has(#printable-invoice), #printable-invoice, #printable-invoice *),
+  dialog:has(#printable-invoice)::backdrop,
   .no-print {
     display: none !important;
   }
+  body :has(#printable-invoice):not(dialog) {
+    display: contents !important;
+  }
+  /* A fixed modal repeats on each sheet and clips long orders. */
+  dialog:has(#printable-invoice) {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: white;
+  }
+  #printable-invoice {
+    --text-muted: #61340e;
+    --brand-royal-ink: #61340e;
+    --brand-berry-ink: #99162e;
+    --border-subtle: #d9c090;
+    overflow: visible;
+    padding: 16px;
+    color: #111;
+  }
+  #printable-invoice :is(th, td) { padding-block: .25rem; }
+  #printable-invoice tr,
+  #printable-invoice > div {
+    break-inside: avoid;
+  }
+  #printable-invoice > table + div { break-after: avoid; }
 }

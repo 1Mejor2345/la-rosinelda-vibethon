@@ -11,7 +11,8 @@ import { usePickupCart } from "@/lib/pickup-cart";
 
 export function ParlorHeader({ english = false }: { english?: boolean }) {
   const [active, setActive] = useState("");
-  const hasOrder = usePickupCart().lines.length > 0;
+  const cart = usePickupCart();
+  const hasOrder = cart.lines.length > 0 || !!cart.receipt?.trackingToken;
   useEffect(() => {
     let frame = 0;
     function update() {

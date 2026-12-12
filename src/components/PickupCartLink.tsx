@@ -1,6 +1,7 @@
 "use client";
 
-import { ShoppingBag } from "lucide-react";
+import { ReceiptText, ShoppingBag } from "lucide-react";
+import { trackingPath } from "@/lib/tracking-link";
 import { pickupCount, usePickupCart } from "@/lib/pickup-cart";
 import { publicPages } from "@/lib/public-seo";
 import styles from "./pickup-link.module.css";
@@ -8,7 +9,14 @@ import styles from "./pickup-link.module.css";
 export function PickupCartLink({ english = false, compact = false, local = false }: {
   english?: boolean; compact?: boolean; local?: boolean;
 }) {
-  const quantity = pickupCount(usePickupCart().lines);
+  const cart = usePickupCart();
+  const quantity = pickupCount(cart.lines);
+  if (compact && cart.receipt?.trackingToken) {
+    const label = english ? "Track my order" : "Seguir mi pedido";
+    return <a className={styles.link} href={trackingPath(cart.receipt.trackingToken, english)} aria-label={label} title={label}>
+      <ReceiptText size={20} aria-hidden="true" />
+    </a>;
+  }
   const label = english ? "Your order" : "Tu pedido";
   const units = english ? (quantity === 1 ? "item" : "items") : (quantity === 1 ? "artículo" : "artículos");
   return <a className={styles.link} href={(local ? "" : publicPages.menu[english ? "en" : "es"]) + "#pedido"}

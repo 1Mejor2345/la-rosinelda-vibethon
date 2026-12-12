@@ -116,6 +116,8 @@
 .done { display: grid; gap: .48rem; }
 .confirmIcon { display: grid; place-content: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--brand-yellow); color: #432c13; }
 .pickupCode { font-size: 1.7rem; letter-spacing: .025em; color: var(--berry); }
+.tracking { display: grid; gap: .4rem; margin-top: .4rem; border-block: 1px dashed var(--rule); padding: .8rem 0 .2rem; }
+.tracking p { font-weight: 700; color: var(--ink); }
 @media (min-width: 881px) and (min-height: 630px) {
   .checkout { position: sticky; top: 5.1rem; max-height: calc(100dvh - 10rem); }
 }
