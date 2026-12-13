@@ -2,12 +2,13 @@ import { Suspense } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { ParlorHeader } from "./ParlorHeader";
 import { SupportAssistant } from "./SupportAssistant";
-import { ParlorFilm } from "./ParlorFilm";
+import { Specialties } from "./Specialties";
 import { ParlorVisit } from "./ParlorVisit";
 import { AlbumPreview } from "./AlbumPreview";
 import { ParlorFooter } from "./ParlorFooter";
 import { CategoryStrip } from "./CategoryStrip";
 import "./storefront.css";
+import "./copa-en-rojo.css";
 import { getPublicCatalogData } from "@/lib/catalog";
 import { PublicStorefront } from "@/components/PublicStorefront";
 import { englishCatalog } from "@/lib/english-catalog";
@@ -19,33 +20,38 @@ export function StorefrontPage({ english = false }: { english?: boolean }) {
   const catalog = getPublicCatalogData();
   const localized = english ? catalog.then(englishCatalog) : catalog;
   return (
-    <div className="parlor" id="inicio">
+    <div className="parlor casa-rosinelda" id="inicio">
       <a className="parlor-skip" href="#catalogo">{english ? "Skip to menu" : "Saltar a la carta"}</a>
       <ParlorHeader english={english} />
       <main>
-        <section id="portada" className="parlor-hero">
+        <section id="portada" className="parlor-hero copa-roja">
           <div className="hero-copy">
-            <p className="hero-origin">
-              <span aria-hidden="true" /> {english ? "Ice cream in Ibarra" : "Heladería de Ibarra"}
+            <p className="origin-line">
+              <span aria-hidden="true" />
+              {english ? "Ibarra, Ecuador · Since 1988" : "Ibarra, Ecuador · Desde 1988"}
+              <span aria-hidden="true" />
             </p>
             <h1>
-              {english ? "The joy" : "El placer"}
-              <br />
-              {english ? "of a scoop" : "de saborear"}
+              <span>{english ? "The joy" : "El placer"}
+                <svg className="sign-flare" aria-hidden="true" viewBox="0 0 88 80">
+                  <path d="M8 44 Q21 -7 33 3 Q45 10 8 44 M27 52 Q73 6 80 21 Q89 34 27 52 M40 67 Q87 54 85 68 Q84 81 40 67"/>
+                </svg>
+              </span>{" "}
+              <span>{english ? "of a scoop" : "de saborear"}</span>
             </h1>
             <p className="hero-intro">
-              {english ? "Ice cream sundaes, fresh fruit and coffee. Get a taste of our house specialties, one spoonful at a time." : "Copas de helado, fruta fresca y café. Los sabores de nuestra casa, desde la primera cucharada."}
+              {english ? "Artisan ice cream, fresh fruit & coffee" : "Helado artesanal, fruta fresca y café"}
             </p>
             <div className="hero-actions">
               <a className="scoop-button" href="#catalogo">
-                {english ? "Browse the menu" : "Ver la carta"} <ArrowDown size={18} />
+                {english ? "View menu" : "Ver la carta"} <ArrowDown size={19} aria-hidden="true" />
               </a>
               <a className="hero-secondary" href="#arma-tu-helado">
-                {english ? "Build my sundae" : "Crear mi helado"} <ArrowUpRight size={16} />
+                {english ? "Build my sundae" : "Crear mi helado"} <ArrowUpRight size={17} aria-hidden="true" />
               </a>
             </div>
           </div>
-          <ParlorFilm english={english} />
+          <Specialties english={english} />
         </section>
         <Suspense fallback={<CategoryStrip english={english} />}>
           <CatalogSections catalog={catalog} localized={localized} english={english} />

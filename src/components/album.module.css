@@ -1,8 +1,8 @@
 .page {
-  --paper: light-dark(#fffbf6, #271d24);
-  --ink: light-dark(#542b14, #fff3df);
-  --rule: light-dark(#d9c090, #725969);
-  --accent: light-dark(var(--brand-red), #ffabbc);
+  --paper: var(--shop-paper);
+  --ink: var(--shop-ink);
+  --rule: var(--shop-rule);
+  --accent: var(--shop-accent);
   background: var(--paper); color: var(--ink); min-height: 100svh;
 }
 .bar { display: flex; justify-content: space-between; align-items: center; gap: .5rem; background: var(--brand-red); color: white; padding: .65rem max(5vw, calc((100vw - 76rem)/2)); border-bottom: .25rem solid var(--brand-yellow); }

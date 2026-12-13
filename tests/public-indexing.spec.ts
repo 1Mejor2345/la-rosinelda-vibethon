@@ -58,7 +58,7 @@ test("los textos de las fotos no duplican el nombre accesible del producto", asy
     await expect(button.locator("img")).toHaveAttribute("alt", name);
     // Read each field separately. The streamed page can lay out its spans
     // inline before the final grid styles have settled.
-    const fields = await button.locator(".tile-meta:visible, strong, .menu-price").allInnerTexts();
+    const fields = await button.locator(".menu-favorite, .tile-meta:visible, strong, .menu-price").allTextContents();
     await expect(button).toHaveAccessibleName(fields.join(" ").replace(/\s+/g, " ").trim());
   }
 });

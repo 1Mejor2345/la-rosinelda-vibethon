@@ -14,6 +14,8 @@
   padding: 0;
   box-shadow: 0 1.5rem 5rem #28170f44;
 }
+.dialog:modal { background:var(--shop-surface); color:var(--shop-ink); }
+.dialog .copy h2 { font-weight:700; letter-spacing:-.035em; }
 .dialog::backdrop { background: #211412ce; }
 .content { position: relative; }
 .gallery { margin: 0; position: relative; aspect-ratio: 16 / 9; background: #261d19; touch-action: pan-y pinch-zoom; }
@@ -42,7 +44,7 @@
 .copy > p:first-child, .offer span { font-size: .85rem; }
 .offer { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid light-dark(var(--brand-beige),#765a63); }
 .price { display: grid; gap: .15rem; }
-.price strong { font-size: 1.4rem; }
+.price strong { font:700 1.4rem/1.1 var(--shop-font); color:var(--shop-accent); }
 @media (hover: hover) {
   .close:hover, .previous:hover, .next:hover, .playback:hover { color: var(--brand-brown); background: var(--brand-yellow); }
 }

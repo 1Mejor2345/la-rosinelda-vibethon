@@ -1,15 +1,17 @@
 .page {
-  --paper: light-dark(#fffaf3, #251b17);
-  --sheet: light-dark(#fff, #30231d);
-  --ink: light-dark(#532e19, #fff4e1);
-  --muted: light-dark(#78533f, #e0c6b1);
-  --rule: light-dark(#e4cebb, #624b3d);
-  --berry: light-dark(#9f1933, #ffacb2);
+  --paper: var(--shop-paper);
+  --sheet: var(--shop-surface);
+  --ink: var(--shop-ink);
+  --muted: light-dark(var(--brand-brown-light), #e9cbd4);
+  --rule: color-mix(in srgb,var(--shop-rule) 70%,var(--sheet));
+  --berry: var(--shop-accent);
   min-height: 100dvh;
   color: var(--ink);
   background: var(--paper);
 }
 .page :focus-visible { outline: 3px solid var(--berry); outline-offset: 3px; }
+.page :is(.categories a,.add,.pay,.more,.guide,.back,.price b) { font-family:var(--shop-font); font-weight:700; }
+.price b {color:var(--berry)}
 .layout { width: min(92%, 82rem); margin: auto; padding: clamp(1rem, 3.7vw, 3.4rem) 0 max(6rem, env(safe-area-inset-bottom)); }
 .intro { padding-bottom: clamp(1.1rem, 2.5vw, 2.2rem); }
 .back, .more { display: inline-flex; align-items: center; gap: .45rem; min-height: 44px; width: fit-content; font-weight: 700; }

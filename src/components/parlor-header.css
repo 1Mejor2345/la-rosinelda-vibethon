@@ -1,5 +1,6 @@
 :is(.parlor, .pickup-page) { --nav-height: 76px; }
 .parlor-header {
+  font-family: var(--shop-font);
   --vanilla: var(--brand-cream);
   --mango: var(--brand-yellow);
   --cocoa: var(--brand-brown);
@@ -16,6 +17,7 @@
 .parlor-nav nav,
 .nav-tools,
 .nav-visit { display: flex; align-items: center; }
+.parlor-header :is(button, a) { font-family: inherit; font-weight: 700; }
 .parlor-nav {
   width: min(1320px, 90%);
   margin-inline: auto;
@@ -179,13 +181,17 @@
   .nav-tools .nav-visit { padding-inline: .7rem; }
 }
 @media (min-width: 761px) and (max-width: 980px) and (orientation: landscape) {
+  .parlor-nav nav { gap: .2rem; }
+  .parlor-nav nav > a { padding-inline: clamp(.65rem, 2vw - .28rem, 1rem); min-height: 40px; }
   .parlor-nav nav > a > svg { display: none; }
   .nav-tools { --tool-size: 2.375rem; gap: .45rem; }
 }
 @media (min-width: 761px) and (max-width: 900px) and (orientation: landscape) {
-  .parlor-nav nav > a { padding-inline: .38rem; }
   .parlor-nav .dock-label-long { display: none; }
   .parlor-nav .dock-label-short { display: inline; }
+}
+@media (min-width: 981px) and (max-width: 1140px) and (orientation: landscape) {
+  .parlor-nav nav > a { padding-inline: .65rem; }
 }
 @container nav-side (width >= 18rem) {
   .nav-tools [data-order-link="cart"] > span:not([aria-hidden]) { display: inline; }
@@ -319,7 +325,7 @@
     min-height: 48px;
     padding: .25rem .05rem;
     border-radius: .85rem;
-    font-size: clamp(.69rem, 3vw, .82rem);
+    font-size: clamp(.76rem, 3.46vw, .91rem);
     line-height: 1.13;
     text-align: center;
   }
@@ -364,7 +370,23 @@
   .parlor-nav .dock-label-short { display: inline; }
 }
 @media (max-width: 355px) {
-  .parlor-nav nav > a { font-size: .65rem; }
+  .parlor-nav nav > a, .parlor-nav nav > .dock-switch { font-size: .74rem; }
+}
+/* On short screens the floating chat would obscure the lower row of the menu. */
+@media (max-width:760px) and (max-height:740px) {
+  .parlor-nav { padding-right:3.5rem; }
+  .parlor-nav .parlor-brand { --signature-width:clamp(7.1rem,36vw,10.5rem); }
+  :is(.parlor,.pickup-page) .help-launcher {
+    z-index:36;top:calc((var(--nav-height) - 46px) / 2);right:4%;bottom:auto;
+    width:44px;height:46px;min-height:46px;
+    border:1px solid #ffffffa1;box-shadow:none;padding:0;gap:0;
+    border-radius:1.5rem 1.5rem .9rem .38rem;
+    font:700 .75rem/1 var(--shop-font);
+  }
+  :is(.parlor,.pickup-page) .help-launcher img { width:28px;height:28px; }
+}
+@media (max-width:360px) and (max-height:740px) {
+  .nav-trigger { padding-inline:.5rem;gap:.24rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .nav-tools[data-open] { animation: parlor-open .18s ease-out; }

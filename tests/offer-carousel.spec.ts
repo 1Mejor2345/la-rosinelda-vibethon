@@ -64,8 +64,14 @@ test("recorrer y abrir las promociones con flechas, teclado y tacto", async ({ p
   const previous = offers.getByRole("button", { name: "Promoción anterior" });
   const next = offers.getByRole("button", { name: "Siguiente promoción" });
   await expect(slide).toContainText("15% de descuento");
+  await expect(offers.locator(".offer-seal")).toHaveText("−15%");
+  await expect(slide.locator(".offer-prices del")).toHaveText("Antes $5.52");
+  await expect(slide.locator(".offer-prices strong")).toHaveText("Ahora $4.69");
+  await expect(slide.locator(".offer-saving")).toHaveText("Ahorras $0.83");
   await previous.click();
   await expect(slide).toContainText("20% de descuento");
+  await expect(offers.locator(".offer-seal")).toHaveText("−20%");
+  await expect(slide.locator(".offer-saving")).toHaveText("Ahorras $0.63");
   await next.click();
   await expect(slide).toContainText("15% de descuento");
   await next.click();

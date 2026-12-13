@@ -34,19 +34,33 @@ test("sin ventas aptas distingue la sugerencia de la casa y evita recomendar un 
   expect(dailyMenuPick([base, cone], new Map())).toBeNull();
 });
 
-test("la sugerencia de la carta abre su propia ficha aunque cambie la categoría", async ({ page, request }) => {
-  const { iceCreamOfTheDay: pick } = await (await request.get("/api/public")).json();
-  for (const [home, width, height, category] of [["/", 390, 844, "Copas"], ["/en", 1280, 720, "Cones"]] as const) {
+test("al volver a Todo el favorito recupera su tarjeta, abre su propia ficha y conserva el foco", async ({ page, request }) => {
+  const { iceCreamOfTheDay: pick, products } = await (await request.get("/api/public")).json();
+  const dish = products.find((p: { id: number }) => p.id === pick.id);
+  for (const [home, width, height] of [["/", 390, 844], ["/en", 1280, 720]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto(home + "#catalogo");
-    const name = home === "/" ? (pick.unitsSold ? "Recomendado del día" : "Sugerencia de la casa")
+    const name = home === "/" ? (pick.unitsSold ? "Favorito de hoy" : "De la casa")
       : (pick.unitsSold ? "Today’s pick" : "House pick");
-    const button = page.locator("#catalogo").getByRole("button", { name });
+    const catalog = page.locator("#catalogo");
+    const filters = catalog.locator(".menu-filters");
+    const button = catalog.locator(".product-tile[data-pick]");
+    const next = catalog.getByRole("button", { name: home === "/" ? "Productos siguientes" : "Next products" });
+    const other = dish.category === "copas" ? (home === "/" ? "Conos" : "Cones") : (home === "/" ? "Copas" : "Sundaes");
+    await expect(next).toBeEnabled();
+    await filters.getByRole("button", { name: other, exact: true }).click();
+    await expect(button).toHaveCount(0);
+    await filters.getByRole("button", { name: home === "/" ? "Todo" : "All", exact: true }).click();
+    while (!(await button.count()) && await next.getAttribute("aria-disabled") === "false") {
+      await next.click();
+    }
+    await expect(button).toHaveAttribute("data-product", dish.slug);
+    await expect(button.locator(".menu-favorite")).toHaveText(name);
+    await expect(button).toHaveAccessibleName(new RegExp(name));
     await expect(button).toBeInViewport({ ratio: 1 });
-    await page.locator(".menu-filters").getByRole("button", { name: category, exact: true }).click();
     const title = await button.locator("strong").innerText();
     if (home === "/") expect(title).toBe(pick.name);
-    await button.click();
+    await button.locator(".menu-favorite").click();
     await expect(page.getByRole("dialog").getByRole("heading", { name: title, exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(button).toBeFocused();

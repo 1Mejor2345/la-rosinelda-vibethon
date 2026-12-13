@@ -17,6 +17,14 @@
   --brand-sky: #7dcbe3;
   --brand-cream: #ffffff;
 
+  /* Public storefront, pickup menu and their shared product sheet. */
+  --shop-paper: light-dark(var(--brand-cream), #251b24);
+  --shop-surface: light-dark(var(--brand-cream), #30232b);
+  --shop-ink: light-dark(var(--brand-brown), #fff1f5);
+  --shop-accent: light-dark(var(--brand-red), #ffa2b4);
+  --shop-rule: light-dark(var(--brand-beige), #876573);
+  --shop-font: var(--font-display), var(--font-ui), sans-serif;
+
   /* Tokens semánticos adaptados a modo claro / oscuro con contraste WCAG AA */
   --brand-berry: #bb1f34;
   --brand-berry-ink: light-dark(#bb1f34, #f47c8c);

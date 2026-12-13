@@ -1,20 +1,22 @@
 .sundae-studio {
-  --studio-ink: light-dark(var(--brand-brown), var(--brand-cream));
-  --studio-paper: light-dark(var(--brand-cream), #251b24);
-  --studio-edge: light-dark(#aa896d, #a99690);
-  --studio-title: clamp(2.25rem, 4.8vw, 4.5rem);
-  --studio-gap: clamp(.6rem, 1.35vw, 1.2rem);
+  --studio-ink: var(--shop-ink);
+  --studio-paper: var(--shop-paper);
+  --studio-card: light-dark(#fffaf4, var(--shop-surface));
+  --studio-muted: light-dark(var(--brand-brown-light), #e3c4cf);
+  --studio-edge: color-mix(in srgb, var(--studio-ink) 24%, transparent);
+  --studio-title: var(--section-title);
+  --studio-gap: var(--panel-gap);
   --studio-budget: calc(var(--section-room) - var(--studio-title) - var(--studio-gap));
   background: light-dark(#e9f7fc, #192c36);
   color: var(--studio-ink);
   padding-block: var(--section-space);
 }
-.studio-wrap { width: min(1160px, 90%); margin: auto; }
+.studio-wrap { width: var(--parlor-width); margin: auto; }
 .parlor .sundae-studio h2 {
   margin: 0 0 var(--studio-gap);
   color: var(--studio-ink);
   font: 700 var(--studio-title)/.98 var(--font-display), sans-serif;
-  letter-spacing: -.065em;
+  letter-spacing: -.055em;
 }
 .studio-board {
   display: grid;
@@ -23,7 +25,7 @@
   height: clamp(24rem, var(--studio-budget), 30rem);
   overflow: clip;
   overflow-anchor: none;
-  border-radius: 1.5rem;
+  border-radius: var(--panel-radius);
   background: var(--studio-paper);
 }
 .studio-dessert {
@@ -36,8 +38,9 @@
   margin: 0;
   color: var(--brand-brown);
   background-color: var(--brand-sky);
-  background-image: linear-gradient(#ffffff38 1px, transparent 1px), linear-gradient(90deg, #ffffff38 1px, transparent 1px);
-  background-size: 42px 42px;
+  background-image: linear-gradient(#ffffff2b 1px, transparent 1px), linear-gradient(90deg, #ffffff2b 1px, transparent 1px),
+    radial-gradient(ellipse at 50% 100%, #c4ecf5, transparent 82%);
+  background-size: 42px 42px, 42px 42px, cover;
 }
 .studio-stage {
   display: grid;
@@ -48,7 +51,7 @@
 }
 .studio-light {
   position: absolute;
-  width: min(91%, 132cqh);
+  width: min(96%, 134cqh);
   bottom: 0;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -290,14 +293,14 @@
   padding: .2rem .9rem 1.05rem;
   text-align: center;
   font: 700 clamp(1.35rem, 2.6vw, 2.1rem)/1.08 var(--font-display), sans-serif;
-  letter-spacing: -.035em;
+  letter-spacing: -.022em;
 }
 .studio-dessert figcaption small {
   display: block;
   margin: .25rem auto 0;
   max-width: 48ch;
   text-wrap: balance;
-  font: 600 .87rem/1.2 var(--font-display), sans-serif;
+  font: 600 .87rem/1.24 var(--font-ui), sans-serif;
   letter-spacing: 0;
 }
 .studio-dessert figcaption:has(button) {
@@ -315,7 +318,7 @@
   flex: none;
   padding-inline: .7rem;
   min-height: 36px;
-  font: 700 .86rem/1.1 var(--font-display),sans-serif;
+  font: 700 .94rem/1.1 var(--shop-font);
   color: var(--brand-brown);
   background: var(--brand-cream);
   border-radius: 2rem;
@@ -387,27 +390,52 @@
 .studio-bill p { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; padding-block: .25rem; margin: 0; line-height: 1.4; }
 .studio-bill > p:first-of-type { margin-top: .35rem; }
 .studio-bill > p:last-of-type { font-size: 1.25rem; }
-.studio-mix { display: grid; grid-template-rows: auto minmax(0,1fr) auto; min-height: 0; min-width: 0; padding: clamp(1rem,2.3vw,2rem); }
-.studio-steps { display: flex; flex-wrap: wrap; gap: .2rem .8rem; margin-bottom: clamp(.4rem,1.4vw,1.1rem); }
-.studio-steps button { display: inline-flex; align-items: center; gap: .3rem; min-height: 32px; font-size: .85rem; font-weight: 700; }
-.studio-steps button span { display: grid; place-items: center; width: 1.35rem; height: 1.35rem; border: 1px solid currentColor; border-radius: 50%; font-size: .77rem; }
-.studio-steps button[aria-current] { color: light-dark(#982139,#ffafb4); }
-.studio-steps button[aria-current] span { background: var(--brand-red); color: white; border-color: var(--brand-red); }
-.studio-steps button:has(svg) span { background: var(--studio-ink); color: var(--studio-paper); }
-.studio-steps button:disabled, .studio-quantities button:disabled { opacity: .5; }
-.studio-step-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; scroll-padding: 4px; }
-.studio-step-body:focus:not(:focus-visible), .studio-step-body h3:focus { outline: none; }
-.studio-step-body h3 { color: inherit; margin: 0; font: 700 clamp(1.5rem,3vw,2.2rem)/1.06 var(--font-display),sans-serif; letter-spacing: -.04em; }
-.studio-note { font-size: .91rem; line-height: 1.3; margin: .35rem 0 .65rem; }
-.studio-formats, .studio-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; margin-top: .65rem; }
-.studio-formats button, .studio-options label { display: flex; gap: .5rem; align-items: center; border: 1px solid var(--studio-edge); border-radius: .75rem; padding: .55rem .65rem; font-weight: 650; min-height: 45px; }
-.studio-formats button { text-align: left; min-height: 4.3rem; padding-inline: .8rem; gap: .75rem; line-height: 1.1; }
-.studio-formats button > svg { margin-left: auto; flex: none; }
-.studio-formats button small { display: block; margin-top: .22rem; font-weight: 500; }
-.studio-formats .studio-mini { flex: none; width: 3rem; height: 3rem; }
-.studio-options .studio-mini { flex: none; width: 2.25rem; height: 2.25rem; }
-.studio-flavor-label { display: flex; align-items: center; gap: .4rem; }
-.studio-flavor-label .studio-mini { width: 1.9rem; height: 1.9rem; }
+
+/* Selector de ingredientes. El espacio del helado se mantiene entre pasos. */
+.studio-mix {
+  display: grid; grid-template:min-content minmax(0,1fr) auto / minmax(0,1fr);
+  min-height:0; min-width:0; padding:0 clamp(1.1rem,2.1vw,2rem) 1.35rem;
+}
+.studio-steps {
+  display:grid; grid-template-columns:repeat(4,1fr); align-items:stretch;
+  border-bottom:1px solid var(--studio-edge); margin-bottom:clamp(.8rem,1.5vw,1.35rem);
+}
+.studio-steps button {
+  display:inline-flex; align-items:center; justify-content:center; gap:.4rem;
+  min-height:3.5rem; position:relative; font:700 1.02rem/1.1 var(--shop-font);
+}
+.studio-steps button span {
+  display:grid; place-items:center; width:1.34rem; height:1.34rem; border-radius:50%;
+  font-size:.85rem; background:color-mix(in srgb,var(--studio-ink) 9%,transparent);
+}
+.studio-steps button[aria-current] {color:var(--shop-accent)}
+.studio-steps button[aria-current]::after {
+  content:"";position:absolute;inset:auto 0 -1px;height:3px;border-radius:6px 6px 0 0;background:currentColor;
+}
+.studio-steps button[aria-current] span {background:var(--brand-red);color:white}
+.studio-steps button:has(svg) span {background:var(--studio-ink);color:var(--studio-paper)}
+.studio-steps button:disabled {color:var(--studio-muted);opacity:.78}
+.studio-step-body {min-height:0;overflow-y:auto;scrollbar-width:thin;padding:4px;margin:-4px;scroll-padding:4px}
+.studio-step-body:focus:not(:focus-visible), .studio-step-body h3:focus {outline:none}
+.studio-step-body h3 {color:inherit;margin:0;font:700 clamp(1.45rem,2.2vw,2rem)/1.06 var(--shop-font);letter-spacing:-.035em}
+.studio-note, .studio-optional {color:var(--studio-muted);font-size:.92rem;line-height:1.3}
+.studio-note {margin:.35rem 0 0}
+.studio-optional {text-align:end;margin-left:auto;font-variant-numeric:tabular-nums}
+.studio-formats,.studio-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin-top:.88rem}
+.studio-formats button,.studio-options label {
+  display:flex;position:relative;gap:.7rem;align-items:center;
+  border:1px solid var(--studio-edge);border-radius:.9rem;padding:.55rem .75rem;
+  font:700 1.08rem/1.1 var(--shop-font);min-height:4.25rem;
+  cursor:pointer;text-align:left;background:var(--studio-card);
+}
+.studio-options label:has(.studio-sample) {min-height:3.85rem}
+.studio-formats button small,.studio-options small,.studio-quantities small {
+  display:block;margin-top:.14rem;color:var(--studio-muted);
+  font:600 .83rem/1.15 var(--font-ui), sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.studio-formats .studio-mini,.studio-options .studio-mini {flex:none;width:2.9rem;height:2.9rem}
+.studio-flavor-label {display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.6rem}
+.studio-flavor-label .studio-mini {width:2.1rem;height:2.1rem}
 .studio-sample { position: relative; flex: none; width: 2.3rem; height: 2.1rem; }
 .studio-sample .studio-garnish-piece { left: 50%; top: 50%; width: 100%; animation: none; }
 .studio-sample[data-garnish="topping-barquillo"] .studio-garnish-piece {
@@ -415,30 +443,53 @@
   background: url("/images/products/topping-barquillo.webp") center/contain no-repeat;
   rotate: 32deg;
 }
-.studio-formats button:hover, .studio-options label:hover { border-color: var(--studio-ink); }
-.studio-formats small, .studio-options small, .studio-quantities small { font-size: .8rem; font-variant-numeric: tabular-nums; }
-.studio-options small { display: block; }
-.studio-options label { font-size: .92rem; line-height: 1.15; cursor: pointer; }
-.studio-options input { accent-color: var(--brand-red); flex: none; width: 16px; height: 16px; }
-.studio-formats button[aria-pressed="true"], .studio-options label:has(:checked) {
-  color: light-dark(#841b31,#fff1e3);
-  background: light-dark(#ffe8e6,#572132);
-  border-color: light-dark(#aa1f3b,#ffafb4);
+
+.studio-options input {
+  position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:1;
 }
-.studio-quantities { display: grid; gap: .25rem; }
-.studio-quantities > div { display: grid; gap: .45rem; grid-template-columns: minmax(0,1fr) 2.25rem 1ch 2.25rem; align-items: center; padding: .12rem 0; border-bottom: 1px dashed var(--studio-edge); font-size: .9rem; }
-.studio-quantities small { white-space: nowrap; }
-.studio-quantities button { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 1px solid var(--studio-edge); border-radius: 50%; }
-.studio-quantities button:last-child:not(:disabled) { background: var(--brand-red); color: white; border-color: var(--brand-red); }
-.studio-count { font-weight: 700; font-variant-numeric: tabular-nums; }
-.studio-action { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-top: .6rem; border-top: 1px solid var(--studio-edge); margin-top: .6rem; }
-.studio-action small { display: block; font-size: .78rem; }
-.studio-action output { display: block; font: 700 1.55rem/1 var(--font-display),sans-serif; font-variant-numeric: tabular-nums; }
-.studio-action button, .studio-added a { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; border-radius: 99px; color: white; background: var(--brand-red); min-height: 44px; padding: .55rem 1rem; font-size: .93rem; font-weight: 700; }
-.studio-action button:disabled { background: var(--studio-edge); color: var(--studio-paper); cursor: default; }
-.studio-added { display: flex; gap: .5rem; align-items: center; }
-.studio-added span { display: flex; align-items: center; gap: .25rem; font-size: .8rem; }
-.sundae-studio :is(button,input,a,.studio-step-body):focus-visible { outline: 3px solid light-dark(#982139,#ffbdc3); outline-offset: 2px; }
+.studio-options label:has(input:disabled) {opacity:.66;cursor:default}
+.studio-options input:disabled {cursor:default}
+.studio-tick {
+  flex:none;margin-left:auto;opacity:0;width:1.18rem;height:1.18rem;padding:2px;
+  border-radius:50%;background:var(--brand-red);color:white;stroke-width:3;
+}
+.studio-formats button[aria-pressed="true"],.studio-options label:has(:checked) {
+  border-color:var(--shop-accent);background:light-dark(#ffede9,#4e2939);
+  box-shadow:inset 0 0 0 .5px var(--shop-accent);
+}
+.studio-formats [aria-pressed="true"] .studio-tick,.studio-options :checked ~ .studio-tick {opacity:1}
+.studio-quantities {display:grid;gap:.25rem;margin-top:.65rem}
+.studio-quantities > div {
+  display:grid;gap:.5rem;grid-template-columns:minmax(0,1fr) 2.5rem 1.2ch 2.5rem;
+  align-items:center;padding-block:.24rem;border-bottom:1px solid var(--studio-edge);
+  font:700 1.07rem/1.1 var(--shop-font);
+}
+.studio-quantities > div:last-child {border-bottom:0}
+.studio-quantities small {margin:0 .55rem 0 0}
+.studio-quantities button {display:grid;place-items:center;width:2.5rem;height:2.5rem;border:1px solid var(--studio-edge);border-radius:50%}
+.studio-quantities button:last-child:not(:disabled) {background:var(--brand-red);color:white;border-color:var(--brand-red)}
+.studio-quantities button:disabled {opacity:.45}
+.studio-count {text-align:center;font-variant-numeric:tabular-nums}
+.studio-action {
+  display:flex;align-items:center;justify-content:space-between;gap:.5rem;
+  padding-top:.85rem;border-top:1px solid var(--studio-edge);margin-top:.7rem;
+}
+.studio-action small {display:block;font-size:.81rem;color:var(--studio-muted)}
+.studio-action output {display:block;color:var(--shop-accent);font:700 1.68rem/1 var(--shop-font);font-variant-numeric:tabular-nums}
+.studio-action button,.studio-added a {
+  display:inline-flex;align-items:center;justify-content:center;gap:.48rem;border-radius:99px;
+  color:white;background:var(--brand-red);min-height:44px;padding:.65rem 1.25rem;font:700 1rem/1.15 var(--shop-font);
+}
+.studio-action button:disabled {background:color-mix(in srgb,var(--studio-ink) 12%,var(--studio-paper));color:var(--studio-muted);cursor:default}
+.studio-added {display:flex;gap:.5rem;align-items:center}
+.studio-added span {display:flex;align-items:center;gap:.25rem;font-size:.8rem}
+.sundae-studio :is(button,a,.studio-step-body):focus-visible,.studio-options label:has(:focus-visible) {outline:3px solid var(--shop-accent);outline-offset:2px}
+.studio-steps button:focus-visible {outline-offset:-3px}
+@media (hover:hover) {
+  .studio-formats button:hover,.studio-options label:hover,.studio-quantities button:not(:disabled):hover {border-color:var(--shop-accent)}
+  .studio-steps button:enabled:hover {color:var(--shop-accent)}
+  .studio-action button:enabled:hover,.studio-added a:hover {background:#901130}
+}
 @media (prefers-reduced-motion: no-preference) {
   .studio-model { animation: studio-arrive .38s cubic-bezier(.2,.8,.35,1) both; }
   .studio-wafer { animation: studio-drop .32s ease-out; }
@@ -450,118 +501,197 @@
   @keyframes studio-finish { from { opacity: 0; transform: translateY(-60%) rotate(-8deg); } 74% { opacity: 1; transform: translateY(3%) rotate(1deg); } to { transform: none; } }
   @keyframes studio-drop { from { opacity: 0; transform: translateY(-16%) scale(.94); } to { opacity: 1; transform: none; } }
 }
-@media (max-width: 900px) {
-  .studio-wrap { width: 94%; }
-  .studio-mix { padding: .85rem; }
-  .studio-formats button { font-size: .92rem; padding: .4rem; gap: .4rem; }
-  .studio-formats .studio-mini { width: 2.2rem; height: 2.7rem; }
-  .studio-steps { justify-content: space-between; gap: .25rem; }
+
+@media (max-width:1100px),(max-height:700px) {
+  .studio-action {padding-inline-end:var(--help-width,3.25rem)}
+  .studio-action button,.studio-added a {padding-inline:.84rem}
 }
-@media (max-width: 960px) and (min-width: 721px), (max-width: 379px), (max-height: 750px) and (max-width: 960px) {
-  .studio-sample { display: none; }
+@media (max-width:960px),(max-height:700px) {
+  .studio-mix {padding:0 .85rem .8rem}
+  .studio-steps {margin-bottom:.6rem}
+  .studio-steps button {gap:.3rem;min-height:44px;font-size:.95rem}
+  .studio-heading button {width:32px;height:32px}
+  .studio-step-body h3 {font-size:1.45rem}
+  .studio-optional > span {display:none}
+  .studio-formats,.studio-options {gap:.45rem;margin-top:.6rem}
+  .studio-formats button,.studio-options label {font-size:.99rem;gap:.45rem;padding:.4rem .55rem;min-height:3.7rem}
+  .studio-formats .studio-mini,.studio-options .studio-mini {width:2.1rem;height:2.4rem}
+  .studio-options label:has(.studio-sample) {min-height:3.25rem}
+  .studio-sample {width:1.65rem;height:1.7rem}
+  .studio-quantities {gap:.12rem;margin-top:.3rem}
+  .studio-quantities > div {padding-block:.12rem;grid-template-columns:minmax(0,1fr) 2.2rem 1.2ch 2.2rem}
+  .studio-quantities button {width:2.2rem;height:2.2rem}
+  .studio-action {margin-top:.5rem;padding-top:.55rem}
 }
-@media (max-width: 760px) {
-  .sundae-studio { --studio-title: clamp(1.9rem,6vw,2.7rem); --studio-gap: .45rem; }
+@media (min-width:721px) and (max-width:960px),(min-width:560px) and (max-width:720px) and (orientation:landscape),(max-width:380px) {
+  .studio-steps button span {display:none}
+  .studio-tick {position:absolute;right:.23rem;top:.22rem;width:.95rem;height:.95rem}
+  .studio-options label,.studio-formats button {padding-right:.98rem}
+  .studio-flavor-label {gap:.33rem}
 }
-@media (max-width: 720px) and (orientation: portrait), (max-width: 559px) {
-  .studio-board { grid-template-columns: minmax(0,1fr); grid-template-rows: clamp(8.1rem,28svh,16rem) minmax(0,1fr); height: clamp(26.2rem, var(--studio-budget), 39rem); border-radius: 1.15rem; }
-  .studio-dessert figcaption { padding: 0 .5rem .4rem; font-size: 1.2rem; }
-  .studio-dessert figcaption small { font-size: .76rem; margin-top: .1rem; }
-  .studio-mix { padding: .55rem .75rem; }
-  .studio-step-body h3 { font-size: 1.4rem; }
-  .studio-formats, .studio-options { margin-top: .4rem; gap: .35rem; }
-  .studio-formats button { min-height: 3.6rem; }
-  .studio-options label { min-height: 44px; padding: .3rem .55rem; }
-  .studio-options label:has(.studio-sample) { gap: .3rem; padding-inline: .35rem; font-size: .84rem; }
-  .studio-sample { width: 1.5rem; height: 1.5rem; }
-  .studio-heading button { width: 32px; height: 32px; }
-  .studio-steps { margin-bottom: .3rem; }
-  .studio-note { margin-block: .2rem .35rem; }
-  .studio-action { padding-top: .4rem; margin-top: .4rem; }
-  .studio-action output { font-size: 1.4rem; }
-}
-@media (max-width: 380px), (max-height: 600px) {
-  .studio-flavor-label .studio-mini { display: none; }
-  .studio-formats button > svg { display: none; }
-  .studio-formats .studio-mini { width: 1.8rem; height: 2rem; }
-  .studio-formats button { font-size: .85rem; min-height: 3.1rem; }
-  .studio-options label { font-size: .85rem; line-height: 1.08; gap: .3rem; }
-  .studio-options .studio-mini { width: 1.7rem; height: 1.7rem; }
-  .studio-steps button span { display: none; }
-  .studio-steps button { border-bottom: 2px solid transparent; }
-  .studio-steps button[aria-current] { border-color: currentColor; }
-  .studio-steps { margin-bottom: .3rem; }
-  .studio-note { margin: .2rem 0 .3rem; font-size: .82rem; }
-  .studio-quantities > div { grid-template-columns: minmax(0,1fr) 2rem 1ch 2rem; }
-  .studio-quantities button { width: 2rem; height: 2rem; }
-  .studio-added span { font-size: .73rem; }
-}
-@media (max-width: 1100px), (max-height: 700px) {
-  .studio-action { padding-inline-end: var(--help-width, 3.25rem); }
-  .studio-action button, .studio-added a { padding-inline: .7rem; }
-}
-@media (max-height: 820px) and (max-width: 720px), (orientation: landscape) and (max-height: 520px) {
-  .studio-optional { display: none; }
-  .studio-quantities > div { padding-block: 0; grid-template-columns: minmax(0,1fr) 2rem 1ch 2rem; }
-  .studio-quantities button { width: 2rem; height: 2rem; }
-  .studio-quantities { gap: .15rem; }
-  .studio-step-body h3 { font-size: 1.25rem; }
-  .studio-options label { padding-block: .22rem; min-height: 40px; }
-  .studio-steps button { min-height: 28px; }
-  .studio-step-body:has(.studio-quantities) .studio-heading { margin-bottom: .28rem; }
-  .studio-heading button { width: 28px; height: 28px; }
-}
-@media (max-width: 559px) and (max-height: 740px) {
-  /* Give the dessert the full height of the preview on short phones. */
-  .studio-board { height: clamp(24.25rem, var(--studio-budget), 32rem); grid-template-rows: clamp(6.1rem, 19svh, 8.5rem) minmax(0,1fr); }
-  .studio-dessert { grid-template: minmax(0,1fr) / minmax(0,1.08fr) minmax(0,1fr); align-items: center; }
-  .studio-stage { height: 100%; }
-  .studio-light { width: 96%; bottom: auto; }
-  .studio-dessert figcaption { padding: .4rem .65rem .4rem 0; text-align: start; }
-  .studio-dessert figcaption:has(button) { display: grid; justify-items: start; justify-content: start; gap: .4rem; }
-  .studio-dessert figcaption small { line-height: 1.3; }
-  .studio-action button { gap: .25rem; padding-inline: .55rem; font-size: .86rem; }
-}
-@media (max-width: 355px) {
-  .studio-mix { padding: .35rem .55rem; }
-  .studio-steps { margin-bottom: .1rem; }
-  .studio-action { margin-top: .25rem; padding-top: .25rem; gap: .15rem; }
-  .studio-action button { padding-inline: .45rem; font-size: .82rem; }
-  .studio-action small { font-size: .72rem; white-space: nowrap; }
-  .studio-dessert figcaption { font-size: 1.05rem; }
-  .studio-dessert figcaption small { font-size: .71rem; line-height: 1.12; }
-  .studio-options label:has(.studio-sample) { padding: .12rem .25rem; font-size: .8rem; }
-  .studio-options:has(.studio-sample) { gap: .23rem; }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .sundae-studio { --studio-title: 1.7rem; --studio-gap: .25rem; }
-  .studio-board { height: max(11.5rem,var(--studio-budget)); }
-  .studio-mix { padding: .4rem .7rem; }
-  .studio-step-body h3 { font-size: 1.2rem; }
-  .studio-action { padding-top: .25rem; margin-top: .25rem; }
-  .studio-dessert figcaption { font-size: 1.1rem; padding: 0 .3rem .3rem; }
-  .studio-action button, .studio-added a { gap: .25rem; padding-inline: .55rem; font-size: .82rem; }
-}
-@media (orientation: landscape) and (min-width: 660px) and (max-height: 520px) {
-  .studio-step-body:has(.studio-options) {
-    display: grid;
-    grid-template-columns: auto minmax(0,1fr);
-    align-items: center;
-    gap: .4rem;
+@media (max-width:720px) and (orientation:portrait),(max-width:559px) {
+  .studio-board {
+    --controls:20.4rem;
+    height:clamp(23.25rem,var(--studio-budget),46rem);
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--controls);
   }
-  .studio-step-body:has(.studio-options) h3 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  .studio-options { margin: 0; gap: .25rem; }
-  .studio-options:has(.studio-sample) { grid-template-columns: repeat(3,minmax(0,1fr)); }
-  .studio-options label { min-height: 41px; padding: .15rem .3rem; font-size: .8rem; }
+  .studio-mix {padding:0 .78rem .56rem}
+  .studio-dessert figcaption {padding:0 .7rem .55rem;font-size:1.25rem}
+  .studio-dessert figcaption small {font-size:.8rem;margin-top:.09rem}
+  .studio-dessert figcaption:has(button) {font-size:1.17rem;gap:.8rem}
+  .studio-dessert figcaption button {min-height:34px;font-size:.91rem}
+  .studio-steps {margin-bottom:.53rem}
+  .studio-steps button {min-height:39px;font-size:.92rem;gap:.22rem}
+  .studio-steps button span {width:1.17rem;height:1.17rem;font-size:.74rem}
+  .studio-step-body h3 {font-size:1.4rem}
+  .studio-note {margin-top:.15rem;font-size:.87rem}
+  .studio-optional {font-size:.81rem}
+  .studio-formats,.studio-options {margin-top:.45rem;gap:.42rem}
+  .studio-formats button,.studio-options label {min-height:3.7rem;padding:.34rem .5rem;gap:.42rem}
+  .studio-options label:has(.studio-sample) {min-height:3rem;padding-block:.23rem}
+  .studio-tick {position:absolute;right:.32rem;top:.28rem;width:1rem;height:1rem}
+  .studio-formats button,.studio-options label {padding-right:1.31rem}
+  .studio-options label:has(.studio-sample) {font-size:.91rem;gap:.32rem}
+  .studio-quantities > div {padding-block:.08rem;font-size:1rem}
+  .studio-flavor-label .studio-mini {width:1.85rem;height:1.85rem}
+  .studio-quantities small {margin-right:.15rem}
+  .studio-action {padding-top:.4rem;margin-top:.4rem}
+  .studio-action output {font-size:1.45rem}
+  .studio-action small {font-size:.78rem}
 }
-@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) and (max-width: 760px) {
-  .studio-board { grid-template-columns: minmax(0,.8fr) minmax(0,1.2fr); }
-  .studio-dessert figcaption:has(button) { font-size: .9rem; gap: .35rem; }
-  .studio-dessert figcaption button { padding-inline: .45rem; font-size: .78rem; }
+@media (max-width:720px) and (min-height:741px) and (max-aspect-ratio:3/5) {
+  .studio-dessert figcaption:not(:has(button)) > span {display:none}
+  .studio-dessert figcaption small {padding-block:.3rem .45rem}
+}
+@media (max-width:559px) and (max-height:740px),(min-width:421px) and (max-width:720px) and (min-aspect-ratio:3/5) and (orientation:portrait) {
+  .studio-board > .studio-dessert {
+    grid-template:minmax(0,1fr) / minmax(0,1.45fr) minmax(0,1fr);
+    align-items:center;
+  }
+  .studio-stage {height:100%}
+  .studio-light {width:min(95%,145cqh);bottom:auto}
+  .studio-dessert figcaption {padding:.4rem .75rem .4rem .18rem;text-align:start}
+  .studio-dessert figcaption:has(button) {display:grid;justify-items:start;justify-content:start;gap:.55rem}
+  .studio-dessert figcaption small {margin-top:.26rem;line-height:1.28;text-wrap:pretty}
+}
+@media (max-width:760px) and (max-height:740px) {
+  .studio-action {padding-inline-end:0}
+}
+@media (max-width:559px) and (max-height:740px),(max-width:380px) {
+  .studio-board {--controls:18.45rem}
+  .studio-mix {padding:0 .68rem .45rem}
+  .studio-steps {margin-bottom:.38rem}
+  .studio-steps button {min-height:36px}
+  .studio-heading {gap:.4rem}
+  .studio-heading button {height:29px;width:29px}
+  .studio-step-body h3 {font-size:1.27rem}
+  .studio-optional {font-size:.74rem}
+  .studio-formats,.studio-options {gap:.32rem;margin-top:.35rem}
+  .studio-formats button,.studio-options label {min-height:3.5rem}
+  .studio-options label:has(.studio-sample) {min-height:2.78rem;font-size:.88rem}
+  .studio-options label:has(.studio-sample) small {font-size:.74rem;margin:0}
+  .studio-quantities > div {grid-template-columns:minmax(0,1fr) 2.06rem 1.2ch 2.06rem;padding-block:0;gap:.4rem}
+  .studio-quantities button {width:2.06rem;height:2.06rem}
+  .studio-quantities {margin-top:.25rem}
+  .studio-action {margin-top:.32rem;padding-top:.32rem}
+  .studio-action button,.studio-added a {padding-inline:.84rem}
+}
+@media (max-width:380px) {
+  .studio-dessert figcaption small {font-size:.75rem}
+  .studio-steps button {font-size:.91rem}
+  .studio-formats button,.studio-options label {padding-inline:.35rem 1rem;gap:.3rem}
+  .studio-formats .studio-mini,.studio-options .studio-mini {width:1.8rem;height:2.06rem}
+  .studio-sample {width:1.32rem;height:1.32rem}
+  .studio-tick {top:.16rem;right:.13rem;width:.9rem;height:.9rem}
+  .studio-flavor-label .studio-mini {width:1.55rem;height:1.55rem}
+}
+@media (max-width:559px) and (max-height:630px) {
+  .studio-board {--controls:16.4rem}
+  .studio-mix {padding:0 .52rem .31rem}
+  .studio-steps button {min-height:32px}
+  .studio-heading button {width:26px;height:26px}
+  .studio-step-body h3 {font-size:1.14rem}
+  .studio-formats button,.studio-options label {min-height:2.98rem}
+  .studio-options label:has(.studio-sample) {min-height:2.5rem;font-size:.8rem;padding-block:.16rem}
+  .studio-quantities > div {font-size:.91rem;grid-template-columns:minmax(0,1fr) 1.88rem 1.1ch 1.88rem}
+  .studio-quantities button {width:1.88rem;height:1.88rem}
+  .studio-flavor-label .studio-mini {width:1.32rem;height:1.32rem}
+  .studio-quantities small {font-size:.74rem}
+  .studio-note {font-size:.8rem}
+  .studio-action {margin-top:.22rem;padding-top:.25rem;gap:.22rem}
+  .studio-action button,.studio-added a {padding-inline:.66rem;font-size:.93rem}
+  .studio-added {gap:.3rem}
+  .studio-added span {font-size:.74rem}
+}
+@media (max-width:355px) {
+  .studio-dessert figcaption,.studio-dessert figcaption:has(button) {font-size:1.02rem}
+  .studio-dessert figcaption button {font-size:.83rem;gap:.2rem;padding-inline:.45rem}
+  .studio-dessert figcaption small {font-size:.72rem}
+  .studio-options label:has(.studio-sample) .studio-sample {display:none}
+  .studio-options label:has(.studio-sample) {font-size:.84rem}
+  .studio-options label:has(.studio-sample) small {font-size:.71rem}
+  .studio-options label:has(.studio-sample) {padding-block:.1rem}
+  .studio-tick {width:.84rem;height:.84rem}
+  .studio-action small {font-size:.71rem;white-space:nowrap}
+}
+@media (max-width:960px) {
+  .studio-options label:has(.studio-sample) {padding-right:.32rem}
+  .studio-options label:has(.studio-sample) .studio-tick {top:auto;bottom:.23rem;right:.27rem}
+  .studio-options label:has(.studio-sample) > span {text-wrap:pretty}
+}
+@media (max-width:380px) {
+  .studio-board:lang(en) {--controls:19.05rem}
+}
+@media (max-width:380px) and (max-height:630px) {
+  .studio-board:lang(en) {--controls:16.9rem}
+}
+@media (min-width:560px) and (max-width:720px) and (orientation:landscape) and (min-height:521px) {
+  .studio-board {grid-template-columns:.78fr 1.22fr}
+  .studio-mix {padding-inline:.62rem}
+  .studio-steps button {font-size:.91rem}
+  .studio-formats button,.studio-options label {font-size:.9rem;gap:.35rem}
+  .studio-formats .studio-mini,.studio-options .studio-mini {width:1.8rem}
+  .studio-action button {padding-inline:.65rem}
+}
+@media (min-width:721px) and (max-width:960px) and (min-height:800px) {
+  .studio-board {height:26.5rem}
+  .studio-light {bottom:auto}
+  .studio-action {padding-inline-end:0}
+}
+@media (orientation:landscape) and (max-height:520px) and (min-width:560px) {
+  .studio-board {height:max(11.5rem,var(--studio-budget));grid-template-columns:.83fr 1.17fr}
+  .studio-dessert figcaption {font-size:1.04rem;padding:0 .3rem .3rem}
+  .studio-dessert figcaption small {font-size:.75rem}
+  .studio-dessert figcaption:has(button) {font-size:.91rem;gap:.35rem}
+  .studio-dessert figcaption button {font-size:.79rem;padding-inline:.42rem}
+  .studio-mix {padding:0 .6rem .35rem}
+  .studio-steps {margin-bottom:.23rem}
+  .studio-steps button {min-height:32px;font-size:.86rem}
+  .studio-steps button span,.studio-sample {display:none}
+  .studio-step-body h3 {font-size:1.14rem}
+  .studio-formats,.studio-options {gap:.25rem;margin-top:.29rem}
+  .studio-formats button,.studio-options label,.studio-options label:has(.studio-sample) {min-height:41px;font-size:.86rem;padding:.14rem .32rem}
+  .studio-tick {height:.9rem;width:.9rem}
+  .studio-action {margin-top:.25rem;padding-top:.25rem}
+  .studio-action button,.studio-added a {gap:.25rem;padding-inline:.55rem;font-size:.86rem}
+  .studio-action small,.studio-note {font-size:.77rem}
+  .studio-quantities > div {padding-block:0}
+  .studio-quantities button {width:2rem;height:2rem}
+}
+/* On short landscape phones the step tabs double as the back controls. */
+@media (min-width:560px) and (max-width:760px) and (max-height:455px) and (orientation:landscape) {
+  .studio-board {grid-template-columns:.72fr 1.28fr}
+  .studio-heading button {display:none}
+  .studio-heading,.studio-note {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  .studio-mix {padding:0 .5rem .18rem}
+  .studio-step-body .studio-options,.studio-formats,.studio-quantities {margin-top:0}
+  .studio-options:has(.studio-sample) {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .studio-options label:has(.studio-sample) {font-size:.8rem;min-height:42px;padding:.06rem .28rem;line-height:1}
+  .studio-options small,.studio-formats button small,.studio-flavor-label small {font-size:.7rem;margin-top:.07rem}
+  .studio-quantities {grid-template-columns:repeat(2,minmax(0,1fr));gap:.2rem .55rem}
+  .studio-quantities > div {grid-template-columns:minmax(0,1fr) 1.62rem .8rem 1.62rem;gap:.15rem;min-height:42px;font-size:.82rem}
+  .studio-quantities button {width:1.62rem;height:1.62rem}
+  .studio-flavor-label {display:block}
+  .studio-flavor-label .studio-mini {display:none}
+  .studio-action {margin-top:.16rem;padding-top:.2rem}
 }

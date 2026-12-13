@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
-import { formatUsd, salePriceWithTax } from "@/lib/money";
+import { formatUsd, salePriceWithTax, withTax } from "@/lib/money";
 import { CatalogPhoto } from "./CatalogPhoto";
 import "./offers.css";
 import "./offer-silhouettes.css";
@@ -38,6 +38,14 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
   const count = offers.length;
   const active = Math.max(0, Math.min(index, count - 1));
   const offer = offers[active];
+  // Match the active unit price shown in the menu, including VAT rounding.
+  const deals = offers.map(entry => {
+    const item = products.find(product => product.id === entry.productId);
+    const before = item ? withTax(item.priceCents, taxRateBps) : 0;
+    const price = item ? salePriceWithTax(item, taxRateBps) : 0;
+    return { entry, item, before, price, percent: item?.offerPercent ?? entry.discountPercent };
+  });
+  const discount = deals[active]?.percent ?? 0;
   const canMove = count > 1;
   const positionText = english ? `Offer ${active + 1} of ${count}` : `Promoción ${active + 1} de ${count}`;
 
@@ -140,8 +148,8 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
                   </div>;
                 })}
               </div>
-              {offer.discountPercent > 0 && <div className="offer-seal" key={offer.id}>
-                <strong>{offer.discountPercent}<small>%</small></strong><span>{english ? "off" : "descuento"}</span>
+              {discount > 0 && <div className="offer-seal" key={offer.id}>
+                <strong>−{discount}<small>%</small></strong>
               </div>}
             </div>
             {canMove && <>
@@ -152,25 +160,33 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
             </>}
           </div>
           <div className="offer-labels" id="offer-slides">
-            {offers.map((entry, position) => {
-              const item = products.find(product => product.id === entry.productId);
+            {deals.map(({ entry, item, before, price, percent }, position) => {
               return <article key={entry.id} className="offer-slide" inert={position !== active}
                 aria-roledescription={english ? "slide" : "diapositiva"} aria-labelledby={`offer-title-${entry.id}`}>
                 <div className="offer-copy">
                   <h3 id={`offer-title-${entry.id}`}>{entry.title}</h3>
-                  {entry.discountPercent > 0 && <span className="sr-only">{entry.discountPercent}% {english ? "off" : "de descuento"}</span>}
+                  {percent > 0 && <span className="sr-only">{percent}% {english ? "off" : "de descuento"}</span>}
                   {entry.subtitle && <p>{entry.subtitle}</p>}
                   {!item && entry.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
                 </div>
-                {item && <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
-                  {english ? "View offer" : "Ver oferta"} · {formatUsd(salePriceWithTax(item, taxRateBps))}
-                  <span className="sr-only"> {item.name}</span>
-                  <ArrowUpRight aria-hidden="true" size={17} />
-                </button>}
+                {item && <div className="offer-purchase">
+                  <div className="offer-prices">
+                    <strong><span className="sr-only">{english ? "Now " : "Ahora "}</span>{formatUsd(price)}</strong>
+                    {before > price && <>
+                      <del><span className="sr-only">{english ? "Was " : "Antes "}</span>{formatUsd(before)}</del>
+                      <span className="offer-saving">{english ? "Save" : "Ahorras"} {formatUsd(before - price)}</span>
+                    </>}
+                  </div>
+                  <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
+                    {english ? "View offer" : "Ver oferta"}
+                    <span className="sr-only"> {item.name} · {formatUsd(price)}</span>
+                    <ArrowUpRight aria-hidden="true" size={17} />
+                  </button>
+                </div>}
               </article>;
             })}
           </div>
-          <span className="sr-only" role="status" aria-atomic="true">{positionText}. {offer.title}</span>
+          <span className="sr-only" role="status" aria-atomic="true">{positionText}. {offer.title}{discount > 0 && `, ${discount}% ${english ? "off" : "de descuento"}`}</span>
         </div> : <p>{english ? "Check back for our next specials." : "Pronto tendremos nuevas promociones."}</p>}
       </div>
     </section>

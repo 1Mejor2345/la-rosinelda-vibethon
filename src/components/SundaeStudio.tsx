@@ -237,6 +237,13 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                     <ArrowLeft size={19} aria-hidden="true" />
                   </button>}
                   <h3 ref={heading} tabIndex={-1} id="studio-step-heading">{headings[step]}</h3>
+                  {step === 2 && <span className="studio-optional">
+                    <span>{english ? "Up to two extra scoops" : "Hasta dos bolas extra"} · </span>{extraIds.length}/2
+                  </span>}
+                  {step === 3 && <span className="studio-optional">
+                    <span>{english ? "Optional toppings" : "Toppings opcionales"} · </span>
+                    {selectedToppings.length} {english ? "selected" : selectedToppings.length === 1 ? "elegido" : "elegidos"}
+                  </span>}
                 </div>
                 {step === 0 && <>
                   <p className="studio-note">{english ? "One scoop included · Prices include VAT" : "Una bola incluida · Precios con IVA"}</p>
@@ -245,7 +252,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                       <button type="button" key={p.id} aria-pressed={base.id === p.id} onClick={() => setBase(p.id)}>
                         <i className="studio-mini" data-vessel={p.format.vessel} aria-hidden="true" />
                         <span>{english ? p.format.en : p.format.es}<small>{formatUsd(salePriceWithTax(p, ivaRateBps))}</small></span>
-                        {p.id === base.id && <Check size={16} aria-hidden="true" />}
+                        <Check className="studio-tick" size={15} aria-hidden="true" />
                       </button>
                     ))}
                   </div>
@@ -257,18 +264,18 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                         disabled={extras.filter(extra => extra.id === p.id).length >= p.maxProducible} onChange={() => setFlavor(p.id)} />
                       <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
                       <span>{nameOf(p)}</span>
+                      <Check className="studio-tick" size={15} aria-hidden="true" />
                     </label>)}
                   </div>
                 )}
                 {step === 2 && <>
-                  <p className="studio-note studio-optional">{english ? "Up to two extra scoops" : "Hasta dos bolas extra"} · {extraIds.length}/2</p>
                   <div className="studio-quantities">
                     {flavors.map(p => {
                       const count = extraIds.filter(id => id === p.id).length;
                       return <div key={p.id}>
                         <span className="studio-flavor-label">
                           <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
-                          {nameOf(p)} <small>+{extraPrice(p, count > 0 && extras.length >= 2)}</small>
+                          <span>{nameOf(p)}</span> <small>+{extraPrice(p, count > 0 && extras.length >= 2)}</small>
                         </span>
                         <button type="button" disabled={!count} aria-label={(english ? "Remove one scoop of " : "Quitar una bola de ") + nameOf(p)}
                           onClick={event => changeExtra(p, count, false, event.currentTarget)}><Minus size={16} aria-hidden="true" /></button>
@@ -281,7 +288,6 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   </div>
                 </>}
                 {step === 3 && <>
-                  <p className="studio-note studio-optional">{english ? "Optional toppings" : "Toppings opcionales"} · {selectedToppings.length} {english ? "selected" : selectedToppings.length === 1 ? "elegido" : "elegidos"}</p>
                   <div className="studio-options">
                     {toppings.map(p => <label key={p.id}>
                       <input type="checkbox" checked={toppingIds.includes(p.id)} disabled={toppingIds.length >= 8 && !toppingIds.includes(p.id)}
@@ -292,6 +298,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                         </i>
                       ) : null}
                       <span>{nameOf(p)} <small>+{extraPrice(p, toppingIds.includes(p.id))}</small></span>
+                      <Check className="studio-tick" size={15} aria-hidden="true" />
                     </label>)}
                     {toppings.length === 0 && <p>{english ? "Toppings are sold out today." : "Hoy se agotaron los toppings."}</p>}
                   </div>

@@ -1,11 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type TouchEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent } from "react";
 import Link from "next/link";
 import { CatalogPhoto } from "./CatalogPhoto";
 import dynamic from "next/dynamic";
 import {
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   SquareArrowOutUpRight,
@@ -20,6 +19,8 @@ import { CategoryStrip } from "./CategoryStrip";
 import { OfferCarousel } from "./OfferCarousel";
 import { SundaeStudio } from "./SundaeStudio";
 import { publicPages } from "@/lib/public-seo";
+import previewStyles from "./menu-preview.module.css";
+import "./carta.css";
 
 // Keep the catalog mounted while the first product dialog loads, preserving its scroll position.
 const ProductDialog = dynamic(() => import("./ProductDialog"), { loading: () => null });
@@ -27,8 +28,72 @@ const ProductDialog = dynamic(() => import("./ProductDialog"), { loading: () => 
 type Storefront = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Storefront["products"][number];
 
-function hasVideo(product: Product) {
-  return Boolean(product.videoUrl) || product.galleryMedia.some(item => item.kind === "video");
+function productVideo(product: Product) {
+  return product.videoUrl || product.galleryMedia.find(item => item.kind === "video")?.url;
+}
+
+type Preview = { id: number; src: string };
+
+function useMenuPreview() {
+  const [hover, setHover] = useState<Preview | null>(null);
+  const [clip, setClip] = useState<Preview | null>(null);
+  const player = useRef<HTMLVideoElement>(null);
+  const stop = useCallback(() => setHover(null), []);
+
+  function enter(event: PointerEvent<HTMLButtonElement>, product: Product) {
+    if (event.pointerType !== "mouse" || event.buttons || document.hidden) return;
+    const src = productVideo(product);
+    const network = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (!src || network?.saveData || !matchMedia("(any-hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
+    // Resolve our hashed Blob URLs to the bundled 16:9 clips without loading the album on first paint.
+    const local = src.match(/\/rosinelda(\/escenas\/(?:productos|editorial)\/[\w-]+)-[a-f0-9]{16}\.mp4$/);
+    setHover({ id: product.id, src: local ? local[1] + ".mp4" : src });
+  }
+
+  useEffect(() => {
+    if (!hover) return;
+    const timer = window.setTimeout(() => setClip(hover), 450);
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    window.addEventListener("blur", stop, options);
+    window.addEventListener("scroll", stop, options);
+    window.addEventListener("resize", stop, options);
+    document.addEventListener("visibilitychange", stop, options);
+    document.addEventListener("pointerdown", stop, options);
+    document.addEventListener("keydown", stop, options);
+    document.addEventListener("focusin", stop, options);
+    matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", stop, options);
+    return () => {
+      clearTimeout(timer);
+      listeners.abort();
+    };
+  }, [hover, stop]);
+
+  useEffect(() => {
+    if (!clip) return;
+    // Pause immediately on exit, keeping the last frame only for the crossfade.
+    if (clip !== hover) {
+      const fade = window.setTimeout(() => setClip(null), 200);
+      return () => clearTimeout(fade);
+    }
+    const video = player.current;
+    if (!video) return;
+    let active = true;
+    video.play().catch(() => { if (active) stop(); });
+    return () => {
+      active = false;
+      video.pause();
+      delete video.dataset.playing;
+    };
+  }, [clip, hover, stop]);
+
+  const film = clip && (
+    <video className={previewStyles.film} ref={player} src={clip.src} muted playsInline preload="none"
+      width={800} height={450} aria-hidden="true" disablePictureInPicture
+      onPlaying={event => { if (hover === clip) event.currentTarget.dataset.playing = "true"; }}
+      onEnded={stop} onError={stop} />
+  );
+  return { enter, stop, film, id: clip?.id };
 }
 
 function measureMenu(list: HTMLDivElement) {
@@ -103,61 +168,44 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
   const menuList = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const swiped = useRef(false);
+  const preview = useMenuPreview();
 
   const vessel = builderVessel(category, allProducts);
   const categories = menuCategories(english).filter((c) =>
     products.some((p) => p.category === c.id) || !!builderVessel(c.id, allProducts),
   );
-  const suggested = products.find(
-    (product) => product.id === iceCreamOfTheDay?.id,
-  );
-  const houseSlugs = [
-    "copa-rosinelda",
-    "waffle-fresas-helado",
-    "affogato-rosinelda",
-  ];
-  const signatures = houseSlugs.flatMap((slug) =>
-    products.filter((product) => product.slug === slug),
-  );
-  const filtered =
-    category === "all"
-      ? [
-          ...signatures,
-          ...products.filter((product) => !signatures.includes(product)),
-        ].sort((left, right) => Number(hasVideo(right)) - Number(hasVideo(left)))
-      : products.filter((product) => product.category === category);
+  const pickLabel = iceCreamOfTheDay?.unitsSold
+    ? (english ? "Today’s pick" : "Favorito de hoy")
+    : (english ? "House pick" : "De la casa");
+  const houseSlugs = ["copa-rosinelda", "waffle-fresas-helado", "affogato-rosinelda"];
+  function priority(product: Product) {
+    if (product.id === iceCreamOfTheDay?.id) return -1;
+    const index = houseSlugs.indexOf(product.slug);
+    return index < 0 ? houseSlugs.length : index;
+  }
+  // The recommendation leads its media group without duplicating the dish.
+  const filtered = category === "all"
+    ? [...products].sort((left, right) =>
+        Number(!!productVideo(right)) - Number(!!productVideo(left)) || priority(left) - priority(right))
+    : products.filter((product) => product.category === category);
+  // The builder occupies just the first slot, even after a resize or swipe.
+  const entries: (Product | NonNullable<typeof vessel>)[] = vessel ? [vessel, ...filtered] : filtered;
+  const hasEntries = entries.length > 0;
   const pageSize = 2 * (columnCount ?? 4);
-  const currentProduct = Math.min(firstProduct, Math.max(0, filtered.length - 1));
+  const currentProduct = Math.min(firstProduct, Math.max(0, entries.length - 1));
   const pageStart = Math.floor(currentProduct / pageSize) * pageSize;
-  const pageProducts = filtered.slice(pageStart, pageStart + pageSize);
-  const pageEnd = pageStart + pageProducts.length;
+  const pageEntries = entries.slice(pageStart, pageStart + pageSize);
+  const pageEnd = pageStart + pageEntries.length;
   useEffect(() => {
     const list = menuList.current;
     const section = list?.closest("section");
     if (!list || !section) return;
-    const heading = section.querySelector<HTMLElement>(".menu-heading");
-    const title = section.querySelector<HTMLElement>("#menu-title");
-    const pick = section.querySelector<HTMLElement>(".menu-pick");
-    const order = section.querySelector<HTMLElement>(".full-menu-link");
     const measure = () => {
       const columns = measureMenu(list);
       if (columns) setColumnCount(columns);
-      if (columns && columns >= 3 && heading && title && pick && order) {
-        // Keep the three natural widths independent of the current row.
-        // A longer product name or a font change can move the pick as well.
-        const gap = parseFloat(getComputedStyle(heading).columnGap);
-        const required = title.offsetWidth + pick.offsetWidth + order.offsetWidth + 2 * gap;
-        section.toggleAttribute("data-pick-below", required > list.clientWidth);
-      }
     };
     // The section keeps its layout box even while content-visibility skips the grid inside.
     const resize = new ResizeObserver(measure);
-    if (pick && title && order) {
-      resize.observe(title);
-      resize.observe(pick);
-      resize.observe(order);
-      resize.observe(section);
-    }
     const approaching = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         resize.observe(list);
@@ -169,8 +217,9 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
       approaching.disconnect();
       resize.disconnect();
     };
-  }, [products.length, suggested?.id]);
+  }, [hasEntries]);
   function chooseCategory(id: string) {
+    preview.stop();
     setCategory(id);
     setFirstProduct(0);
     setPageDirection(undefined);
@@ -181,18 +230,19 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
     const capacity = columns ? 2 * columns : pageSize;
     if (columns) setColumnCount(columns);
     const next = (Math.floor(currentProduct / capacity) + direction) * capacity;
-    if (next < 0 || next >= filtered.length) return false;
+    if (next < 0 || next >= entries.length) return false;
+    preview.stop();
     setPageDirection(direction === 1 ? "next" : "previous");
     setFirstProduct(next);
     return true;
   }
   function browseWithKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.altKey || event.ctrlKey || event.metaKey || filtered.length <= pageSize) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || entries.length <= pageSize) return;
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
     const focusedCard = menuList.current?.contains(document.activeElement);
     if (changePage(event.key === "ArrowRight" ? 1 : -1) && focusedCard) {
-      requestAnimationFrame(() => menuList.current?.querySelector("button")?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => menuList.current?.querySelector<HTMLElement>("button, a[href]")?.focus({ preventScroll: true }));
     }
   }
   function finishSwipe(event: TouchEvent<HTMLDivElement>) {
@@ -214,23 +264,6 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
             <h2 id="menu-title">
               {english ? "The menu" : "La carta"}
             </h2>
-            {suggested && iceCreamOfTheDay && (
-              <button
-                type="button"
-                className="menu-pick"
-                aria-haspopup="dialog"
-                onClick={event => openDetail(suggested, event.currentTarget)}
-              >
-                <Star size={17} fill="currentColor" aria-hidden="true" />
-                <span>
-                  <small>{iceCreamOfTheDay.unitsSold > 0
-                    ? (english ? "Today’s pick" : "Recomendado del día")
-                    : (english ? "House pick" : "Sugerencia de la casa")}</small>
-                  <strong>{suggested.name}</strong>
-                </span>
-                <ArrowUpRight size={16} aria-hidden="true" />
-              </button>
-            )}
             <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
               {english ? "Order for pickup" : "Pedir para recoger"} <SquareArrowOutUpRight size={17} aria-hidden="true" />
             </Link>
@@ -244,11 +277,11 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
                 </button>
               ))}
             </div>
-            {vessel && <BuildSundaeLink vessel={vessel} english={english} />}
           </div>
-          {pageProducts.length > 0 && (
-            <div className="menu-browser" onKeyDown={browseWithKeys}>
-              {filtered.length > pageSize && (
+          {hasEntries && (
+            <div className="menu-browser" onKeyDown={browseWithKeys}
+              data-single-row={pageEntries.length <= pageSize / 2 || undefined}>
+              {entries.length > pageSize && (
                 <button type="button" className="menu-arrow menu-previous" aria-controls="menu-products" disabled={!columnCount}
                   aria-label={english ? "Previous products" : "Productos anteriores"}
                   aria-disabled={pageStart === 0} onClick={() => changePage(-1)}>
@@ -270,42 +303,55 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
                     event.stopPropagation();
                   }
                 }}>
-                {pageProducts.map((p) => (
+                {pageEntries.map((p) => typeof p === "string" ? (
+                  <BuildSundaeLink key={p} vessel={p} english={english} tile />
+                ) : (
                   <button
                     type="button"
                     className="product-tile"
                     key={p.id}
+                    data-product={p.slug}
+                    data-category={p.category}
+                    data-pick={p.id === iceCreamOfTheDay?.id || undefined}
                     aria-haspopup="dialog"
-                    onClick={event => openDetail(p, event.currentTarget)}
+                    onPointerEnter={event => preview.enter(event, p)}
+                    onPointerLeave={preview.stop}
+                    onPointerCancel={preview.stop}
+                    onClick={event => { preview.stop(); openDetail(p, event.currentTarget); }}
                   >
                     <span className="menu-thumb" aria-hidden="true">
                       <CatalogPhoto src={p.imageUrl} alt={p.name}
-                        sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 10vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px" />
+                        sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 16vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px" />
+                      {preview.id === p.id && preview.film}
                     </span>
-                    <span className="menu-text">
-                      <span className="tile-meta" data-sold-out={p.maxProducible <= 0 || undefined}>
-                        {p.maxProducible <= 0
-                          ? (english ? "Sold out" : "Agotado")
-                          : categories.find((c) => c.id === p.category)?.label}
+                    {p.id === iceCreamOfTheDay?.id && (
+                      <span className="menu-favorite" title={pickLabel}>
+                        <Star size={14} fill="currentColor" aria-hidden="true" /><span>{pickLabel}</span>
                       </span>
+                    )}
+                    <span className="menu-text">
                       <strong>{p.name}</strong>
+                      <span className="tile-meta">
+                        {categories.find((c) => c.id === p.category)?.label}
+                        {p.maxProducible <= 0 && <span className="tile-sold" data-sold-out>{english ? " · Sold out" : " · Agotado"}</span>}
+                      </span>
+                      <span className="menu-price">{formatUsd(salePriceWithTax(p, taxRateBps))}</span>
                     </span>
-                    <span className="menu-price">{formatUsd(salePriceWithTax(p, taxRateBps))}</span>
                   </button>
                 ))}
               </div>
-              {filtered.length > pageSize && (
+              {entries.length > pageSize && (
                 <button type="button" className="menu-arrow menu-next" aria-controls="menu-products" disabled={!columnCount}
                   aria-label={english ? "Next products" : "Productos siguientes"}
-                  aria-disabled={pageEnd >= filtered.length} onClick={() => changePage(1)}>
+                  aria-disabled={pageEnd >= entries.length} onClick={() => changePage(1)}>
                   <ChevronRight aria-hidden="true" />
                 </button>
               )}
             </div>
           )}
-          {!filtered.length && !vessel && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
+          {!hasEntries && <p>{english ? "There are no items in this section yet." : "Aún no hay productos en esta sección."}</p>}
           <span className="sr-only" aria-live="polite" aria-atomic="true">
-            {pageProducts.length > 0 && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {filtered.length} {english ? "products" : "productos"}</>}
+            {hasEntries && <>{pageStart + 1}{pageEnd > pageStart + 1 && `–${pageEnd}`} {english ? "of" : "de"} {entries.length} {vessel ? (english ? "options" : "opciones") : (english ? "products" : "productos")}</>}
           </span>
         </section>
     </>

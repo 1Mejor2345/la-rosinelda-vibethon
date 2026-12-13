@@ -1,34 +1,33 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-test("la recomendación cierra las cuatro o seis tarjetas cuando no cabe en la cabecera", async ({ page }) => {
+test("la estrella del favorito queda dentro de la foto y permite abrir la tarjeta en todos los tamaños", async ({ page }) => {
   await page.goto("/#catalogo");
   const catalog = page.locator("#catalogo");
-  const pick = catalog.locator(".menu-pick");
-  await expect(pick).toHaveCount(1);
+  const pick = catalog.locator(".product-tile[data-pick]");
+  const next = catalog.getByRole("button", { name: "Productos siguientes" });
+  await expect(next).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
   for (const [width, height] of [[320, 568], [320, 715], [390, 568], [390, 844], [550, 568], [560, 715], [690, 910], [1280, 720]]) {
     await page.setViewportSize({ width, height });
+    await catalog.getByRole("button", { name: "Todo", exact: true }).click();
     await expect(catalog.locator(".product-tile")).toHaveCount(width < 560 ? 4 : width < 700 ? 6 : 8);
-    const layout = await catalog.evaluate(section => {
-      section.scrollIntoView({ block: "start", behavior: "instant" });
-      const box = (selector: string) => section.querySelector(selector)!.getBoundingClientRect();
-      const pick = box(".menu-pick");
-      const clear = [pick.left + 20, pick.left + pick.width / 2, pick.right - 12].every(x =>
-        document.elementFromPoint(x, pick.top + pick.height / 2)?.closest(".menu-pick")
-      );
-      return {
-        clear,
-        aboveCards: pick.bottom <= box(".menu-browser").top,
-        besideTitle: pick.left > box("#menu-title").right && pick.right < box(".full-menu-link").left,
-        belowCards: pick.top > box(".menu-browser").bottom,
-        inBounds: pick.left >= 0 && pick.right <= innerWidth,
-      };
-    });
-    expect(layout.inBounds).toBe(true);
-    expect(layout.clear, `La recomendación debe quedar libre a ${width} × ${height}`).toBe(true);
-    if (width < 700) expect(layout.belowCards).toBe(true);
-    else expect(layout.aboveCards && layout.besideTitle).toBe(true);
+    // When the favorite has no video it leads the photo-only group.
+    while (!(await pick.count()) && await next.getAttribute("aria-disabled") === "false") {
+      await next.click();
+    }
+    await expect(pick).toHaveCount(1);
+    await catalog.evaluate(section => section.scrollIntoView({ block: "start", behavior: "instant" }));
+    await expect(pick.locator(".menu-favorite")).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => pick.evaluate(card => {
+      const star = card.querySelector(".menu-favorite")!.getBoundingClientRect();
+      const photo = card.querySelector(".menu-thumb")!.getBoundingClientRect();
+      return star.left >= photo.left && star.right <= photo.right &&
+        star.top >= photo.top && star.bottom <= photo.bottom &&
+        [.25, .5, .75].every(fraction =>
+          document.elementFromPoint(star.left + star.width * fraction, star.top + star.height / 2)?.closest("button") === card
+        );
+    }), { message: `La estrella debe quedar libre a ${width} × ${height}` }).toBe(true);
   }
 });
 

@@ -1,5 +1,5 @@
 .parlor-visit {
-  color: light-dark(var(--brand-brown), var(--brand-cream));
+  color: var(--shop-ink);
   background: light-dark(#fff3f4, #1d303f);
   padding-block: var(--section-space);
 }
@@ -11,9 +11,9 @@
 }
 .parlor-visit-copy h2 {
   margin: 0 0 1.4rem;
-  color: light-dark(#4e261d, var(--brand-cream));
+  color: inherit;
 }
-.parlor-visit-copy h2 span { color: light-dark(var(--brand-red), #ffa6ae); }
+.parlor-visit-copy h2 span { color: var(--shop-accent); }
 .parlor-visit-details {
   display: grid;
   gap: 1rem;
@@ -22,6 +22,7 @@
   line-height: 1.4;
 }
 .parlor-visit-details strong { display: block; margin-bottom: .1rem; }
+.parlor-visit-details span { text-wrap: pretty; }
 .parlor-visit-details p {
   display: flex;
   align-items: flex-start;
@@ -55,6 +56,7 @@
   outline-color: light-dark(var(--brand-brown), var(--brand-sky));
 }
 .parlor-location-map {
+  --map-clearance: max(0px, var(--help-clearance) - max(5vw, 50vw - 660px));
   --atlas-paper: light-dark(#fffdfa, #302831);
   --atlas-ink: light-dark(#52253b, #fff0f5);
   --atlas-land: light-dark(#eeece4, #233542);
@@ -133,19 +135,19 @@
 .visit-atlas[data-view="ecuador"] { background: var(--atlas-water); }
 .parlor .visit-atlas:focus-visible { outline-offset: -4px; }
 .atlas-close, .atlas-zoom button { display: grid; place-items: center; width: 44px; height: 44px; }
-.atlas-close { top: .5rem; right: .5rem; border-radius: 50%; }
+.atlas-close { top: .5rem; right: max(.5rem, var(--map-clearance)); border-radius: 50%; }
 .atlas-zoom { left: .5rem; top: .5rem; overflow: hidden; border-radius: .8rem; }
 .atlas-zoom button { background: transparent; border: 0; color: inherit; }
 .atlas-zoom button + button { border-top: 1px solid var(--atlas-region-line); }
 .atlas-zoom button:disabled { opacity: .45; cursor: default; }
 .parlor .atlas-zoom button:focus-visible { outline-offset: -4px; }
 .atlas-zoom button:enabled:hover, .atlas-close:hover, .atlas-views button[aria-pressed="false"]:hover { background: var(--hero-paper); }
-.atlas-views { display: flex; padding: .25rem; gap: .15rem; color: var(--atlas-ink); background: var(--atlas-paper); }
-.atlas-views button { flex: 1; min-width: 0; min-height: 44px; border-radius: .65rem; padding: .3rem .15rem; font-weight: 650; font-size: .85rem; }
+.atlas-views { display: flex; padding: .25rem; padding-right: max(.25rem, var(--map-clearance)); gap: .15rem; color: var(--atlas-ink); background: var(--atlas-paper); }
+.atlas-views button { flex: 1 1 auto; min-width: 0; min-height: 44px; border-radius: .65rem; padding: .3rem .15rem; font-weight: 650; font-size: .85rem; }
 .parlor .atlas-views button:focus-visible, .parlor .visit-map-credits a:focus-visible { outline-offset: -3px; }
 .atlas-message { left: .65rem; bottom: 2rem; max-width: calc(100% - 1.3rem); padding: .45rem .7rem; border-radius: .7rem; font-size: .85rem; }
 .atlas-message button { text-decoration: underline; min-height: 36px; margin-left: .5rem; }
-.visit-map-credits { position: absolute; right: 0; bottom: 0; z-index: 2; display: flex; border-radius: .5rem 0 0; background: var(--atlas-paper); color: var(--atlas-ink); font: 600 .7rem/1.35 var(--font-ui), sans-serif; }
+.visit-map-credits { position: absolute; right: var(--map-clearance); bottom: 0; z-index: 2; display: flex; border-radius: .5rem .5rem 0 0; background: var(--atlas-paper); color: var(--atlas-ink); font: 600 .7rem/1.35 var(--font-ui), sans-serif; }
 .visit-map-credits a { display: block; padding: .38rem .45rem; text-decoration: underline; text-underline-offset: 2px; }
 .atlas-label { pointer-events: none; }
 .atlas-label span { display: block; width: max-content; transform: translate(-50%, -50%); transform-origin: top left; white-space: nowrap; color: var(--atlas-ink); text-shadow: 0 1px 2px var(--atlas-paper), 0 -1px 2px var(--atlas-paper), 1px 0 2px var(--atlas-paper), -1px 0 2px var(--atlas-paper); font: 650 12px/1.2 var(--font-ui), sans-serif; }
@@ -157,19 +159,31 @@
 .visit-atlas .leaflet-control-scale-line { background: var(--atlas-paper); color: var(--atlas-ink); border-color: var(--atlas-ink); text-shadow: none; }
 .visit-atlas .leaflet-popup-content-wrapper, .visit-atlas .leaflet-popup-tip { background: var(--atlas-paper); }
 .visit-atlas .leaflet-popup-content a { color: var(--atlas-ink); font-weight: 700; text-decoration: underline; }
-@media (max-width: 760px) {
+@media (max-width: 940px) and (min-width: 601px) {
+  .parlor-footer .footer-brand { margin-right: max(0px, var(--help-clearance) - 5vw); }
+}
+@media (min-width: 681px) and (max-width: 940px) {
+  .parlor-visit-layout { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 3.6vw; }
+  .parlor-visit-link { padding-inline: .95rem; }
+  .visit-map-place { --pin-size: 3.1rem; }
+  .visit-map-explore { inset: auto auto .5rem .5rem; padding-inline: .6rem; }
+}
+@media (max-width: 680px) {
   .parlor-visit-layout {
     grid-template-columns: 1fr;
     gap: 1.25rem;
   }
   .visit-map-stage { min-height: 17rem; }
-  .parlor .parlor-visit-copy h2 { margin-bottom: 1rem; font-size: clamp(1.68rem, 8.5vw, 2.65rem); }
+  .parlor .parlor-visit-copy h2 { margin-bottom: 1rem; }
   .parlor-visit-copy h2 br { display: none; }
   .parlor-visit-details { gap: .75rem; }
   .parlor-visit-link { margin-top: 1rem; }
   .visit-map-place { --pin-size: 3rem; }
   .visit-map-place strong { padding: .26rem .66rem; }
   .visit-map-explore { inset: auto auto .5rem .5rem; padding: .3rem .7rem; }
+}
+@media (max-width: 375px) {
+  .visit-map-explore { inset: .5rem auto auto .5rem; }
 }
 @media (max-width: 850px) {
   .parlor-visit-details { font-size: .9rem; gap: .65rem; }
@@ -178,4 +192,11 @@
 @media (max-width: 360px) {
   .atlas-views button { font-size: .75rem; }
   .visit-map-explore { font-size: .8rem; padding-inline: .5rem; }
+}
+@media (max-width: 390px) {
+  .parlor-footer .footer-channels a { min-height: 44px; padding-inline: .45rem; gap: .32rem; font-size: .82rem; }
+}
+@media (max-width: 348px) {
+  .parlor-footer .footer-channels { padding-inline-end: 1.65rem; }
+  .parlor-footer .footer-channels a { padding-inline: .35rem; gap: .22rem; font-size: .8rem; }
 }

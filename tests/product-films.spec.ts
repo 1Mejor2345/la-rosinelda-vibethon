@@ -87,7 +87,7 @@ test("Todo prioriza los videos sin cambiar el orden de las categorías", async (
     return names;
   }
   const all = await visibleSequence();
-  expect(all).toHaveLength(catalog.products.filter(isMenuProduct).length);
+  expect([...all].sort()).toEqual(catalog.products.filter(isMenuProduct).map(p => p.name).sort());
   expect(all.slice(0, videos.size).every(name => videos.has(name))).toBe(true);
   await page.locator(".menu-filters").getByRole("button", { name: "Bebidas" }).click();
   expect(await visibleSequence()).toEqual(catalog.products.filter(p => p.category === "bebidas").map(p => p.name));
