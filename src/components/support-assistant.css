@@ -93,6 +93,46 @@
   .help-launcher img { width: 2rem; height: 2rem; }
 }
 .rosi-launch-label { line-height: 1; }
+.rosi-budget-prompt {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 2.75rem;
+  padding: .5rem .85rem;
+  border-radius: 1.2rem;
+  background: var(--brand-yellow);
+  color: #482305;
+  text-align: left;
+  font-size: .9rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rosi-budget-prompt svg { flex: none; }
+.rosi-results { margin-top: .65rem; }
+.rosi-results ul { display: grid; gap: .35rem; }
+.rosi-results li { min-width: 0; }
+.rosi-results li > :is(a, div) {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  min-height: 3.5rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: .9rem;
+  color: var(--text-main);
+  padding: .4rem .6rem .4rem .4rem;
+  line-height: 1.2;
+  font-size: .92rem;
+}
+.rosi-results li > a:hover, .rosi-budget-prompt:hover { box-shadow: inset 0 0 0 2px currentColor; }
+.rosi-results a:focus-visible, .rosi-budget-prompt:focus-visible { outline: 2px solid var(--brand-berry-ink); outline-offset: 1px; }
+.rosi-results img { width: clamp(2.25rem, 12vw, 3.25rem); height: 2.7rem; flex: none; object-fit: cover; border-radius: .6rem; }
+.rosi-results svg { flex: none; color: var(--brand-berry-ink); }
+.rosi-result-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
+.rosi-result-price { text-align: right; white-space: nowrap; }
+.rosi-results small { display: block; margin-top: .18rem; font-size: .78rem; color: var(--text-muted); }
+.rosi-result-price small { font-weight: 700; color: var(--brand-berry-ink); }
+.rosi-results > small { margin-top: .35rem; text-align: right; }
 .rosi-questions {
   flex: none;
   padding: .45rem .75rem .55rem;

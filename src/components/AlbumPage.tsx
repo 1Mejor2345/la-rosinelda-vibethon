@@ -1,7 +1,7 @@
 import { ArrowLeft, Globe2 } from "lucide-react";
 import { albumItems } from "@/lib/album";
 import { getPublicCatalogData } from "@/lib/catalog";
-import { saleUnitPrice } from "@/lib/money";
+import { salePriceWithTax } from "@/lib/money";
 import { PickupCartLink } from "./PickupCartLink";
 import { publicPages } from "@/lib/public-seo";
 import { RosineldaLogo } from "./RosineldaLogo";
@@ -12,10 +12,10 @@ import styles from "./album.module.css";
 
 export async function AlbumPage({ english = false, initialId }: { english?: boolean; initialId?: string }) {
   const items = albumItems(english);
-  const { products } = await getPublicCatalogData();
+  const { products, store } = await getPublicCatalogData();
   const albumSlugs = new Set(items.map(item => item.productSlug));
   const orderables = Object.fromEntries(products.filter(product => albumSlugs.has(product.slug)).map(product =>
-    [product.slug, { id: product.id, maxProducible: product.maxProducible, price: saleUnitPrice(product) }]));
+    [product.slug, { id: product.id, maxProducible: product.maxProducible, price: salePriceWithTax(product, store.ivaRateBps) }]));
   const language = english ? "en" : "es";
   const other = english ? "es" : "en";
   const home = publicPages.home[language] + "#galeria";

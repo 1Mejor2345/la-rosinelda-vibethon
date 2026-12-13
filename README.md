@@ -13,11 +13,18 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-El [guion de demostración](DEMO.md) propone dos ventas, una por la web y otra en el mostrador. Incluye los tiempos, el recorrido de los ocho módulos y las cantidades para contrastar con las facturas.
+La [guía del video de 3 min 59 s](DEMO.md) permite repetir las dos ventas y seguir cada factura hasta el inventario. En la grabación, la carta mostraba precios antes del IVA. Ahora la carta y la caja muestran el **precio con IVA incluido**. Con los datos iniciales se pagan los mismos **$10.12** por la banana split y **$6.33** por los dos affogatos con descuento.
+
+### Novedades para probar después del video
+
+- **Presupuesto.** Pregúntale a Rosi «¿Qué hay por menos de $4?» o «Dos affogatos por $8». Comprueba el total con promociones e IVA y abre la ficha desde el chat. Rosi consulta el catálogo y las existencias, incluidos los ingredientes compartidos. Si preguntas por alérgenos, te ofrece consultar al equipo.
+- **Retiro.** Añade un producto y abre [Tu pedido](https://la-rosinelda.vercel.app/carta#pedido). Elige **Lo antes posible** o una hora para hoy o mañana. Los turnos son cada 15 minutos, con al menos 15 minutos de anticipación, dentro del horario de Ibarra. Compara la hora en la confirmación, **Cocina** y el seguimiento.
+- **Mis pedidos.** El mismo navegador guarda enlaces privados a los últimos diez pedidos web. Abre uno para retomar el seguimiento. **Borrar de este navegador** elimina los enlaces y el último comprobante local. Conserva el carrito y los pedidos vigentes.
+- **Huellitas de Rosi.** En **Tu pedido**, abre **Huellitas de Rosi** y pulsa **Crear mi tarjeta gratis**. Cada compra pagada con la tarjeta vinculada suma una huella, en la web o en caja. Canjea diez por un cono sencillo o un vaso de una bola. Los extras se cobran aparte y el canje excluye el descuento manual. Guarda el código de 16 caracteres antes de desvincular la tarjeta. Sirve para recuperarla en otro dispositivo o presentarla en caja. Quien lo tenga puede gastar las huellas.
 
 ### Seguir un pedido con Rosi
 
-1. En la tienda, confirma el pago simulado y pulsa **Seguir mi pedido**. También puedes desplegar el QR. Si compras en caja, escanea el QR impreso en el comprobante. El icono de recibo de la portada recupera el último pedido web mientras conserves su confirmación.
+1. En la tienda, confirma el pago simulado y pulsa **Seguir mi pedido**. También puedes desplegar el QR. Si compras en caja, escanea el QR impreso en el comprobante.
 2. Abre **Cocina** en otra pantalla con el perfil Caja. El pedido aparece con el código web o las últimas cuatro cifras de la factura. Cuando esté preparado, pulsa **Marcar listo**. El cliente ve **Listo para retirar** y el código que debe mostrar en el local.
 3. Comprueba el código, entrega el pedido y pulsa **Marcar entregado**. El mismo enlace permite calificar de una a cinco estrellas una sola vez. En **Resumen de ventas**, pulsa **Actualizar cifras** para ver el promedio y el número de calificaciones recibidas hoy en Ecuador. Una factura anulada queda fuera del cálculo.
 
@@ -52,7 +59,7 @@ Las 21 portadas, 24 fotografías y 20 clips individuales enlazan con su especial
 ### Recorrido de la venta
 
 1. Abre Caja en una ventana y Administración en otra sesión del navegador. Con Caja abierta, cambia el precio de un producto en `/admin/catalogo`. La caja consulta los cambios cada dos segundos mientras está visible y al recuperar el foco. Si cambian las condiciones de un pedido durante el cobro, solicita revisarlo.
-2. Con los datos iniciales, agrega un Cono Artesanal Doble, elige los sabores de las dos bolas y añade un Affogato de la Casa. El cono baja de $2.75 a $2.20 con su promoción del 20%. El café conserva su precio de $3.25. El subtotal es $5.45, el IVA del 15% es $0.82 y el total es **$6.27**. En el teléfono, toca «Pedido» para ver el detalle.
+2. Con los datos iniciales, agrega un Cono Artesanal Doble, elige los sabores de las dos bolas y añade un Affogato de la Casa. Con IVA incluido, el cono baja de $3.16 a $2.53 por la promoción del 20 % y el café cuesta $3.74. El total es **$6.27**. La factura desglosa $5.45 de base y $0.82 de IVA. En el teléfono, toca «Pedido» para ver el detalle.
 3. En «Cobrar», elige «Tarjeta». Selecciona la tarjeta de prueba sin fondos (terminada en 0002) y confirma el importe. El intento queda registrado y el pedido permanece abierto. Pulsa «Probar otra tarjeta» para preparar la tarjeta de prueba con saldo (4242) y confirma otra vez. Revisa la referencia del pago en la factura. También puedes volver al pedido o elegir efectivo para probar el vuelto.
 4. En `/facturacion` abre el comprobante e imprímelo. Comprueba el descuento de los insumos de la receta en `/admin/inventario` y el total del día por forma de pago en `/admin/panel`.
 5. Como administrador, anula la factura con un motivo. Comprueba la devolución de los ingredientes y el ajuste del total neto. En `/cocina` se gestionan los pedidos vigentes.
@@ -236,6 +243,19 @@ erDiagram
         TEXT pickup_code UK
     }
     sales ||--o| pickup_orders : "identifica_recogida"
+    pickup_schedule {
+        INTEGER sale_id PK, FK
+        TEXT pickup_at
+    }
+    sales ||--o| pickup_schedule : "programa_retiro"
+    rosi_stamps {
+        INTEGER sale_id PK, FK
+        TEXT card_hash
+        INTEGER earned
+        INTEGER spent
+        INTEGER reward_cents
+    }
+    sales ||--o| rosi_stamps : "registra_huellas"
     order_tracking {
         INTEGER sale_id PK, FK
         TEXT token UK
@@ -249,7 +269,9 @@ erDiagram
     users |o--o{ invoices : "anula"
 ```
 
-`order_tracking` vincula cada venta nueva con una clave aleatoria y su calificación. El estado se lee siempre de `sales`. El navegador obtiene la clave del fragmento del enlace y la envía en la cabecera de autorización a `/api/tracking`. La consulta devuelve solo el código, el estado, los productos y la calificación. Omite datos de pago, identidad y notas libres de caja. El registro de la calificación comprueba en una sola escritura que la venta esté vigente y entregada y que aún no tenga voto.
+`order_tracking` vincula cada venta nueva con una clave aleatoria y su calificación. El navegador obtiene la clave del fragmento del enlace y la envía en la cabecera de autorización a `/api/tracking`. La consulta devuelve el código, el estado de `sales`, los productos, la calificación y, si se programó, la hora de `pickup_schedule`. Omite datos de pago, identidad y notas libres de caja. Al calificar, una sola escritura comprueba que la venta esté vigente, entregada y sin voto previo.
+
+`rosi_stamps` guarda un movimiento por venta vinculada y el hash SHA-256 del código de la tarjeta. El código se conserva en el navegador del cliente, sin crear una cuenta. El saldo suma las huellas ganadas y resta las canjeadas solo en ventas vigentes. Anular una factura revierte ambos efectos.
 
 Si coinciden varias ofertas de producto, se aplica el mayor porcentaje vigente. La caja redondea el precio unitario en oferta al centavo y luego multiplica por la cantidad. Un descuento adicional del cajero se aplica sobre el subtotal resultante antes del IVA. La factura conserva el importe cobrado y los datos de la oferta aunque luego cambie la carta. La revisión del catálogo en `settings` se actualiza dentro de la misma transacción que modifica los datos de caja.
 

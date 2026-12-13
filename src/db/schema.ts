@@ -123,6 +123,22 @@ CREATE TABLE IF NOT EXISTS pickup_orders (
   pickup_code TEXT NOT NULL UNIQUE
 );
 
+CREATE TABLE IF NOT EXISTS pickup_schedule (
+  sale_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
+  pickup_at TEXT NOT NULL
+);
+
+-- One movement per approved sale. Joining the sale status also reverses voids.
+CREATE TABLE IF NOT EXISTS rosi_stamps (
+  sale_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
+  card_hash TEXT NOT NULL CHECK (length(card_hash) = 64),
+  earned INTEGER NOT NULL CHECK (earned IN (0,1)),
+  spent INTEGER NOT NULL CHECK (spent IN (0,10)),
+  reward_cents INTEGER NOT NULL CHECK (reward_cents >= 0),
+  CHECK ((spent = 0) = (reward_cents = 0))
+);
+CREATE INDEX IF NOT EXISTS idx_rosistamps_card ON rosi_stamps(card_hash);
+
 CREATE TABLE IF NOT EXISTS order_tracking (
   sale_id INTEGER PRIMARY KEY REFERENCES sales(id) ON DELETE CASCADE,
   token TEXT NOT NULL UNIQUE CHECK (length(token) = 43),

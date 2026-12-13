@@ -12,7 +12,12 @@ import {
   beginPickup, changePickupQuantity, dismissPickupReceipt, finishPickup, pickupCount,
   pickupLineKey, usePickupCart, type PickupLine, type PickupPayment,
 } from "@/lib/pickup-cart";
-import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
+import { computeOrderTotals, formatUsd, saleUnitPrice, withTax, taxIncludedLines } from "@/lib/money";
+import { RosiRewards, useRosiRewards } from "./RosiRewards";
+import { rewardAmount } from "@/lib/loyalty";
+import { PickupSchedule } from "./PickupSchedule";
+import { PickupHistory } from "./PickupHistory";
+import { formatPickupAt } from "@/lib/pickup-schedule";
 import { coneScoops, ingredientsFor, quoteSundae } from "@/lib/sundae-order";
 import { isMenuProduct } from "@/lib/menu-products";
 import { pickupAlias, pickupAliasLimit } from "@/lib/pickup-alias";
@@ -61,17 +66,25 @@ function quoteCart(lines: PickupLine[], products: GalleryProduct[]) {
   });
 }
 
-export function PickupCheckout({ products, taxRateBps, english, example }: {
-  products: GalleryProduct[]; taxRateBps: number; english: boolean; example?: GalleryProduct;
+export function PickupCheckout({ products, taxRateBps, english, example, hours }: {
+  products: GalleryProduct[]; taxRateBps: number; english: boolean; example?: GalleryProduct; hours: string;
 }) {
   const saved = usePickupCart();
+  const club = useRosiRewards();
+  const [pickupAt, setPickupAt] = useState<string | null>(null);
   // Rehearse with a snapshot. No guide action can update the saved cart, pending
   // request, receipt, or the customer's original alias and payment choice.
   const [practice, setPractice] = useState<{ lines: PickupLine[]; alias: string; scenario: string } | null>(null);
   const cart = practice ? { lines: practice.lines, receipt: undefined, attempt: undefined, revision: undefined } : saved;
   const qty = pickupCount(cart.lines);
   const quoted = quoteCart(cart.lines, products);
-  const totals = computeOrderTotals({ lines: quoted.map(q => ({ quantity: q.line.quantity, unitPriceCents: q.unit })), taxRateBps });
+  const reward = rewardAmount(quoted.filter(q => q.valid).map(q => q.product));
+  if (!practice && !reward && club.redeem) club.setRedeem(false);
+  const redeem = !practice && (cart.attempt ? !!cart.attempt.body.loyalty?.redeem : !!club.code && club.redeem && reward > 0);
+  const totals = computeOrderTotals({ lines: quoted.map(q => ({ quantity: q.line.quantity, unitPriceCents: q.unit })), taxRateBps,
+    discountType: redeem ? "fixed" : "none", discountValue: reward });
+  const lineAmounts = taxIncludedLines(quoted.map(q => q.unit * q.line.quantity), taxRateBps);
+  const beforeReward = withTax(totals.subtotalCents, taxRateBps);
   const saving = quoted.reduce((sum, q) => sum + (q.listUnit - q.unit) * q.line.quantity, 0);
   const [alias, setAlias] = useState("Mora");
   const aliasInput = useRef<HTMLInputElement>(null);
@@ -92,7 +105,7 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
 
   useEffect(() => {
     if (cart.receipt && focusReceipt.current) {
-      receiptHeading.current?.focus({ preventScroll: true });
+      receiptHeading.current?.focus();
       focusReceipt.current = false;
     }
   }, [cart.receipt]);
@@ -115,6 +128,8 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
     try {
       const attempt = cart.attempt ?? await beginPickup({
         customerName: name ?? currentAlias, payment, expectedTaxRateBps: taxRateBps,
+        ...(pickupAt ? { pickupAt } : {}),
+        ...(club.code ? { loyalty: { code: club.code, redeem } } : {}),
         expectedTotalCents: totals.totalCents,
         items: quoted.map(q => ({ ...q.line, expectedUnitPriceCents: q.unit })),
       }, cart.revision);
@@ -130,13 +145,24 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
       if (res.ok && result.ok && typeof result.pickupCode === "string" && typeof result.invoiceNumber === "string" && Number.isSafeInteger(result.totalCents)) {
         focusReceipt.current = true;
         finishPickup(attempt.key, { pickupCode: result.pickupCode, invoiceNumber: result.invoiceNumber,
-          totalCents: result.totalCents, trackingToken: result.trackingToken });
+          totalCents: result.totalCents, trackingToken: result.trackingToken, pickupAt: result.pickupAt });
+        if (result.loyalty && attempt.body.loyalty) club.update(attempt.body.loyalty.code, result.loyalty.balance);
+        setPickupAt(null);
+        document.getElementById("pedido")?.scrollTo({ top: 0 });
         refreshCatalog(() => router.refresh());
       } else if ([400, 402, 409].includes(res.status)) {
         finishPickup(attempt.key);
         if (result.code === "payment_rejected" || res.status === 402) {
           setMessage(t("La tarjeta de prueba fue rechazada. Elige la tarjeta aprobada o la transferencia para reintentar.",
             "The test card was declined. Choose the approved card or transfer and try again."));
+        } else if (result.code === "pickup_time_changed") {
+          setPickupAt(null);
+          setMessage(t("Esa hora ya no está disponible. Elige una nueva hora de retiro.", "That time is no longer available. Choose a new pickup time."));
+          refreshCatalog(() => router.refresh());
+        } else if (result.code === "reward_changed") {
+          club.setRedeem(false);
+          void club.refresh(club.code);
+          setMessage(t("Tu saldo cambió. Revisa las huellas y el total antes de confirmar.", "Your balance changed. Check the paw prints and total before confirming."));
         } else if (result.code === "stock_changed") {
           setMessage(t("Cambió la disponibilidad. Reduce las cantidades o retira un producto antes de confirmar.",
             "Availability changed. Reduce a quantity or remove an item before confirming."));
@@ -170,10 +196,14 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
       </button>}
     </div>
     {practice && createPortal(<RosiTour area="pickup" english={english} onFinish={() => setPractice(null)} />, document.body)}
+    {!practice && <PickupHistory english={english} />}
+    {!practice && <RosiRewards key={cart.receipt?.invoiceNumber ?? "order"} rewards={club} english={english}
+      rewardGross={beforeReward - withTax(totals.subtotalCents - reward, taxRateBps)} locked={locked} />}
     {cart.receipt ? <div className={styles.done}>
       <div className={styles.confirmIcon}><Check aria-hidden="true" /></div>
       <h3 ref={receiptHeading} tabIndex={-1}>{t("Pedido de prueba confirmado", "Demo order confirmed")}</h3>
       <p>{t("Código de recogida", "Pickup code")}</p><strong className={styles.pickupCode}>{cart.receipt.pickupCode}</strong>
+      {cart.receipt.pickupAt && <p>{t("Retiro en Ibarra", "Pickup in Ibarra")} · <time dateTime={cart.receipt.pickupAt}>{formatPickupAt(cart.receipt.pickupAt, english)}</time></p>}
       <p>{t("Comprobante", "Receipt")} {cart.receipt.invoiceNumber} · {formatUsd(cart.receipt.totalCents)}</p>
       {cart.receipt.trackingToken && <ReceiptTracking key={cart.receipt.trackingToken} token={cart.receipt.trackingToken}
         code={cart.receipt.pickupCode} english={english} />}
@@ -185,10 +215,10 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
     </div> : <form onSubmit={submit} className={styles.orderForm}>
       {practice && <p className={styles.practice}>{t("Práctica con Rosi · No se enviará el pedido", "Practice with Rosi · No order will be placed")}</p>}
       <ul className={styles.cartLines}>
-        {quoted.map(q => {
+        {quoted.map((q, index) => {
           const title = q.product?.name ?? t("Producto retirado", "Discontinued item");
           return <li key={q.key}>
-            <div className={styles.lineHead}><strong>{title}</strong><b>{formatUsd(q.unit * q.line.quantity)}</b></div>
+            <div className={styles.lineHead}><strong>{title}</strong><b>{formatUsd(lineAmounts[index])}</b></div>
             {q.details && <p className={styles.details}>{q.details}</p>}
             {!q.valid && <p className={styles.availability}>{q.product && coneScoops(q.product)
               ? t("Quita este cono y elige sus sabores en la carta.", "Remove this cone and choose its flavors on the menu.")
@@ -209,9 +239,12 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
         })}
       </ul>
       <dl className={styles.totals} data-tour="pickup-total">
-        <div><dt>Subtotal</dt><dd>{formatUsd(totals.subtotalCents + saving)}</dd></div>
-        {saving > 0 && <div><dt>{t("Promociones", "Offers")}</dt><dd>−{formatUsd(saving)}</dd></div>}
-        <div><dt>{t("IVA", "VAT")} ({taxRateBps / 100}%)</dt><dd>{formatUsd(totals.taxCents)}</dd></div>
+        {saving > 0 && <>
+          <div><dt>{t("Precio de lista", "List price")}</dt><dd>{formatUsd(withTax(totals.subtotalCents + saving, taxRateBps))}</dd></div>
+          <div><dt>{t("Promociones", "Offers")}</dt><dd>−{formatUsd(withTax(totals.subtotalCents + saving, taxRateBps) - beforeReward)}</dd></div>
+        </>}
+        {redeem && <div><dt>{t("Huellitas de Rosi", "Rosi’s Paw Prints")}</dt><dd>−{formatUsd(beforeReward - totals.totalCents)}</dd></div>}
+        <div><dt>{t("IVA incluido", "VAT included")} ({taxRateBps / 100}%)</dt><dd>{formatUsd(totals.taxCents)}</dd></div>
         <div><dt>Total</dt><dd>{formatUsd(totals.totalCents)}</dd></div>
       </dl>
       <fieldset className={styles.fields} disabled={locked}>
@@ -232,6 +265,7 @@ export function PickupCheckout({ products, taxRateBps, english, example }: {
             "Use one word of 2–24 characters, with up to two digits at the end.",
           )}</small>}
         </div>
+        {!practice && <PickupSchedule english={english} hours={hours} value={cart.attempt ? cart.attempt.body.pickupAt ?? null : pickupAt} onChange={setPickupAt} />}
         <label data-tour="pickup-payment">{t("Pago simulado", "Simulated payment")}<select value={cart.attempt ? (cart.attempt.body.payment.method === "transfer" ? "transfer" : cart.attempt.body.payment.testCard === "0002" ? "rejected" : "approved") : practice?.scenario ?? scenario} onChange={e => practice ? setPractice({ ...practice, scenario: e.target.value }) : setScenario(e.target.value)}>
           <option value="approved">{t("Tarjeta de prueba · aprobada", "Test card · approved")}</option>
           <option value="transfer">{t("Transferencia de prueba", "Test transfer")}</option>

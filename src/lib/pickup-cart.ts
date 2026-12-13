@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { LoyaltyChoice } from "./loyalty";
 import { isTrackingToken } from "./tracking-link";
 import { positiveId, validSundae, type SundaeSelection } from "./sundae-order";
 
@@ -17,10 +18,13 @@ export type PickupRequest = {
   expectedTotalCents: number;
   expectedTaxRateBps: number;
   payment: PickupPayment;
+  pickupAt?: string | null;
+  loyalty?: LoyaltyChoice;
 };
-export type PickupReceipt = { pickupCode: string; invoiceNumber: string; totalCents: number; trackingToken?: string };
+export type PickupReceipt = { pickupCode: string; invoiceNumber: string; totalCents: number; trackingToken?: string; pickupAt?: string | null };
+type HistoryEntry = { trackingToken: string; invoiceNumber: string; totalCents: number; pickupAt?: string | null; savedAt?: string };
 type Attempt = { key: string; body: PickupRequest };
-type Cart = { lines: PickupLine[]; revision?: string; attempt?: Attempt; receipt?: PickupReceipt };
+type Cart = { lines: PickupLine[]; revision?: string; attempt?: Attempt; receipt?: PickupReceipt; history?: HistoryEntry[] };
 
 const storageKey = "rosinelda.pickup.v1";
 const eventName = "rosi-pickup-change";
@@ -32,15 +36,34 @@ function validLine(line: PickupLine) {
     (line.sundae === undefined || validSundae(line.sundae));
 }
 
+function validDate(value: unknown) {
+  return value == null || (typeof value === "string" && Number.isFinite(Date.parse(value)));
+}
+
+function validEntry(entry: HistoryEntry) {
+  return entry && isTrackingToken(entry.trackingToken) && typeof entry.invoiceNumber === "string" &&
+    Number.isSafeInteger(entry.totalCents) && validDate(entry.pickupAt) && validDate(entry.savedAt);
+}
+
+// Never copy the customer's alias, payment, loyalty code or items into the history.
+// The fragment links let customers see the *current* status, including cancellations.
+function withReceipt(previous: HistoryEntry[] = [], receipt: PickupReceipt, savedAt?: string) {
+  const { trackingToken, invoiceNumber, totalCents, pickupAt } = receipt;
+  if (!isTrackingToken(trackingToken)) return previous;
+  return [{ trackingToken, invoiceNumber, totalCents, pickupAt, savedAt },
+    ...previous.filter(entry => entry.trackingToken !== trackingToken)].slice(0, 10);
+}
+
 function validSavedCart(cart: Cart) {
   if (!cart || !Array.isArray(cart.lines) || cart.lines.length > 20 ||
     !cart.lines.every(validLine) || pickupCount(cart.lines) > 24) return false;
   if (cart.receipt && (typeof cart.receipt.pickupCode !== "string" ||
     (cart.receipt.trackingToken !== undefined && !isTrackingToken(cart.receipt.trackingToken)) ||
-    typeof cart.receipt.invoiceNumber !== "string" || !Number.isSafeInteger(cart.receipt.totalCents))) return false;
+    typeof cart.receipt.invoiceNumber !== "string" || !Number.isSafeInteger(cart.receipt.totalCents) ||
+    !validDate(cart.receipt.pickupAt))) return false;
   if (!cart.attempt) return true;
   const { key, body } = cart.attempt;
-  return typeof key === "string" && body && typeof body.customerName === "string" &&
+  return typeof key === "string" && body && typeof body.customerName === "string" && validDate(body.pickupAt) &&
     Array.isArray(body.items) && body.items.every(validLine) && body.payment &&
     ["card", "transfer"].includes(body.payment.method);
 }
@@ -52,7 +75,11 @@ function read(): Cart {
       lastSaved = raw;
       cached = empty;
       const saved = raw && JSON.parse(raw);
-      if (validSavedCart(saved)) cached = saved;
+      if (validSavedCart(saved)) {
+        const history = Array.isArray(saved.history) ? saved.history.filter(validEntry).slice(0, 10)
+          : saved.receipt ? withReceipt([], saved.receipt) : [];
+        cached = { ...saved, history };
+      }
     }
   } catch { /* Keep the in-memory cart if storage is unavailable. */ }
   return cached;
@@ -91,7 +118,7 @@ function add(line: PickupLine) {
   const existing = cart.lines.find(item => pickupLineKey(item) === key);
   if (existing && existing.quantity >= 12 || !existing && cart.lines.length >= 20) return false;
   const lines = existing ? cart.lines.map(item => item === existing ? { ...item, quantity: item.quantity + 1 } : item) : [...cart.lines, line];
-  write({ lines, revision: crypto.randomUUID() });
+  write({ lines, history: cart.history, revision: crypto.randomUUID() });
   return true;
 }
 
@@ -110,7 +137,7 @@ export function changePickupQuantity(key: string, quantity: number) {
   const cart = read();
   if (cart.attempt || !Number.isInteger(quantity) || quantity < 0 || quantity > 12) return;
   const lines = cart.lines.map(line => pickupLineKey(line) === key ? { ...line, quantity } : line).filter(line => line.quantity > 0);
-  if (pickupCount(lines) <= 24) write({ lines, revision: crypto.randomUUID() });
+  if (pickupCount(lines) <= 24) write({ lines, history: cart.history, revision: crypto.randomUUID() });
 }
 
 // Store the exact request before sending it so a lost response or a reload can be
@@ -133,10 +160,17 @@ export async function beginPickup(body: PickupRequest, revision?: string): Promi
 export function finishPickup(key: string, receipt?: PickupReceipt) {
   const cart = read();
   if (cart.attempt?.key !== key) return;
-  write(receipt ? { lines: [], receipt } : { lines: cart.lines, revision: crypto.randomUUID() });
+  write(receipt
+    ? { lines: [], receipt, history: withReceipt(cart.history, receipt, new Date().toISOString()) }
+    : { lines: cart.lines, history: cart.history, revision: crypto.randomUUID() });
 }
 
 export function dismissPickupReceipt() {
   const cart = read();
-  if (cart.receipt) write({ lines: cart.lines });
+  if (cart.receipt) write({ lines: cart.lines, history: cart.history });
+}
+
+export function clearPickupHistory() {
+  const cart = read();
+  write({ ...cart, receipt: undefined, history: [] });
 }

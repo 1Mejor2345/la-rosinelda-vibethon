@@ -59,6 +59,8 @@
 .body { padding: clamp(1.5rem, 3.7vw, 3rem); min-width: 0; align-self: center; }
 .body h1, .stub strong, .rating :is(legend,p) { font: 700 clamp(2.5rem,4.3vw,3.6rem)/.98 var(--font-display),sans-serif; letter-spacing: -.045em; text-wrap: balance; }
 .body h1 + p, .body [role=alert] { margin-top: .7rem; font-size: 1rem; line-height: 1.5; color: var(--muted); }
+.pickupAt { display: flex; align-items: center; gap: .4rem; margin-top: .8rem; font-size: .95rem; font-weight: 700; color: var(--accent); }
+.pickupAt svg { flex: none; }
 .steps { display: flex; margin-block: 1.6rem; list-style: none; }
 .steps li {
   position: relative; flex: 1; display: grid; gap: .4rem; justify-items: center;

@@ -326,7 +326,7 @@ export function CatalogManager({
                 <tr>
                   <th>Producto</th>
                   <th>Categoría</th>
-                  <th>Precio</th>
+                  <th>Precio sin IVA</th>
                   <th>Receta (insumos)</th>
                   <th>Estado</th>
                   <th>Acciones</th>
@@ -354,7 +354,7 @@ export function CatalogManager({
                     <td data-label="Categoría" className="capitalize font-semibold">
                       {p.category}
                     </td>
-                    <td data-label="Precio" className="font-extrabold tabular-nums text-sm" style={{ color: "var(--brand-royal-ink)" }}>
+                    <td data-label="Precio sin IVA" className="font-extrabold tabular-nums text-sm" style={{ color: "var(--brand-royal-ink)" }}>
                       {formatUsd(p.priceCents)}
                     </td>
                     <td data-label="Receta">
@@ -508,7 +508,7 @@ export function CatalogManager({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label htmlFor="field-priceStr" className="block text-xs font-bold mb-1">Precio USD ($)</label>
+              <label htmlFor="field-priceStr" className="block text-xs font-bold mb-1">Precio USD ($) sin IVA</label>
               <input
                 id="field-priceStr"
                 type="number"

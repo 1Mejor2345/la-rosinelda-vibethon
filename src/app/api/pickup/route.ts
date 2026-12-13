@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runCheckout, type CheckoutInput } from "@/lib/checkout";
 import { positiveId, validSundae } from "@/lib/sundae-order";
 import { pickupAlias } from "@/lib/pickup-alias";
+import { validLoyalty } from "@/lib/loyalty";
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isCents = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
@@ -38,7 +39,12 @@ function readOrder(data: unknown): CheckoutInput | null {
     payment = { method: "transfer", reference };
   } else return null;
 
-  return { items, expectedTotalCents: data.expectedTotalCents, expectedTaxRateBps: data.expectedTaxRateBps, customer: { name }, payment };
+  if (data.loyalty !== undefined && !validLoyalty(data.loyalty)) return null;
+  if (data.pickupAt != null && (typeof data.pickupAt !== "string" || data.pickupAt.length > 32)) return null;
+  return { items, expectedTotalCents: data.expectedTotalCents, expectedTaxRateBps: data.expectedTaxRateBps, customer: { name }, payment,
+    ...(data.pickupAt != null ? { pickupAt: data.pickupAt } : {}),
+    ...(data.loyalty ? { loyalty: { code: data.loyalty.code, redeem: data.loyalty.redeem } } : {}),
+  };
 }
 
 async function readSmallJson(req: Request): Promise<unknown> {

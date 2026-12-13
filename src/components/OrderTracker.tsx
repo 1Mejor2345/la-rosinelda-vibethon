@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useSyncExternalStore, type FormEvent } from "react";
-import { ArrowUpRight, Check, ChefHat, ChevronDown, CircleCheck, Globe2, MapPin, RefreshCw, ShoppingBag, Star } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, ChefHat, ChevronDown, CircleCheck, Globe2, MapPin, RefreshCw, ShoppingBag, Star } from "lucide-react";
+import { formatPickupAt } from "@/lib/pickup-schedule";
+import { usePickupCart } from "@/lib/pickup-cart";
 import { isTrackingToken, trackingPath } from "@/lib/tracking-link";
 import { orderLabels, stages, useOrderStatus, type TrackedOrder } from "./use-order-status";
 import { RosineldaLogo } from "./RosineldaLogo";
@@ -113,6 +115,7 @@ function Missing({ english }: { english: boolean }) {
 
 function LiveOrder({ token, english }: { token: string; english: boolean }) {
   const { order, error, refresh } = useOrderStatus(token);
+  const { history } = usePickupCart();
   const [recorded, setRecorded] = useState<number | null>(null);
   const status = order?.status;
   const rating = order?.status === "delivered" ? order.rating ?? recorded : null;
@@ -139,6 +142,10 @@ function LiveOrder({ token, english }: { token: string; english: boolean }) {
           <button onClick={refresh}><RefreshCw size={16} aria-hidden="true" />{t("Reintentar", "Retry")}</button>
         </div>}
         {order && order.status !== "voided" && <>
+          {order.pickupAt && <time className={styles.pickupAt} dateTime={order.pickupAt}>
+            <CalendarClock size={18} aria-hidden="true" />
+            {t("Retiro en Ibarra", "Pickup in Ibarra")} · {formatPickupAt(order.pickupAt, english)}
+          </time>}
           <Progress status={order.status} english={english} />
           {order.status === "delivered"
             ? <Rating token={token} english={english} result={rating} onRecorded={setRecorded} refresh={refresh} />
@@ -158,6 +165,9 @@ function LiveOrder({ token, english }: { token: string; english: boolean }) {
           {status === "preparing" || status === "ready" ?
             <><MapPin size={18} aria-hidden="true" />{t("Cómo llegar", "Get directions")}</> : t("Volver a la carta", "Back to the menu")}
           <ArrowUpRight size={16} aria-hidden="true" />
+        </a>}
+        {!!history?.length && <a className={styles.link} href={english ? "/en/menu#pedido" : "/carta#pedido"}>
+          <ShoppingBag size={18} aria-hidden="true" />{t("Mis pedidos", "My orders")}
         </a>}
       </>}
     </div>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Minus, Pencil, Plus, ReceiptText, ShoppingBag, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
-import { computeOrderTotals, formatUsd, saleUnitPrice } from "@/lib/money";
+import { computeOrderTotals, formatUsd, salePriceWithTax, saleUnitPrice, taxIncludedLines, withTax } from "@/lib/money";
 import { addPickupSundae } from "@/lib/pickup-cart";
 import { isSundaeFlavor, quoteSundae } from "@/lib/sundae-order";
 import "./sundae-studio.css";
@@ -169,6 +169,15 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   }, byId) : null;
   const unit = quote?.unitPriceCents ?? (base ? saleUnitPrice(base) : 0);
   const { taxCents, totalCents: total } = computeOrderTotals({ lines: [{ unitPriceCents: unit, quantity: 1 }], taxRateBps: ivaRateBps });
+  // Show exactly what the next click adds or removes, even across a rounding boundary.
+  function extraPrice(p: Product, selected = false) {
+    const nextUnit = unit + (selected ? -1 : 1) * saleUnitPrice(p);
+    return formatUsd(Math.abs(withTax(nextUnit, ivaRateBps) - total));
+  }
+  const receiptGroups = reviewing && base && included ? [[base], [included], extras, selectedToppings] : [];
+  const receiptAmounts = taxIncludedLines(
+    receiptGroups.flatMap((items, step) => items.map(p => step === 1 ? 0 : saleUnitPrice(p))), ivaRateBps,
+  );
   const steps = english ? labels.en : labels.es;
   const headings = english
     ? ["Choose your base", "Pick your included scoop", "An extra scoop?", "Finish with toppings"]
@@ -230,12 +239,12 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   <h3 ref={heading} tabIndex={-1} id="studio-step-heading">{headings[step]}</h3>
                 </div>
                 {step === 0 && <>
-                  <p className="studio-note">{english ? "One scoop included · Prices before VAT" : "Una bola incluida · Precios sin IVA"}</p>
+                  <p className="studio-note">{english ? "One scoop included · Prices include VAT" : "Una bola incluida · Precios con IVA"}</p>
                   <div className="studio-formats">
                     {bases.map(p => (
                       <button type="button" key={p.id} aria-pressed={base.id === p.id} onClick={() => setBase(p.id)}>
                         <i className="studio-mini" data-vessel={p.format.vessel} aria-hidden="true" />
-                        <span>{english ? p.format.en : p.format.es}<small>{formatUsd(saleUnitPrice(p))}</small></span>
+                        <span>{english ? p.format.en : p.format.es}<small>{formatUsd(salePriceWithTax(p, ivaRateBps))}</small></span>
                         {p.id === base.id && <Check size={16} aria-hidden="true" />}
                       </button>
                     ))}
@@ -259,7 +268,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                       return <div key={p.id}>
                         <span className="studio-flavor-label">
                           <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
-                          {nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small>
+                          {nameOf(p)} <small>+{extraPrice(p, count > 0 && extras.length >= 2)}</small>
                         </span>
                         <button type="button" disabled={!count} aria-label={(english ? "Remove one scoop of " : "Quitar una bola de ") + nameOf(p)}
                           onClick={event => changeExtra(p, count, false, event.currentTarget)}><Minus size={16} aria-hidden="true" /></button>
@@ -282,7 +291,7 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                           <i className="studio-garnish-piece" />
                         </i>
                       ) : null}
-                      <span>{nameOf(p)} <small>+{formatUsd(saleUnitPrice(p))}</small></span>
+                      <span>{nameOf(p)} <small>+{extraPrice(p, toppingIds.includes(p.id))}</small></span>
                     </label>)}
                     {toppings.length === 0 && <p>{english ? "Toppings are sold out today." : "Hoy se agotaron los toppings."}</p>}
                   </div>
@@ -314,18 +323,18 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                 </header>
                 <Dessert base={base} scoops={scoops} toppings={selectedToppings} english={english} />
                 <div className="studio-bill">
-                  {[[base], [included], extras, selectedToppings].map((items, i) => (
+                  {receiptGroups.map((items, i) => (
                     <div key={steps[i]}>
                       <button type="button" onClick={() => go(i)} aria-label={(english ? "Edit " : "Cambiar ") + steps[i].toLowerCase()}>
                         {steps[i]} <Pencil size={14} aria-hidden="true" />
                       </button>
                       <div>{items.length ? items.map((p, j) => <p key={j}>
                         <span>{i === 0 ? (english ? base.format.en : base.format.es) : nameOf(p)}</span>
-                        <span>{i === 1 ? (english ? "Included" : "Incluida") : formatUsd(saleUnitPrice(p))}</span>
+                        <span>{i === 1 ? (english ? "Included" : "Incluida") : formatUsd(receiptAmounts[receiptGroups.slice(0, i).flat().length + j])}</span>
                       </p>) : <p>{english ? "None" : "Ninguno"}</p>}</div>
                     </div>
                   ))}
-                  <p><span>Subtotal</span>{formatUsd(unit)}</p>
+                  <p><span>{english ? "Subtotal before VAT" : "Subtotal sin IVA"}</span>{formatUsd(unit)}</p>
                   <p><span>{english ? "VAT" : "IVA"} ({ivaRateBps / 100} %)</span>{formatUsd(taxCents)}</p>
                   <p><strong>Total</strong><strong>{formatUsd(total)}</strong></p>
                 </div>

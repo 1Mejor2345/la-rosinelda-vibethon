@@ -27,6 +27,30 @@ export function saleUnitPrice({ priceCents, offerPercent = 0 }: { priceCents: nu
   return Math.round((priceCents * (100 - offerPercent)) / 100);
 }
 
+function taxFor(netCents: number, taxRateBps: number): number {
+  const rate = Math.min(3000, Math.max(0, Math.round(taxRateBps)));
+  return Math.round((netCents * rate) / 10000);
+}
+
+/** Use on the combined net amount for multiple items. VAT rounds once per order. */
+export function withTax(netCents: number, taxRateBps: number): number {
+  return netCents + taxFor(netCents, taxRateBps);
+}
+
+export function salePriceWithTax(product: { priceCents: number; offerPercent?: number }, taxRateBps: number): number {
+  return withTax(saleUnitPrice(product), taxRateBps);
+}
+
+// Allocate fractional cents in display order, preserving the tax rounded on the invoice.
+export function taxIncludedLines(netLines: number[], taxRateBps: number): number[] {
+  let runningNet = 0;
+  return netLines.map(line => {
+    const before = withTax(runningNet, taxRateBps);
+    runningNet += line;
+    return withTax(runningNet, taxRateBps) - before;
+  });
+}
+
 export type DiscountType = "none" | "percent" | "fixed";
 
 export interface OrderTotals {
@@ -67,8 +91,7 @@ export function computeOrderTotals({
   }
 
   const taxableCents = Math.max(0, subtotalCents - discountCents);
-  const safeRateBps = Math.min(3000, Math.max(0, Math.round(taxRateBps)));
-  const taxCents = Math.round((taxableCents * safeRateBps) / 10000);
+  const taxCents = taxFor(taxableCents, taxRateBps);
   const totalCents = taxableCents + taxCents;
 
   return {

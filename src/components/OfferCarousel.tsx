@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } fr
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
-import { formatUsd, saleUnitPrice } from "@/lib/money";
+import { formatUsd, salePriceWithTax } from "@/lib/money";
 import { CatalogPhoto } from "./CatalogPhoto";
 import "./offers.css";
 import "./offer-silhouettes.css";
@@ -26,8 +26,8 @@ function slotAt(position: number, active: number, count: number) {
   return "back";
 }
 
-export function OfferCarousel({ offers, products, english, onOpen }: {
-  offers: Offer[]; products: Product[]; english: boolean; onOpen: (product: Product) => void;
+export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }: {
+  offers: Offer[]; products: Product[]; taxRateBps: number; english: boolean; onOpen: (product: Product) => void;
 }) {
   const requestedOffer = useSearchParams().get("oferta");
   const [index, setIndex] = useState(() =>
@@ -163,7 +163,7 @@ export function OfferCarousel({ offers, products, english, onOpen }: {
                   {!item && entry.discountPercent > 0 && <p>{english ? "Ask at the counter for details." : "Consulta las condiciones en caja."}</p>}
                 </div>
                 {item && <button className="promo-product" type="button" aria-haspopup="dialog" onClick={() => onOpen(item)}>
-                  {english ? "View offer" : "Ver oferta"} · {formatUsd(saleUnitPrice(item))}
+                  {english ? "View offer" : "Ver oferta"} · {formatUsd(salePriceWithTax(item, taxRateBps))}
                   <span className="sr-only"> {item.name}</span>
                   <ArrowUpRight aria-hidden="true" size={17} />
                 </button>}

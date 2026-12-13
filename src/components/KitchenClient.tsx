@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
-import { CheckCircle2, Clock, RefreshCw, ShoppingBag, Store } from "lucide-react";
+import { CalendarClock, CheckCircle2, Clock, RefreshCw, ShoppingBag, Store } from "lucide-react";
+import { formatPickupAt } from "@/lib/pickup-schedule";
 import { AppShell, type NavUser } from "./AppShell";
 import type { KitchenOrder } from "@/lib/kitchen";
 
@@ -182,6 +183,10 @@ export function KitchenClient({
                         <h3 id={`order-${order.saleId}`} className="font-mono text-lg font-bold leading-tight" style={{ color: "var(--brand-berry-ink)" }}>
                           <span className="sr-only">Pedido </span>{order.pickupCode ?? order.invoiceNumber.slice(-4)}
                         </h3>
+                        {order.pickupAt && <time dateTime={order.pickupAt} className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm font-bold"
+                          style={{ backgroundColor: "var(--brand-yellow)", color: "#4e2a10" }}>
+                          <CalendarClock aria-hidden="true" size={16} />Retiro · {formatPickupAt(order.pickupAt)}
+                        </time>}
                         <p className="flex flex-wrap items-center justify-between gap-1 text-xs">
                           <strong>{order.customerName}</strong>
                           <span className="tabular-nums" style={{ color: "var(--text-muted)" }}>{order.invoiceNumber}</span>

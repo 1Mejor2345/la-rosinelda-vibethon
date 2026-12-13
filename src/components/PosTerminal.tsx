@@ -23,7 +23,9 @@ import {
 import { AppShell, type NavUser } from "./AppShell";
 import { InvoiceModal, type InvoiceViewData } from "./InvoiceModal";
 import { CATEGORIES } from "@/db/schema";
-import { computeOrderTotals, dollarsToCents, formatUsd, saleUnitPrice, type DiscountType } from "@/lib/money";
+import { computeOrderTotals, dollarsToCents, formatUsd, saleUnitPrice, taxIncludedLines, withTax, type DiscountType } from "@/lib/money";
+import { RosiRewards, useRosiRewards } from "./RosiRewards";
+import { rewardAmount } from "@/lib/loyalty";
 import type { PosCatalog, ProductDto } from "@/lib/catalog";
 import { coneScoops, ingredientsFor, isSundaeBase, isSundaeFlavor, quoteSundae, type SundaeSelection } from "@/lib/sundae-order";
 import { ConeFlavorPicker } from "./ConeFlavorPicker";
@@ -70,6 +72,11 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   const [category, setCategory] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartLine[]>([]);
+  const club = useRosiRewards(true);
+  const reward = rewardAmount(cart.map(l => l.product));
+  const redeem = club.redeem && !!club.code && reward > 0;
+  const gross = (cents: number) => formatUsd(withTax(cents, taxRateBps));
+  const grossLines = taxIncludedLines(cart.map(l => l.quantity * l.unitPriceCents), taxRateBps);
   const [discountType, setDiscountType] = useState<DiscountType>("none");
   const [discountInput, setDiscountInput] = useState<string>("0");
 
@@ -156,6 +163,8 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
     setProducts(snapshot.products);
     setTaxRate(snapshot.taxRateBps);
     setCart(nextCart);
+    if (!nextCart.length && club.code) club.change("");
+    else if (club.redeem && !rewardAmount(nextCart.map(line => line.product))) club.setRedeem(false);
     if (changes.length) {
       const message = changes.join(". ") + ". Revisa el pedido antes de cobrar.";
       setOrderNotice(message);
@@ -233,6 +242,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
   };
 
   const updateCartQty = (key: string, delta: number) => {
+    if (club.code && cart.some(line => line.key === key && line.quantity + delta <= 0)) {
+      if (cart.length === 1) club.change("");
+      else if (!rewardAmount(cart.filter(line => line.key !== key).map(line => line.product))) club.setRedeem(false);
+    }
     setCart((prev) =>
       prev
         .map((l) => {
@@ -254,11 +267,11 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
     () =>
       computeOrderTotals({
         lines: cart,
-        discountType,
-        discountValue: discountValueNum,
+        discountType: redeem ? "fixed" : discountType,
+        discountValue: redeem ? reward : discountValueNum,
         taxRateBps,
       }),
-    [cart, discountType, discountValueNum, taxRateBps]
+    [cart, discountType, discountValueNum, taxRateBps, reward, redeem]
   );
 
   const cashReceivedCents = dollarsToCents(cashReceivedStr);
@@ -295,6 +308,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
         const body = JSON.stringify({
           expectedTotalCents: totals.totalCents,
           expectedTaxRateBps: taxRateBps,
+          ...(club.code ? { loyalty: { code: club.code, redeem } } : {}),
           items: cart.map((l) => ({
             productId: l.product.id,
             quantity: l.quantity,
@@ -330,6 +344,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
       attempt.current = null;
       setUnconfirmed(false);
       if (!res.ok) {
+        if (data.code === "reward_changed") {
+          club.setRedeem(false);
+          void club.refresh(club.code);
+        }
         if (res.status === 402) {
           setDeclined(true);
         } else {
@@ -343,6 +361,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
       }
 
       payDialogRef.current?.close();
+      club.change("");
       setCart([]);
       setOrderNotice("");
       setConsumerFinal(true);
@@ -354,6 +373,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
       setMobileCartOpen(false);
       setCompletedInvoice({
         ...data.invoice,
+        loyalty: data.loyalty,
         receivedCents: data.payment.receivedCents,
         changeCents: data.payment.changeCents,
         reference: data.payment.reference,
@@ -386,7 +406,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
           {cart.length > 0 && (
             <button
               type="button"
-              onClick={() => { setCart([]); setOrderNotice(""); }}
+              onClick={() => { setCart([]); club.change(""); setOrderNotice(""); }}
               className="text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
               style={{ color: "var(--text-muted)" }}
             >
@@ -414,7 +434,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
         </p>
       ) : (
         <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
-          {cart.map((line) => (
+          {cart.map((line, index) => (
             <div
               key={line.key}
               className="rounded-xl p-2.5 border flex items-center justify-between gap-2"
@@ -424,7 +444,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                 <p className="text-xs font-bold truncate">{line.product.name}</p>
                 <p className="text-[11px] tabular-nums" style={{ color: "var(--text-muted)" }}>
                   {line.notes && <span className="block">{line.notes}</span>}
-                  {formatUsd(line.unitPriceCents)} c/u
+                  {gross(line.unitPriceCents)} c/u
                   {!isSundaeBase(line.product) && line.product.offerPercent > 0 && <span className="block font-bold" style={{ color: "var(--brand-berry-ink)" }}>Oferta −{line.product.offerPercent} %</span>}
                 </p>
               </div>
@@ -450,7 +470,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                   <Plus className="w-3.5 h-3.5" />
                 </button>
                 <span className="w-14 text-right text-xs font-extrabold tabular-nums">
-                  {formatUsd(line.unitPriceCents * line.quantity)}
+                  {formatUsd(grossLines[index])}
                 </span>
               </div>
             </div>
@@ -500,8 +520,11 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
       </div>
 
       {/* Descuento */}
+      {cart.length > 0 && <RosiRewards rewards={club}
+        rewardGross={withTax(totals.subtotalCents, taxRateBps) - withTax(totals.subtotalCents - reward, taxRateBps)}
+        discount={discountType !== "none"} locked={submitting || unconfirmed} />}
       <div className="space-y-1.5 pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
-        <span className="text-xs font-bold block">Descuento adicional al pedido</span>
+        <span className="text-xs font-bold block">Descuento sobre el subtotal sin IVA</span>
         <div className="grid grid-cols-3 gap-1.5">
           {(
             [
@@ -516,6 +539,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
               type="button"
               onClick={() => {
                 setDiscountType(t);
+                club.setRedeem(false);
                 setDiscountInput(t === "none" ? "0" : t === "percent" ? "10" : "1.00");
               }}
               className="rounded-lg py-1.5 text-xs font-bold border cursor-pointer"
@@ -546,17 +570,17 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
       {/* Totales exactos al centavo */}
       <div className="space-y-1.5 pt-2 border-t text-xs" style={{ borderColor: "var(--border-subtle)" }}>
         <div className="flex justify-between">
-          <span style={{ color: "var(--text-muted)" }}>Subtotal</span>
-          <span className="tabular-nums font-semibold">{formatUsd(totals.subtotalCents)}</span>
+          <span style={{ color: "var(--text-muted)" }}>Subtotal con IVA</span>
+          <span className="tabular-nums font-semibold">{gross(totals.subtotalCents)}</span>
         </div>
         {totals.discountCents > 0 && (
           <div className="flex justify-between" style={{ color: "var(--brand-berry-ink)" }}>
-            <span>Descuento al pedido</span>
-            <span className="tabular-nums font-bold">-{formatUsd(totals.discountCents)}</span>
+            <span>{redeem ? "Huellitas de Rosi" : "Descuento con IVA"}</span>
+            <span className="tabular-nums font-bold">-{formatUsd(withTax(totals.subtotalCents, taxRateBps) - totals.totalCents)}</span>
           </div>
         )}
         <div className="flex justify-between">
-          <span style={{ color: "var(--text-muted)" }}>IVA ({(taxRateBps / 100).toLocaleString("es-EC")} %)</span>
+          <span style={{ color: "var(--text-muted)" }}>IVA incluido ({(taxRateBps / 100).toLocaleString("es-EC")} %)</span>
           <span className="tabular-nums font-semibold">{formatUsd(totals.taxCents)}</span>
         </div>
         <div className="flex justify-between text-lg font-extrabold pt-2 border-t" style={{ borderColor: "var(--border-subtle)" }}>
@@ -597,7 +621,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
             <div>
               <h1 className="font-display text-2xl sm:text-3xl font-bold">Punto de venta</h1>
               <p className="text-xs" style={{ color: "var(--text-muted)" }}>
-                Elige los productos para abrir un pedido.
+                Precios con IVA incluido. Elige los productos del pedido.
               </p>
             </div>
 
@@ -641,7 +665,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       }}
                     >
                       <span>{b.name}</span>
-                      <span className="tabular-nums font-bold">{formatUsd(saleUnitPrice(b))}{b.offerPercent > 0 && ` (−${b.offerPercent} %)`}</span>
+                      <span className="tabular-nums font-bold">{gross(saleUnitPrice(b))}{b.offerPercent > 0 && ` (−${b.offerPercent} %)`}</span>
                     </button>
                   ))}
                 </div>
@@ -661,7 +685,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       Bola extra {index + 1}
                       <select value={id} onChange={e => setExtraIds(prev => prev.map((old, i) => i === index ? Number(e.target.value) : old))} className="block mt-1 w-full rounded-xl border px-2 py-2" style={{ backgroundColor: "var(--bg-page)", borderColor: "var(--border-subtle)" }}>
                         <option value={0}>Sin extra</option>
-                        {flavors.map(f => <option key={f.id} value={f.id}>{f.name} · +{formatUsd(saleUnitPrice(f))}</option>)}
+                        {flavors.map(f => <option key={f.id} value={f.id}>{f.name} · +{gross(saleUnitPrice(f))}</option>)}
                       </select>
                     </label>
                   ))}
@@ -690,7 +714,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                         }}
                       >
                         <span>{t.name}</span>
-                        <span className="tabular-nums font-bold">+{formatUsd(saleUnitPrice(t))}{t.offerPercent > 0 && ` (−${t.offerPercent} %)`}</span>
+                        <span className="tabular-nums font-bold">+{gross(saleUnitPrice(t))}{t.offerPercent > 0 && ` (−${t.offerPercent} %)`}</span>
                       </button>
                     );
                   })}
@@ -703,7 +727,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                 className="rounded-xl px-5 py-2.5 text-xs font-bold text-white cursor-pointer"
                 style={{ backgroundColor: "var(--brand-berry)" }}
               >
-                Agregar combinación al pedido {selectedLine && formatUsd(selectedLine.unitPriceCents)}
+                Agregar combinación al pedido {selectedLine && gross(selectedLine.unitPriceCents)}
               </button>
             </div>
           ) : (
@@ -785,10 +809,10 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
                       <div className="wr-pos-copy">
                         <strong>{p.name}</strong>
                         <p className="wr-pos-price tabular-nums">
-                          {formatUsd(saleUnitPrice(p))}
+                          {gross(saleUnitPrice(p))}
                           {p.offerPercent > 0 && (
                             <span className="inline-flex items-center gap-1.5 text-xs font-semibold">
-                              <del>{formatUsd(p.priceCents)}</del> −{p.offerPercent} %
+                              <del>{gross(p.priceCents)}</del> −{p.offerPercent} %
                             </span>
                           )}
                         </p>
@@ -839,7 +863,7 @@ export function PosTerminal({ user, initialCatalog }: PosTerminalProps) {
               const line = selection && makeLine(configuredCone, productsById, selection);
               return <button className="checkout-primary mt-4" type="button" disabled={!line?.maximum} onClick={() => {
                 addToCart(line); coneDialog.current?.close();
-              }}>Añadir al pedido · {formatUsd(saleUnitPrice(configuredCone))}</button>;
+          }}>Añadir al pedido · {gross(saleUnitPrice(configuredCone))}</button>;
             }}
           </ConeFlavorPicker>}
           <button type="button" className="checkout-back" onClick={() => coneDialog.current?.close()}>Volver a la caja</button>

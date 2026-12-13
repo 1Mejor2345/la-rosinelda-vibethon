@@ -37,6 +37,8 @@ for (const { path, width, height, colorScheme } of [
     const model = studio.locator(".studio-model");
     const price = studio.locator("output");
     await expect(model).toHaveAttribute("data-scoops", "0");
+    await expect(studio.locator(".studio-formats [aria-pressed=true]")).toContainText("$2.01");
+    await expect(studio.locator(".studio-note")).toContainText(english ? "Prices include VAT" : "Precios con IVA");
     await expect(studio.locator(".studio-steps button").last()).toBeDisabled();
     await studio.getByRole("button", { name: english ? "Choose flavor" : "Elegir sabor" }).click();
     const next = studio.getByRole("button", { name: english ? "Continue" : "Continuar" });
@@ -46,8 +48,13 @@ for (const { path, width, height, colorScheme } of [
     await expect(price).toHaveText("$2.01");
     await next.click();
     const add = studio.getByRole("button", { name: english ? "Add one scoop of Vanilla" : "Añadir una bola de Vainilla" });
+    const vanillaPrice = studio.locator(".studio-flavor-label").filter({ hasText: english ? "Vanilla" : "Vainilla" });
+    await expect(vanillaPrice).toContainText("+$1.73");
     await add.click();
+    await expect(price).toHaveText("$3.74");
+    await expect(vanillaPrice).toContainText("+$1.72");
     await add.click();
+    await expect(price).toHaveText("$5.46");
     await expect(add).toBeDisabled();
     await expect(model).toHaveAttribute("data-scoops", "3");
     await studio.getByRole("button", { name: english ? "Remove one scoop of Vanilla" : "Quitar una bola de Vainilla" }).click();

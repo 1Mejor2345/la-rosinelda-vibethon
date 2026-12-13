@@ -29,7 +29,7 @@ test("an open till receives admin edits and requires review when a quoted price 
     const next = (Number(original) + 0.4).toFixed(2);
     await savePrice(next);
     try {
-      await expect(product).toContainText("$" + next);
+      await expect(product).toContainText("$" + (Math.round(Number(next) * 115) / 100).toFixed(2));
       await expect(till.getByRole("status").filter({ hasText: name })).toContainText("cambió el precio");
 
       await till.getByRole("button", { name: /^Cobrar \$/ }).click();
@@ -40,7 +40,7 @@ test("an open till receives admin edits and requires review when a quoted price 
       await expect(checkout.getByRole("button", { name: "Revisar pedido" })).toBeVisible();
       await expect(checkout.getByRole("button", { name: /^Cobrar \$/ })).toHaveCount(0);
       await checkout.getByRole("button", { name: "Revisar pedido" }).click();
-      await expect(product).toContainText("$" + original);
+      await expect(product).toContainText("$" + (Math.round(Number(original) * 115) / 100).toFixed(2));
     } finally {
       await row.getByRole("button", { name: "Editar", exact: true }).click();
       if (await priceField.inputValue() !== original) await savePrice(original);

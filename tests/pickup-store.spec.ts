@@ -43,7 +43,7 @@ test("comprar en móvil guarda el carrito, permite corregir un rechazo y recuper
   await expect(ticket).toContainText("$5.06");
   await ticket.getByRole("button", { name: "Quitar una unidad de " + product }).click();
   await expect(ticket).toContainText("$2.53");
-  await expect(ticket).toContainText("−$0.55");
+  await expect(ticket).toContainText("−$0.63");
   await ticket.getByLabel("Pago simulado").selectOption("rejected");
   await ticket.getByRole("button", { name: "Confirmar pedido de prueba" }).click();
   await expect(ticket.getByRole("alert")).toContainText("tarjeta de prueba fue rechazada");

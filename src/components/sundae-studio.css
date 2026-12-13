@@ -395,7 +395,7 @@
 .studio-steps button[aria-current] span { background: var(--brand-red); color: white; border-color: var(--brand-red); }
 .studio-steps button:has(svg) span { background: var(--studio-ink); color: var(--studio-paper); }
 .studio-steps button:disabled, .studio-quantities button:disabled { opacity: .5; }
-.studio-step-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px; margin: -4px; scroll-padding: 4px; }
+.studio-step-body { min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: 4px; margin: -4px; scroll-padding: 4px; }
 .studio-step-body:focus:not(:focus-visible), .studio-step-body h3:focus { outline: none; }
 .studio-step-body h3 { color: inherit; margin: 0; font: 700 clamp(1.5rem,3vw,2.2rem)/1.06 var(--font-display),sans-serif; letter-spacing: -.04em; }
 .studio-note { font-size: .91rem; line-height: 1.3; margin: .35rem 0 .65rem; }

@@ -9,14 +9,14 @@ import type { GalleryProduct } from "./ProductDialog";
 import { CatalogPhoto } from "./CatalogPhoto";
 import { PickupCheckout } from "./PickupCheckout";
 import { addPickupProduct, pickupCount, usePickupCart } from "@/lib/pickup-cart";
-import { formatUsd, saleUnitPrice } from "@/lib/money";
+import { formatUsd, salePriceWithTax, withTax } from "@/lib/money";
 import styles from "./full-menu.module.css";
 
 const ProductDialog = dynamic(() => import("./ProductDialog"));
 
-export function FullMenuItems({ sections, products, taxRateBps, english }: {
+export function FullMenuItems({ sections, products, taxRateBps, hours, english }: {
   sections: { id: string; label: string; products: GalleryProduct[]; vessel: "cono" | "copa" | null }[];
-  products: GalleryProduct[]; taxRateBps: number; english: boolean;
+  products: GalleryProduct[]; taxRateBps: number; hours: string; english: boolean;
 }) {
   const [selected, setSelected] = useState<GalleryProduct | null>(null);
   const [notice, setNotice] = useState("");
@@ -46,6 +46,7 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
               {section.products.map(product => {
                 const quantity = cart.lines.find(line => !line.sundae && line.productId === product.id)?.quantity ?? 0;
                 const soldOut = product.maxProducible <= 0;
+                const price = salePriceWithTax(product, taxRateBps);
                 const scoops = coneScoops(product);
                 const disabled = soldOut || quantity >= Math.min(12, product.maxProducible) || pickupCount(cart.lines) >= 24 ||
                   (!scoops && !quantity && cart.lines.length >= 20) || !!cart.attempt;
@@ -59,9 +60,12 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
                   </button></h3>
                   <p className={styles.description} itemProp="description">{product.description}</p>
                   <div className={styles.purchase}>
-                    <div className={styles.price}>
-                      <b>{formatUsd(saleUnitPrice(product))}</b>
-                      {product.offerPercent > 0 && <small><del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</small>}
+                    <div className={styles.price} itemProp="offers" itemScope itemType="https://schema.org/Offer">
+                      <meta itemProp="priceCurrency" content="USD" />
+                      <meta itemProp="price" content={(price / 100).toFixed(2)} />
+                      <link itemProp="availability" href={soldOut ? "https://schema.org/OutOfStock" : "https://schema.org/InStock"} />
+                      <b>{formatUsd(price)}</b>
+                      {product.offerPercent > 0 && <small><del>{formatUsd(withTax(product.priceCents, taxRateBps))}</del> · −{product.offerPercent}%</small>}
                     </div>
                     <button type="button" className={styles.add} aria-label={action + " " + product.name} aria-haspopup={scoops ? "dialog" : undefined}
                       data-tour={!scoops && !disabled ? "pickup-add" : undefined}
@@ -81,10 +85,10 @@ export function FullMenuItems({ sections, products, taxRateBps, english }: {
         {!sections.length && <p>{english ? "There are no items on the menu yet." : "Aún no hay productos en la carta."}</p>}
         <span className="sr-only" role="status">{notice}</span>
       </div>
-      <PickupCheckout products={products} taxRateBps={taxRateBps} english={english}
+      <PickupCheckout products={products} taxRateBps={taxRateBps} hours={hours} english={english}
         example={sections.flatMap(section => section.products).find(p => !coneScoops(p) && p.maxProducible > 0)} />
     </div>
-    {selected && <ProductDialog key={selected.id} product={selected} products={products} english={english} onClose={() => {
+    {selected && <ProductDialog key={selected.id} product={selected} products={products} taxRateBps={taxRateBps} english={english} onClose={() => {
       setSelected(null);
       trigger.current?.focus({ preventScroll: true });
     }} />}

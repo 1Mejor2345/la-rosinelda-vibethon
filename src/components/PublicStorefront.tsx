@@ -15,7 +15,7 @@ import type { getPublicCatalogData } from "@/lib/catalog";
 import { menuCategories } from "@/lib/menu-categories";
 import { builderVessel, isMenuProduct } from "@/lib/menu-products";
 import { BuildSundaeLink } from "./BuildSundaeLink";
-import { formatUsd, saleUnitPrice } from "@/lib/money";
+import { formatUsd, salePriceWithTax } from "@/lib/money";
 import { CategoryStrip } from "./CategoryStrip";
 import { OfferCarousel } from "./OfferCarousel";
 import { SundaeStudio } from "./SundaeStudio";
@@ -74,22 +74,23 @@ export function PublicStorefront({
   }
   return (
     <>
-      <MenuPreview english={english} allProducts={allProducts} products={products}
+      <MenuPreview english={english} allProducts={allProducts} products={products} taxRateBps={ivaRateBps}
         iceCreamOfTheDay={iceCreamOfTheDay} openDetail={openDetail} />
       <Suspense fallback={null}>
         <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
       </Suspense>
       <Suspense fallback={null}>
-        <OfferCarousel offers={orderedOffers} products={products} english={english} onOpen={openDetail} />
+        <OfferCarousel offers={orderedOffers} products={products} taxRateBps={ivaRateBps} english={english} onOpen={openDetail} />
       </Suspense>
-      {detail && <ProductDialog key={detail.id} product={detail} products={allProducts} english={english} onClose={closeDetail} />}
+      {detail && <ProductDialog key={detail.id} product={detail} products={allProducts} taxRateBps={ivaRateBps} english={english} onClose={closeDetail} />}
     </>
   );
 }
 
 // Changing categories, swiping and measuring a new page size only update the menu.
-function MenuPreview({ english, allProducts, products, iceCreamOfTheDay, openDetail }: {
+function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfTheDay, openDetail }: {
   english: boolean;
+  taxRateBps: number;
   allProducts: Product[];
   products: Product[];
   iceCreamOfTheDay: Storefront["iceCreamOfTheDay"];
@@ -289,7 +290,7 @@ function MenuPreview({ english, allProducts, products, iceCreamOfTheDay, openDet
                       </span>
                       <strong>{p.name}</strong>
                     </span>
-                    <span className="menu-price">{formatUsd(saleUnitPrice(p))}</span>
+                    <span className="menu-price">{formatUsd(salePriceWithTax(p, taxRateBps))}</span>
                   </button>
                 ))}
               </div>

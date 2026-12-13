@@ -124,9 +124,9 @@ test("la caja cobra un solo helado personalizado con su primera bola incluida", 
   const add = page.getByRole("button", { name: /Agregar combinación al pedido/ });
   await expect(add).toBeDisabled();
   await page.getByLabel("Sabor incluido").selectOption({ label: "Porción Vainilla" });
-  await expect(add).toContainText("$1.75");
-  await page.getByLabel("Bola extra 1").selectOption({ label: "Porción Vainilla · +$1.50" });
-  await expect(add).toContainText("$3.25");
+  await expect(add).toContainText("$2.01");
+  await page.getByLabel("Bola extra 1").selectOption({ label: "Porción Vainilla · +$1.73" });
+  await expect(add).toContainText("$3.74");
   await add.click();
   await expect(page.getByText("Incluida: Porción Vainilla · Extras: Porción Vainilla")).toBeVisible();
   await page.getByRole("button", { name: "Cobrar $3.74" }).click();

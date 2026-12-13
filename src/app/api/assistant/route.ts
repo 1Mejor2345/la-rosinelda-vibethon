@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getPublicCatalogData } from "@/lib/catalog";
+import { getPublicCatalogData, type RecipeItemDto } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
 import { replyToQuestion } from "@/lib/rosi-replies";
 
@@ -20,9 +20,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const data = await getPublicCatalogData();
+    const recipes = new Map<number, RecipeItemDto[]>();
+    const data = await getPublicCatalogData(recipes);
     return NextResponse.json({
-      ...replyToQuestion(message, english ? await englishCatalog(data) : data, english),
+      ...replyToQuestion(message, english ? await englishCatalog(data) : data, english, recipes),
       poweredBy: "turso-catalog",
     });
   } catch (err) {

@@ -8,6 +8,9 @@ import { saveSaleItems, type SaleLine } from "@/lib/invoice-items";
 import { nowIso } from "@/lib/time";
 import { coneScoops, ingredientsFor, isSundaeBase, quoteSundae, validSundae, type SundaeProduct, type SundaeSelection } from "@/lib/sundae-order";
 import { isMenuProduct } from "@/lib/menu-products";
+import { hashCard, stampBalance } from "@/db/loyalty";
+import { rewardAmount, stampsPerTreat, validLoyalty, type LoyaltyChoice } from "@/lib/loyalty";
+import { validPickupAt } from "@/lib/pickup-schedule";
 
 interface CheckoutItemInput {
   productId: number;
@@ -20,6 +23,8 @@ interface CheckoutItemInput {
 }
 
 export interface CheckoutInput {
+  pickupAt?: string;
+  loyalty?: LoyaltyChoice;
   expectedTotalCents?: number;
   expectedTaxRateBps?: number;
   items?: CheckoutItemInput[];
@@ -82,6 +87,12 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
 
   const taxRateBps = await getTaxRateBps(db);
   const now = nowIso();
+  if (body.pickupAt != null && (!pickup || !await validPickupAt(db, body.pickupAt))) {
+    return NextResponse.json({ code: "pickup_time_changed", error: "Elige otra hora de retiro." }, { status: 409 });
+  }
+  if (body.loyalty !== undefined && !validLoyalty(body.loyalty)) {
+    return NextResponse.json({ code: "invalid_card", error: "Revisa el código de Huellitas de Rosi." }, { status: 400 });
+  }
 
   // Cargar precios reales desde Turso (nunca confiar en totales enviados desde cliente)
   const unitsByProduct = new Map<number, number>();
@@ -147,10 +158,16 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
     });
   }
 
+  const cardHash = body.loyalty ? hashCard(body.loyalty.code) : null;
+  const balance = cardHash ? await stampBalance(db, cardHash) : 0;
+  const reward = body.loyalty?.redeem ? rewardAmount(cleanItems.map(item => prodMap.get(item.productId))) : 0;
+  if (body.loyalty?.redeem && (!reward || balance < stampsPerTreat || (body.discountType && body.discountType !== "none"))) {
+    return NextResponse.json({ code: "reward_changed", error: "Revisa las huellas y el helado elegido antes de canjear." }, { status: 409 });
+  }
   const totals = computeOrderTotals({
     lines: resolvedLines,
-    discountType: body.discountType || "none",
-    discountValue: body.discountValue || 0,
+    discountType: reward ? "fixed" : body.discountType || "none",
+    discountValue: reward || body.discountValue || 0,
     taxRateBps,
   });
 
@@ -373,16 +390,29 @@ async function checkout(db: Transaction, cashier: { id: number; name: string }, 
       sql: "INSERT INTO pickup_orders (sale_id, pickup_code) VALUES (?, ?)",
       args: [saleId, pickupCode],
     });
+    if (body.pickupAt) statements.push({
+      sql: "INSERT INTO pickup_schedule (sale_id, pickup_at) VALUES (?, ?)",
+      args: [saleId, body.pickupAt],
+    });
   }
+  const earned = totals.totalCents > 0 ? 1 : 0;
+  const spent = reward ? stampsPerTreat : 0;
+  if (cardHash) statements.push({
+    sql: "INSERT INTO rosi_stamps (sale_id, card_hash, earned, spent, reward_cents) VALUES (?, ?, ?, ?, ?)",
+    args: [saleId, cardHash, earned, spent, reward],
+  });
   await db.batch(statements);
+  const membership = cardHash ? { loyalty: { earned, spent, balance: balance + earned - spent, rewardCents: reward } } : {};
 
   if (pickupCode) {
-    return NextResponse.json({ ok: true, pickupCode, trackingToken, invoiceNumber, subtotalCents: totals.subtotalCents, taxCents: totals.taxCents, totalCents: totals.totalCents }, { status: 201 });
+    return NextResponse.json({ ok: true, pickupCode, trackingToken, invoiceNumber, subtotalCents: totals.subtotalCents,
+      taxCents: totals.taxCents, totalCents: totals.totalCents, ...membership, ...(body.pickupAt ? { pickupAt: body.pickupAt } : {}) }, { status: 201 });
   }
   return NextResponse.json(
     {
       ok: true,
       saleId,
+      ...membership,
       payment: {
         id: paymentId,
         method,

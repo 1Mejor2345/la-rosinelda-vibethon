@@ -10,6 +10,7 @@ import { formatUsd } from "@/lib/money";
 import { formatEcuadorDateTime } from "@/lib/time";
 
 export interface InvoiceViewData {
+  loyalty?: { earned: number; spent: number; balance: number };
   id: number;
   invoiceNumber: string;
   trackingToken?: string | null;
@@ -189,7 +190,7 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
               </div>
               {invoice.discountCents > 0 && (
                 <div className="flex justify-between" style={{ color: "var(--brand-berry)" }}>
-                  <span>Descuento al pedido</span>
+                  <span>{invoice.loyalty?.spent ? "Huellitas de Rosi" : "Descuento al pedido"}</span>
                   <span className="tabular-nums font-semibold">-{formatUsd(invoice.discountCents)}</span>
                 </div>
               )}
@@ -206,6 +207,10 @@ export function InvoiceModal({ invoice, onClose }: InvoiceModalProps) {
                 </span>
               </div>
 
+              {invoice.loyalty && <p className="text-sm font-bold">
+                Huellitas de Rosi · {invoice.loyalty.spent > 0 && `−${invoice.loyalty.spent} · `}
+                {invoice.loyalty.earned > 0 && "+1 · "}Saldo al cobrar {invoice.loyalty.balance}
+              </p>}
               {invoice.paymentMethod === "cash" && invoice.receivedCents != null && (
                 <div className="flex justify-between pt-1" style={{ color: "var(--text-muted)" }}>
                   <span>Recibido: {formatUsd(invoice.receivedCents)}</span>

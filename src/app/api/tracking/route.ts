@@ -24,12 +24,13 @@ export async function GET(req: Request) {
     const { rows } = await db.execute({
       sql: `SELECT CASE WHEN s.status = 'voided' THEN 'voided' ELSE s.kitchen_status END AS status,
                    COALESCE(p.pickup_code, substr(i.invoice_number, -4)) AS code, t.rating,
-                   si.product_name, si.quantity,
+                   si.product_name, si.quantity, ps.pickup_at,
                    CASE WHEN p.sale_id IS NULL THEN '' ELSE si.notes END AS notes
             FROM order_tracking t
             JOIN sales s ON s.id = t.sale_id
             JOIN invoices i ON i.sale_id = s.id
             LEFT JOIN pickup_orders p ON p.sale_id = s.id
+            LEFT JOIN pickup_schedule ps ON ps.sale_id = s.id
             JOIN sale_items si ON si.sale_id = s.id
             WHERE t.token = ? ORDER BY si.id`,
       args: [token],
@@ -39,6 +40,7 @@ export async function GET(req: Request) {
     return reply({
       status: order.status,
       code: order.code,
+      ...(order.pickup_at ? { pickupAt: order.pickup_at } : {}),
       rating: order.rating,
       items: rows.map(row => ({
         name: row.product_name, quantity: Number(row.quantity), notes: row.notes,

@@ -52,6 +52,9 @@ for (const [width, height] of [[1280, 720], [1440, 900]]) {
     const menu = page.locator("#catalogo");
     const cards = menu.locator(".product-tile");
     await expect(cards).toHaveCount(8);
+    // Streamed markup may be present before React reveals the grid.
+    await expect(cards.last()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
     const positions = await cards.evaluateAll(buttons => buttons.map(b => {
       const rect = b.getBoundingClientRect();
       return [Math.round(rect.left), Math.round(rect.top)];

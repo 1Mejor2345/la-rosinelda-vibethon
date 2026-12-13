@@ -2,20 +2,27 @@
 
 El hilo conductor es el número de cada pedido. Síguelo desde la compra hasta la entrega y luego hasta el movimiento de inventario. Usa solo alias ficticios y pagos simulados.
 
-## Recorrido de la edición de 3 min 55 s
+## Recorrido del video final de 3 min 59 s
+
+La carta del video muestra precios antes del IVA. Ahora la carta y la caja incluyen el impuesto en el precio visible. Los dos importes cobrados se mantienen con el catálogo inicial y el IVA del 15 %.
 
 | Tiempo | Acción para reproducir la demostración |
 | --- | --- |
-| 0:00–0:48 | Entra a la portada desde el celular, abre un producto con video, cambia de foto y consulta los horarios en el chat. Muestra descuentos, idioma, modo oscuro y guía en escritorio. |
-| 0:48–1:08 | Prueba las cuatro bases. Elige banana split con vainilla, dos bolas extra de mora andina y chocolate, fresas, cacao y crocantes, chantilly y mora y barquillo. Revisa **Ver detalle**, añade y toca **Carrito**. Escribe «Chispa». |
-| 1:08–1:47 | Prueba el rechazo y luego la aprobación de tarjeta. Con los precios iniciales son $8.80 más $1.32 de IVA. Sigue los $10.12 desde el comprobante hasta cocina, retiro y calificación. |
-| 1:47–2:32 | Revisa el álbum y la ficha del affogato. Desde **Personal → Caja**, cobra dos con un dólar de descuento y $10 en efectivo. Comprueba el vuelto de $3.67. Imprime el comprobante y abre el seguimiento. |
-| 2:32–3:09 | Entra por **Personal → Administración**. Consulta la gráfica por hora, reposición, recetas y salidas de inventario. Busca la factura de los dos cafés. Muestra las relaciones del mapa de datos. |
-| 3:09–3:55 | Repasa los ocho módulos, los extras y el uso de IA con la prueba de dos calificaciones simultáneas para un solo pedido. |
+| 0:00–0:51 | Desde Google, abre la portada en el celular. Revisa el recomendado del día, el video y las fotos de una copa. En escritorio, prueba promociones, inglés, modo oscuro, guía y chat de Rosi. |
+| 0:51–1:11 | En **Arma tu helado**, elige banana split con vainilla, mora andina y chocolate. Añade **Fresas**, **Cacao y Crocantes**, **Chantilly y Mora** y **Barquillo**. Abre **Carrito** y escribe un alias ficticio. |
+| 1:11–1:51 | Prueba la tarjeta rechazada y luego la aprobada. Verifica una sola factura de **$10.12** ($8.80 más $1.32 de IVA). Abre el seguimiento, consulta el mapa y marca el pedido listo en **Cocina**. Confirma la entrega y califica desde el celular. |
+| 1:51–2:35 | Desde **Personal → Caja**, añade dos affogatos y elige **$ Fijo** con $1.00 antes de IVA. El descuento con IVA es $1.15. Cobra **$6.33** en efectivo y devuelve $3.67 de $10. Imprime el comprobante y sigue el pedido por QR hasta la entrega. |
+| 2:35–3:02 | En **Personal → Administración**, revisa la hora pico, los totales por medio de pago y las calificaciones. Busca la factura de los cafés y comprueba la salida de 36 g de café y dos vasos. |
+| 3:02–3:29 | Sigue las relaciones entre ventas, pagos, facturas y recetas en el [mapa de datos](README.md#mapa-de-la-base-de-datos). Identifica los ocho módulos y el papel de Turso, Vercel y Vercel Blob. |
+| 3:29–3:59 | Revisa el uso de IA, el historial de GitHub, la indexación en Google y las [tres pruebas de Lighthouse](https://github.com/1Mejor2345/la-rosinelda-vibethon/actions/runs/49015670857). La primera visita móvil obtuvo 100 en las cuatro categorías. El rendimiento móvil fue 100, 86 y 96 en las tres mediciones. |
 
-Las dos compras de esta versión suman **$16.45**. Si ya había ventas en el día, el panel mostrará una cifra mayor. Comprueba ambas por número de factura. El guion alternativo de abajo usa un vaso de mora en lugar de la banana split.
+Las dos ventas suman **$16.45**. El panel del video incluye otras dos ventas de prueba del día. Para repetir el recorrido, contrasta tus propios números de factura.
+
+Después de la grabación se añadieron las [consultas por presupuesto, el retiro programado, el historial local y Huellitas de Rosi](README.md#novedades-para-probar-después-del-video). Para probar la tarjeta, créala antes de la primera compra y vincula el mismo código en caja antes de la segunda. Al terminar tendrás dos huellas.
 
 ## Ensayo alternativo de 3 min 48 s
+
+Este ensayo usa un vaso de mora con barquillo en lugar de la banana split. La hoja de comprobación al final corresponde a esta variante.
 
 ## Antes de grabar
 

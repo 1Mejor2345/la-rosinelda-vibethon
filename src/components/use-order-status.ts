@@ -4,6 +4,7 @@ import { useEffect, useReducer, useState } from "react";
 
 export type TrackedOrder = {
   code: string;
+  pickupAt?: string;
   status: "preparing" | "ready" | "delivered" | "voided";
   items: { name: string; quantity: number; notes: string }[];
   rating: number | null;

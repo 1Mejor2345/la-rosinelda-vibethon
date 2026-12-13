@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Mail, Route, Send } from "lucide-react";
 import { publicPages } from "@/lib/public-seo";
+import type { replyToQuestion } from "@/lib/rosi-replies";
+import { CatalogPhoto } from "./CatalogPhoto";
 import type { StorefrontSection } from "./storefront-section";
 
 type ChatMessage = {
   role: "user" | "assistant";
   text: string;
-  products?: { id: number; name: string; priceFormatted: string; available: boolean }[];
+  products?: ReturnType<typeof replyToQuestion>["matchedProducts"];
   ticketSubject?: string;
   ticketQuestion?: string;
   directionsUrl?: string;
@@ -41,6 +43,35 @@ const frequentQuestions = {
   es: ["Horarios", "Cómo llegar", "¿Cómo pido para recoger?", "Teléfono", "Correo electrónico", "Promociones", "¿Qué me recomiendas?", "Sabores disponibles", "Toppings", "Precios de copas", "Opciones económicas", "Formas de pago", "Cómo armar mi helado"],
   en: ["Opening hours", "Get directions", "How do I order for pickup?", "Phone number", "Email address", "Specials", "What do you recommend?", "Available flavors", "Toppings", "Sundae prices", "Budget options", "Payment methods", "How to build my sundae"],
 };
+
+function Suggestions({ products, english }: { products: NonNullable<ChatMessage["products"]>; english: boolean }) {
+  return (
+    <div className="rosi-results">
+      <ul>
+        {products.map((p, index) => {
+          const content = <>
+            <CatalogPhoto src={p.imageUrl} alt="" sizes="52px" />
+            <span className="rosi-result-name">
+              {p.quantity > 1 && p.quantity + " × "}{p.name}
+              {p.flavor && <small>{p.flavor}</small>}
+            </span>
+            <span className="rosi-result-price">
+              <b>{p.available ? p.priceFormatted : english ? "Sold out" : "Agotado"}</b>
+              {p.available && p.offerPercent > 0 && <small>−{p.offerPercent}%</small>}
+            </span>
+            {p.href && <ArrowRight aria-hidden="true" size={16} />}
+          </>;
+          return <li key={p.id + "-" + index}>
+            {p.href ? <a href={p.href} onClick={event => {
+              if (!event.ctrlKey && !event.metaKey && !event.shiftKey) event.currentTarget.closest("dialog")?.close();
+            }}>{content}</a> : <div>{content}</div>}
+          </li>;
+        })}
+      </ul>
+      <small>{english ? "VAT included" : "IVA incluido"}</small>
+    </div>
+  );
+}
 
 function QuickQuestions({ english, prompts, pending, ask, onMessage }: {
   english: boolean;
@@ -257,14 +288,17 @@ export default function RosiConversation({ english, isOpen, section }: {
     <>
       <div ref={log} data-chat-expanded={messages.length > 0} tabIndex={0} role="region" aria-label={english ? "Chat history" : "Historial del chat"} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div role="log" aria-label={english ? "Conversation with Rosi" : "Conversación con Rosi"} className="space-y-3 p-4">
-          {messages.length === 0 && <p className="text-base">{context.greeting}</p>}
+          {messages.length === 0 && <>
+            <p className="text-base">{context.greeting}</p>
+            <button type="button" className="rosi-budget-prompt" onClick={() => ask(english ? "What can I get for under $4?" : "¿Qué hay por menos de $4?")}>
+              {english ? "What can I get for under $4?" : "¿Qué hay por menos de $4?"}<ArrowRight size={16} aria-hidden="true" />
+            </button>
+          </>}
           {messages.map((message, index) => (
             <div key={index} ref={index === messages.length - 1 ? latestMessage : undefined} className={message.role === "user" ? "ml-auto w-fit max-w-[90%] rounded-2xl bg-[var(--brand-red)] px-3.5 py-2.5 text-white" : "mr-auto w-fit max-w-full rounded-2xl bg-[var(--bg-subtle)] px-3.5 py-2.5"}>
               <span className="sr-only">{message.role === "user" ? (english ? "You" : "Tú") : "Rosi"}. </span>
               <p className="whitespace-pre-line wrap-anywhere text-base leading-relaxed">{message.text}</p>
-              {!!message.products?.length && <ul className="mt-2 space-y-1 text-base">
-                {message.products.map(product => <li key={product.id}>{product.name} · <b>{product.priceFormatted}</b>{!product.available && (english ? " · Sold out" : " · Agotado")}</li>)}
-              </ul>}
+              {!!message.products?.length && <Suggestions products={message.products} english={english} />}
               {message.directionsUrl && <a href={message.directionsUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-10 items-center gap-1 font-semibold underline"><Route size={16} aria-hidden="true" />Google Maps</a>}
               {message.pickup && <a href={publicPages.menu[english ? "en" : "es"]} className="mt-2 inline-flex min-h-11 items-center gap-1 font-semibold underline">{english ? "Order for pickup" : "Pedir para recoger"} <ArrowRight size={16} aria-hidden="true" /></a>}
               {message.ticketSubject && <button type="button" onClick={() => openTicket(message.ticketSubject, message.ticketQuestion)} className={pill + " mt-2"}>{english ? "Leave this message" : "Dejar esta consulta"}</button>}

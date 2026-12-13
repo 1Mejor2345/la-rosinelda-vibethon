@@ -13,18 +13,21 @@ for (const [home, menu, name, colorScheme] of [
     await nextOffer.focus();
     await page.keyboard.press("End");
     const offer = page.locator("#promociones").getByRole("button", { name: new RegExp(name) });
-    await expect(offer).toContainText("$2.20");
+    await expect(offer).toContainText("$2.53");
     await offer.click();
     const details = page.getByRole("dialog");
-    await expect(details).toContainText("$2.20");
-    await expect(details.locator("del")).toHaveText("$2.75");
+    await expect(details).toContainText("$2.53");
+    await expect(details.locator("del")).toHaveText("$3.16");
+    await expect(details).toContainText(home === "/" ? "IVA incluido" : "VAT included");
     await page.keyboard.press("Escape");
     await expect(offer).toBeFocused();
     await expect(page.locator("#arma-tu-helado output")).toHaveText("$2.01");
     await page.goto(menu);
     const entry = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
-    await expect(entry).toContainText("$2.20");
-    await expect(entry.locator("del")).toHaveText("$2.75");
+    await expect(entry).toContainText("$2.53");
+    await expect(entry.locator("del")).toHaveText("$3.16");
+    await expect(entry.locator('[itemprop="price"]')).toHaveAttribute("content", "2.53");
+    await expect(entry.locator('[itemprop="priceCurrency"]')).toHaveAttribute("content", "USD");
   });
 }
 
@@ -36,8 +39,8 @@ test("cobrar un cono en oferta y un café a precio normal desde el teléfono", a
   const grid = page.locator(".wr-pos-grid");
   const cone = grid.getByRole("button", { name: /Cono Artesanal Doble/ });
   const coffee = grid.getByRole("button", { name: /Affogato de la Casa/ });
-  await expect(cone).toContainText("$2.20");
-  await expect(coffee).toContainText("$3.25");
+  await expect(cone).toContainText("$2.53");
+  await expect(coffee).toContainText("$3.74");
   await cone.click();
   const flavors = page.getByRole("dialog", { name: "Cono Artesanal Doble" });
   await flavors.getByLabel("Primera bola").selectOption({ label: "Vainilla" });

@@ -18,7 +18,7 @@ export function ParlorHeader({ english = false, ordering = false }: { english?: 
   const tools = useRef<HTMLDivElement>(null);
   const cart = usePickupCart();
   const quantity = pickupCount(cart.lines);
-  const hasOrder = cart.lines.length > 0 || !!cart.receipt?.trackingToken;
+  const hasOrder = cart.lines.length > 0 || !!cart.receipt?.trackingToken || !!cart.history?.length;
   useEffect(() => {
     if (!expanded) return;
     function closeOutside(event: Event) {

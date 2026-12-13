@@ -127,7 +127,7 @@ export const dailyUnitsSql = `SELECT si.product_id, SUM(si.quantity) AS units
   WHERE s.status = 'completed' AND s.created_at >= ? AND s.created_at < ?
   GROUP BY si.product_id`;
 
-export async function getPublicCatalogData() {
+export async function getPublicCatalogData(recipesForQuote?: Map<number, RecipeItemDto[]>) {
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
   // One read transaction gives the storefront a fresh, consistent snapshot in one round trip.
@@ -146,6 +146,9 @@ export async function getPublicCatalogData() {
      WHERE p.active = 1 ORDER BY m.product_id, m.position`,
   ], "read");
   const products = productsWithRecipes(productRes, recipeRes);
+  // The assistant needs shared stock from this same snapshot. Keep recipes out
+  // of the serialized public catalog, and skip the extra work on page loads.
+  if (recipesForQuote) for (const p of products) recipesForQuote.set(p.id, p.recipes);
   const videoByProduct = new Map(videoRes.rows.map(row => [Number(row.product_id), String(row.url)]));
   const galleryByProduct = new Map<number, { kind: "photo" | "video"; url: string }[]>();
   for (const row of galleryRes.rows) {
@@ -172,7 +175,7 @@ export async function getPublicCatalogData() {
       instagramUrl: settingsMap.store_instagram || "",
       contactEmail: settingsMap.store_contact_email || "",
       hours: settingsMap.store_hours || "Lunes a Domingo · 09:30 – 19:30",
-      ivaRateBps: Number(settingsMap.iva_rate_bps || 1500),
+      ivaRateBps: parseTaxRateBps(settingsMap.iva_rate_bps),
     },
     products: products.map(product => ({
       id: product.id,

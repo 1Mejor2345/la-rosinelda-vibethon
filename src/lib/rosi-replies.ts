@@ -1,7 +1,9 @@
 import type { getPublicCatalogData } from "./catalog";
-import { formatUsd, saleUnitPrice } from "./money";
-import { isSundaeBase, isSundaeFlavor } from "./sundae-order";
+import { formatUsd, saleUnitPrice, salePriceWithTax, taxIncludedLines, withTax } from "./money";
+import { coneScoops, isSundaeBase, isSundaeFlavor } from "./sundae-order";
 import { isMenuProduct } from "./menu-products";
+import { suggestFromMenu, type RecipeMap } from "./rosi-menu";
+import { publicPages } from "./public-seo";
 
 type Catalog = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Catalog["products"][number];
@@ -34,26 +36,42 @@ function matchingProducts(query: string, products: Product[]) {
   });
 }
 
-export function replyToQuestion(question: string, data: Catalog, english: boolean) {
+export function replyToQuestion(question: string, data: Catalog, english: boolean, recipes: RecipeMap = new Map()) {
   const q = normalized(question);
   const { store } = data;
+  const lang = english ? "en" : "es";
   const products = data.products.filter(product => !isSundaeBase(product));
-  const available = products.filter(product => product.maxProducible > 0);
+  const scoops = products.reduce((sum, p) => sum + (isSundaeFlavor(p) ? p.maxProducible : 0), 0);
+  const available = products.filter(product => product.maxProducible > 0 && coneScoops(product) <= scoops);
   const treats = available.filter(isMenuProduct);
   const t = (es: string, en: string) => english ? en : es;
+  function productCard(p: Product, quantity = 1, price = salePriceWithTax(p, store.ivaRateBps), flavor?: Product) {
+    const base = isSundaeBase(p) ? "?base=" + p.slug.slice("armado-".length) : "";
+    const extra = isSundaeFlavor(p) || p.category === "toppings";
+    const displayName = (item: Product) => item.name.replace(/^(Porción|Topping)\s+/i, "");
+    const inStock = p.maxProducible >= quantity && coneScoops(p) * quantity <= scoops;
+    return {
+      id: p.id, name: displayName(p), category: p.category, quantity,
+      flavor: flavor && displayName(flavor), imageUrl: p.imageUrl, offerPercent: p.offerPercent,
+      priceFormatted: (extra ? "+" : "") + formatUsd(price), available: inStock,
+      href: !inStock ? undefined : isMenuProduct(p)
+        ? publicPages.menu[lang] + "#producto-" + encodeURIComponent(p.slug)
+        : publicPages.home[lang] + base + "#arma-tu-helado",
+    };
+  }
   const answer = (reply: string, items: Product[] = [], escalate = false, directionsUrl?: string) => ({
     reply,
-    matchedProducts: items.map(p => ({
-      id: p.id, name: p.name.replace(/^(Porción|Topping)\s+/i, ""), category: p.category,
-      priceFormatted: (isSundaeFlavor(p) || p.category === "toppings" ? "+" : "") + formatUsd(saleUnitPrice(p)), available: p.maxProducible > 0,
-    })),
+    matchedProducts: items.map(p => productCard(p)),
     suggestions: english ? ["Opening hours", "Get directions", "Specials"] : ["Horarios", "Cómo llegar", "Promociones"],
     needsEmailEscalation: escalate,
     suggestedSubject: escalate ? question.slice(0, 80) : "",
     directionsUrl,
   });
 
-  if (/\b(alerg\w*|allerg\w*|celiac\w*|lactos\w*|gluten|dairy free|dairy allergy|vegana?s?|vegans?|sin azucar|sugar free)\b/.test(q)) {
+  // A negative preference is not an order for that ingredient. Descriptions
+  // cannot guarantee a recipe is free of a particular food or allergen.
+  const excludesFood = /\b(sin|no (quiero|me gusta|puedo comer|lleve)|without|don t (like|want)|no)\s+(?:el |la |los |las |any )?(?:chocolate|cacao|mani|nuts?|peanuts?|nueces|nuez|frutos? secos?|leche|milk|dairy|huevos?|eggs?|queso|cheese|azucar|sugar|cafe|coffee|crema|cream|lacteos?|frutas?|fruits?|fresas?|strawberr\w*|vainilla|vanilla|banana|mora)\b/.test(q);
+  if (excludesFood || /\b(alerg\w*|allerg\w*|celiac\w*|lactos\w*|gluten|dairy free|dairy allergy|vegan[oa]?s?|vegetarian[oa]?s?|sugar free|nut free)\b/.test(q)) {
     return answer(t("Para confirmar ingredientes, alérgenos o necesidades alimentarias, consulta al equipo antes de elegir un producto.", "Please ask the team to confirm ingredients, allergens or dietary requirements before choosing an item."), [], true);
   }
   if (/\b(reserv\w*|booking|domicilios?|delivery|deliver|envios?|catering|cumpleanos?|birthday|wedding|bodas?|eventos?|events?|cotiz\w*|bulk|pedido grande|pedidos grandes|por mayor|reclamos?|quejas?|complaints?)\b/.test(q)) {
@@ -71,6 +89,15 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     if (contact.length) return answer(contact.join(" · "));
   }
 
+  if (/\b(huellitas?|huellas?|sellos?|fidelidad|canjear|premios?|loyalty|paw prints?|rewards?|stamps?)\b/.test(q)) {
+    return { ...answer(t("Abre «Huellitas de Rosi» en tu pedido. Con tu tarjeta sumas una huella por compra pagada. Con diez puedes elegir un cono sencillo o un vaso de una bola gratis.", "Open “Rosi’s Paw Prints” in your order. With your card, each paid order earns one paw print. Ten get you a free single-scoop cone or cup.")), pickup: true };
+  }
+  if (/\b(historial|mis pedidos|seguir mi pedido|estado de mi pedido|order history|my orders|track my order|order status)\b/.test(q)) {
+    return { ...answer(t("Si ya compraste desde este navegador, abre «Mis pedidos» en el carrito. Toca un pedido para ver su estado. También puedes escanear el QR del comprobante.", "If you’ve ordered in this browser, open “My orders” in the cart. Tap an order to check its status. You can also scan the QR code on your receipt.")), pickup: true };
+  }
+  if (/\b(hora de (retiro|recogida)|programar|agendar|pickup time|schedule (a |my )?(pickup|order))\b/.test(q)) {
+    return { ...answer(t("Antes de pagar, busca «Hora de retiro en Ibarra» en tu pedido. Elige «Lo antes posible» o una de las horas disponibles para hoy o mañana.", "Before paying, look for “Pickup time in Ibarra” in your order. Choose “As soon as possible” or an available time today or tomorrow.")), pickup: true };
+  }
   const hours = /\b(horarios?|horas?|abre[ns]?|abiert[oa]s?|apertura|atienden|atencion|cierr[ae]n?|cierre|hours?|opens?|opening|close[ds]?|closing)\b/.test(q);
   const directions = /\b(direcciones?|direccion|ubicacion|ubicad[oa]s?|donde (estan|queda|quedan|se encuentra)|como (llego|llegar)|localiz\w*|mapa|maps?|directions?|address|location|located|where (are you|is the shop)|get there|find you)\b/.test(q);
   if (hours || directions) {
@@ -88,6 +115,18 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
     if (directions) lines.push(t("Nos encuentras en ", "Find us at ") + store.address + ".");
     const map = directions ? "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(store.address) : undefined;
     return answer(lines.join("\n"), [], false, map);
+  }
+  const quote = suggestFromMenu(question, data, english, recipes);
+  if (quote) {
+    // Alternatives are priced separately. In a combination, round the tax
+    // once over the whole order so the displayed lines sum to the total.
+    const totals = quote.combined ? taxIncludedLines(quote.lines.map(line =>
+      saleUnitPrice(line.product) * line.quantity), store.ivaRateBps) : undefined;
+    return {
+      ...answer(quote.reply),
+      matchedProducts: quote.lines.map(({ product, quantity, flavor }, i) =>
+        productCard(product, quantity, totals?.[i] ?? withTax(saleUnitPrice(product) * quantity, store.ivaRateBps), flavor)),
+    };
   }
   const wholeBanana = /\b(guineo|banano entero|banana entera|whole banana|base de (banana|banano))\b/.test(q);
   const takeawayCup = /\b(vaso para llevar|takeaway cup|paper cup)\b/.test(q);
@@ -109,7 +148,8 @@ export function replyToQuestion(question: string, data: Catalog, english: boolea
   if (/\b(promoc\w*|descuentos?|ofertas?|combos?|2x1|specials?|offers?|discounts?|deals?)\b/.test(q)) {
     if (!data.promotions.length) return answer(t("Hoy no hay promociones activas en la carta.", "There are no active specials on the menu today."));
     const offers = data.promotions.map(p => "• " + p.title + (p.discountPercent > 0 ? " · " + p.discountPercent + "% " + t("de descuento", "off") : p.subtitle ? " · " + p.subtitle : ""));
-    return answer([t("Promociones vigentes", "Current specials"), ...offers].join("\n"));
+    return answer([t("Promociones vigentes", "Current specials"), ...offers].join("\n"),
+      treats.filter(p => data.promotions.some(offer => offer.productId === p.id)));
   }
   if (/\b(iva|impuesto[s]?|vat|tax)\b/.test(q)) return answer(t("La caja del simulador aplica un IVA del ", "The demo checkout applies VAT at ") + store.ivaRateBps / 100 + "%.");
   if (/\b(facturas?|facturacion|comprobantes?|receipts?|invoices?)\b/.test(q)) return answer(t("La caja genera un comprobante con código QR al completar el cobro. Si tienes una consulta sobre un comprobante, escríbele al equipo.", "The checkout generates a receipt with a QR code after payment. Message the team if you have a question about a receipt."), [], true);

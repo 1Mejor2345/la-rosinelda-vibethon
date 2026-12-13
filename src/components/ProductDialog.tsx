@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
-import { formatUsd, saleUnitPrice } from "@/lib/money";
+import { formatUsd, salePriceWithTax, withTax } from "@/lib/money";
 import { menuCategories } from "@/lib/menu-categories";
 import { editorialFilms } from "@/lib/editorial-films";
 import { CatalogPhoto } from "./CatalogPhoto";
@@ -15,8 +15,8 @@ import styles from "./product-film.module.css";
 
 export type GalleryProduct = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
 
-export default function ProductDialog({ product, products, english, onClose }: {
-  product: GalleryProduct; products: GalleryProduct[]; english: boolean; onClose: () => void;
+export default function ProductDialog({ product, products, taxRateBps, english, onClose }: {
+  product: GalleryProduct; products: GalleryProduct[]; taxRateBps: number; english: boolean; onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
@@ -106,9 +106,9 @@ export default function ProductDialog({ product, products, english, onClose }: {
           <p>{product.description}</p>
           <div className={styles.offer}>
             <div className={styles.price}>
-              <strong>{formatUsd(saleUnitPrice(product))}</strong>
-              {product.offerPercent > 0 && <span>{english ? "Was" : "Antes"} <del>{formatUsd(product.priceCents)}</del> · −{product.offerPercent}%</span>}
-              <span>{english ? "Before VAT" : "Antes de IVA"}</span>
+              <strong>{formatUsd(salePriceWithTax(product, taxRateBps))}</strong>
+              {product.offerPercent > 0 && <span>{english ? "Was" : "Antes"} <del>{formatUsd(withTax(product.priceCents, taxRateBps))}</del> · −{product.offerPercent}%</span>}
+              <span>{english ? "VAT included" : "IVA incluido"}</span>
             </div>
             <span>{product.maxProducible > 0 ? (english ? "Available in store" : "Disponible en el local") : (english ? "Sold out" : "Agotado")}</span>
           </div>
