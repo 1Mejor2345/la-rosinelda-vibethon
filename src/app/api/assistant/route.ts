@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPublicCatalogData, type RecipeItemDto } from "@/lib/catalog";
 import { englishCatalog } from "@/lib/english-catalog";
-import { replyToQuestion } from "@/lib/rosi-replies";
+import { replyToQuestion, type AssistantContext } from "@/lib/rosi-replies";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
+    const body = (await req.json()) as AssistantContext & {
       message?: string;
       language?: string;
     };
@@ -22,8 +22,13 @@ export async function POST(req: NextRequest) {
 
     const recipes = new Map<number, RecipeItemDto[]>();
     const data = await getPublicCatalogData(recipes);
+    const context: AssistantContext = {
+      contextProductId: Number.isSafeInteger(body.contextProductId) ? body.contextProductId : undefined,
+      section: typeof body.section === "string" ? body.section : undefined,
+      canTour: body.canTour === true,
+    };
     return NextResponse.json({
-      ...replyToQuestion(message, english ? await englishCatalog(data) : data, english, recipes),
+      ...replyToQuestion(message, english ? await englishCatalog(data) : data, english, recipes, context),
       poweredBy: "turso-catalog",
     });
   } catch (err) {

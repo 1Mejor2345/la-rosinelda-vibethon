@@ -46,7 +46,7 @@ En **Administración → Resumen de ventas**, la gráfica destaca la hora de may
 
 En «Promociones», desliza la vitrina o usa sus flechas para llevar otra oferta al centro. Desde la última puedes volver directamente a la primera. El botón bajo el producto abre su ficha. Los precios y porcentajes proceden de las ofertas vigentes del catálogo. La fresa, el arándano y el gajo de naranja del fondo proceden del documento de branding del concurso.
 
-La burbuja de Rosi abre el chat en la portada, la tienda de recogida y el álbum. Puedes escribir una pregunta o elegir una sugerencia. Rosi responde sobre horarios, contacto, recogida, precios, promociones y disponibilidad. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
+La burbuja de Rosi abre el chat en la portada, la tienda de recogida y el álbum. Prueba «Muéstrame la Copa Rosinelda en video», abre el clip y pregunta «¿Y cuánto cuesta?» o «¿Y dos?». Rosi usa el producto de la respuesta anterior, consulta la carta y ofrece fotos o videos disponibles. «¿Cómo llego?» abre opciones para consultar el mapa o trazar la ruta. Si hace falta consultar al equipo, el formulario recupera tu pregunta.
 
 En «Te esperamos en Ibarra», pulsa «Explorar mapa» para acercarte al local o alejarte hasta ver Ecuador. Los botones Local, Ibarra, Imbabura y Ecuador cambian la escala. El mapa carga cartografía del propio sitio cuando lo abres. Las atribuciones y licencias están en [las fuentes del mapa](public/cartografia/fuentes.txt).
 

@@ -88,12 +88,12 @@ export async function loadAtlas(host: HTMLElement, { english, listing, signal, o
   link.rel = "noreferrer";
   link.textContent = english ? "Photos and directions ↗" : "Fotos e indicaciones ↗";
   const place = L.marker(shop, { title: "La Rosinelda", alt: "La Rosinelda",
-    icon: L.divIcon({ className: "atlas-shop", iconSize: [28, 36], iconAnchor: [14, 35], html: '<span aria-hidden="true"></span>' }),
+    icon: L.divIcon({ className: "atlas-shop", iconSize: [44, 44], iconAnchor: [22, 44], html: '<span class="atlas-pin" aria-hidden="true"></span>' }),
     zIndexOffset: 700,
-  }).addTo(map).bindPopup(link, { offset: [0, -26], autoPan: false, closeButton: false });
+  }).addTo(map).bindPopup(link, { offset: [0, -40], autoPan: false, closeButton: false });
   place.getElement()?.setAttribute("aria-label", english ? "La Rosinelda, photos and directions" : "La Rosinelda, fotos e indicaciones");
-  const shopLabel = L.tooltip({ permanent: true, direction: "top", offset: [0, -39], className: "atlas-shop-name", opacity: 1 }).setContent("La Rosinelda").setLatLng(shop);
-  const cityLabel = L.tooltip({ permanent: true, direction: "right", offset: [12, -17], className: "atlas-shop-name", opacity: 1 }).setContent("Ibarra").setLatLng(shop);
+  const shopLabel = L.tooltip({ permanent: true, direction: "top", offset: [0, -44], className: "atlas-shop-name", opacity: 1 }).setContent("La Rosinelda").setLatLng(shop);
+  const cityLabel = L.tooltip({ permanent: true, direction: "auto", offset: [19, -19], className: "atlas-shop-name", opacity: 1 }).setContent("Ibarra").setLatLng(shop);
   L.control.scale({ imperial: false, maxWidth: 75 }).addTo(map);
   let currentView: MapView | undefined;
   function drawGeometry() {
@@ -113,8 +113,11 @@ export async function loadAtlas(host: HTMLElement, { english, listing, signal, o
       map.setMaxBounds(bounds);
     }
     host.dataset.view = view;
-    for (const { layer, min, max } of layers) {
+    for (const { layer, min, max, source, kind } of layers) {
       if (zoom >= min && zoom <= max) {
+        if (source === "barrio" && ["street", "avenue", "artery"].includes(kind)) {
+          layer.setStyle({ weight: (kind === "street" ? 6 : 10) * 2 ** (zoom - 17) });
+        }
         if (!map.hasLayer(layer)) layer.addTo(map);
         layer.bringToFront();
       } else layer.remove();
@@ -127,6 +130,14 @@ export async function loadAtlas(host: HTMLElement, { english, listing, signal, o
   function drawLabels() {
     labelLayer.clearLayers();
     const zoom = map.getZoom(), bounds = map.getBounds(), center = map.getCenter();
+    const frame = host.getBoundingClientRect();
+    const shopX = map.latLngToContainerPoint(shop).x;
+    if (map.hasLayer(cityLabel)) {
+      const right = shopX + 98 < frame.width;
+      cityLabel.options.direction = right ? "right" : "left";
+      cityLabel.options.offset = [right ? 19 : -19, -19];
+      cityLabel.update();
+    }
     const candidates = labels.filter(({ source, feature }) => {
       const { kind, name } = feature.properties;
       const [lng, lat] = feature.geometry.coordinates;
@@ -140,28 +151,53 @@ export async function loadAtlas(host: HTMLElement, { english, listing, signal, o
     }).sort((a, b) => {
       const rank = ({ feature }: typeof a) => {
         const { name, kind } = feature.properties, [lng, lat] = feature.geometry.coordinates;
-        const favored = kind === "country-name" || kind === "province-name" || name === "Ibarra" || name === "Quito" || name?.includes("Bartolomé García") || name?.includes("Teodoro Gómez");
+        const favored = kind === "country-name" || kind === "province-name" || name === "Ibarra" || name === "Quito" || name?.includes("Bartolomé García") || name?.includes("Teodoro Gomez");
         return (favored ? -100 : kind === "city" ? -5 : 0) + (lng - center.lng) ** 2 + (lat - center.lat) ** 2;
       };
       return rank(a) - rank(b);
     });
-    const used: L.Point[] = [];
-    const named = new Set<string>();
-    const pin = map.latLngToContainerPoint(shop);
-    for (const { feature } of candidates) {
-      const { name, kind, angle } = feature.properties;
-      if (!name || named.has(name)) continue;
-      const [lng, lat] = feature.geometry.coordinates, loc = L.latLng(lat, lng);
-      const px = map.latLngToContainerPoint(loc);
-      if (Math.abs(px.x - pin.x) < 45 && Math.abs(px.y - pin.y + 24) < 36) continue;
-      if (used.some(other => Math.abs(px.x - other.x) < 94 && Math.abs(px.y - other.y) < 38)) continue;
+    // Measure the rotated labels together before removing collisions. Checking
+    // only their centre points lets long avenue names cross streets and the pin.
+    const pending: { name: string; marker: L.Marker; span: HTMLElement }[] = [];
+    function addLabel(loc: L.LatLngExpression, name: string, kind: string, angle?: number, text = name) {
       const span = document.createElement("span");
-      span.textContent = name;
+      span.textContent = text.replace(/^Avenida /, "Av. ").replace("Teodoro Gomez", "Teodoro Gómez");
       if (angle !== undefined) span.style.rotate = angle + "deg";
-      L.marker(loc, { interactive: false, keyboard: false,
+      const marker = L.marker(loc, { interactive: false, keyboard: false,
         icon: L.divIcon({ className: "atlas-label atlas-" + kind, iconSize: [0, 0], html: span }),
       }).addTo(labelLayer);
-      used.push(px);
+      pending.push({ name, marker, span });
+    }
+    // Alternate positions along the two access roads when the OSM text anchor
+    // would sit under the marker or beyond the edge of a narrow map.
+    if (zoom >= 16) {
+      addLabel([.34238, -78.12080], "Avenida Teodoro Gomez de la Torre", "road-name", 9);
+      addLabel([.34150, -78.12110], "Bartolomé García", "road-name", -80);
+      addLabel([.34172, -78.12105], "Bartolomé García", "road-name", -80, "B. García");
+    }
+    for (const { feature } of candidates) {
+      const { name, kind, angle } = feature.properties;
+      if (!name || name === "Ibarra") continue;
+      const [lng, lat] = feature.geometry.coordinates;
+      addLabel([lat, lng], name, kind, angle);
+    }
+    const used = Array.from(host.querySelectorAll(".atlas-shop, .atlas-shop-name, .leaflet-control-scale"),
+      el => el.getBoundingClientRect());
+    // The React controls can mount just after the first Leaflet paint.
+    used.push(new DOMRect(frame.left, frame.top, 56, 145), new DOMRect(frame.right - 57, frame.top, 57, 57),
+      new DOMRect(frame.right - 176, frame.bottom - 31, 176, 31));
+    const named = new Set<string>();
+    const measurements = pending.map(({ span }) => span.getBoundingClientRect());
+    for (const [index, { marker, name }] of pending.entries()) {
+      const rect = measurements[index];
+      if (named.has(name) || rect.left < frame.left + 5 || rect.right > frame.right - 5 ||
+          rect.top < frame.top + 5 || rect.bottom > frame.bottom - 5 ||
+          used.some(other => rect.left < other.right + 6 && rect.right > other.left - 6 &&
+            rect.top < other.bottom + 6 && rect.bottom > other.top - 6)) {
+        labelLayer.removeLayer(marker);
+        continue;
+      }
+      used.push(rect);
       named.add(name);
     }
   }

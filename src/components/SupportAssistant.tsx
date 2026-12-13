@@ -22,6 +22,11 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
   const [tourOpen, setTourOpen] = useState(false);
   const [section, setSection] = useState<StorefrontSection>("portada");
 
+  function startTour() {
+    openGuide.current = true;
+    dialog.current?.close();
+  }
+
   useEffect(() => {
     const viewport = window.visualViewport;
     const panel = dialog.current;
@@ -67,18 +72,18 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
       }}
         className="rosi-chat overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0 text-[var(--text-main)] shadow-2xl">
         <div className="rosi-panel">
-          <div className="flex shrink-0 items-center gap-2 bg-[var(--brand-red)] px-3 py-2 text-white sm:gap-3 sm:px-4">
+          <div className="rosi-head flex shrink-0 items-center gap-2 bg-[var(--brand-red)] px-3 py-2 text-white sm:gap-3 sm:px-4">
             <span aria-hidden="true" className="size-9 shrink-0 rounded-full bg-white bg-contain bg-center bg-no-repeat"
               style={{ backgroundImage: `url("${avatar.src}")` }} />
             <h2 id="rosi-chat-title" className="grow">Rosi</h2>
-            {page !== "album" && <button type="button" className="rosi-chat-guide" onClick={() => { openGuide.current = true; dialog.current?.close(); }}>
+            {page !== "album" && <button type="button" className="rosi-chat-guide" onClick={startTour}>
               <Route size={16} aria-hidden="true" />{english ? "Rosi’s tour" : "Guía de Rosi"}
             </button>}
             <button type="button" aria-label={english ? "Close help" : "Cerrar ayuda"} onClick={() => dialog.current?.close()} className={iconButton}><X size={20} aria-hidden="true" /></button>
           </div>
           {hasOpened && (
             <Suspense fallback={<p role="status" className="p-4">{english ? "Opening chat…" : "Abriendo el chat…"}</p>}>
-              <Conversation english={english} isOpen={isOpen} section={section} />
+              <Conversation english={english} isOpen={isOpen} section={section} onTour={page === "album" ? undefined : startTour} />
             </Suspense>
           )}
         </div>

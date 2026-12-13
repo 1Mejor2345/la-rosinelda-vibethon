@@ -1,4 +1,4 @@
-import { ArrowUpRight, Clock3, MapPin } from "lucide-react";
+import { ArrowUpRight, Clock3, MapPin, Navigation } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { NeighborhoodMap } from "./NeighborhoodMap";
 import "./parlor-visit.css";
@@ -23,14 +23,14 @@ export function ParlorVisit({ store, english = false }: { store: Store; english?
       <div className="parlor-width parlor-visit-layout">
         <div className="parlor-visit-copy">
           <h2 id="visit-heading">
-            {english ? "Come visit us" : "Te esperamos"}{atMappedAddress && <><br />{english ? "in Ibarra" : "en Ibarra"}</>}
+            {english ? "Come visit us" : "Te esperamos"}{atMappedAddress && <><br /> <span>{english ? "in Ibarra" : "en Ibarra"}</span></>}
           </h2>
           <address className="parlor-visit-details">
-            <p><MapPin size={19} aria-hidden="true" />{store.address}</p>
-            <p><Clock3 size={19} aria-hidden="true" />{store.hours}</p>
+            <p><MapPin size={21} aria-hidden="true" /><span><strong>{english ? "Address" : "Dirección"}</strong>{store.address}</span></p>
+            <p><Clock3 size={21} aria-hidden="true" /><span><strong>{english ? "Opening hours" : "Horario"}</strong>{store.hours}</span></p>
           </address>
           <a href={mapLink} className="parlor-visit-link" target="_blank" rel="noreferrer">
-            {english ? "View on Google Maps" : "Ver en Google Maps"} <ArrowUpRight size={18} aria-hidden="true" />
+            <Navigation size={17} aria-hidden="true" />{english ? "View on Google Maps" : "Ver en Google Maps"} <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </div>
         {atMappedAddress && <NeighborhoodMap listing={mapLink} english={english} />}

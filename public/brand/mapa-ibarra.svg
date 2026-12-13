@@ -1,62 +1,72 @@
-<svg viewBox="0 0 520 260" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" preserveAspectRatio="xMidYMid slice">
+  <!-- Esquema de barrio.geojson · © OpenStreetMap contributors, ODbL. El pin HTML se sitúa en 380,190. -->
   <style>
     :root {
-      --map-paper: #eee9de;
-      --map-block: #e1dacf;
-      --map-building: #d0c8bd;
-      --map-park: #cddcc6;
-      --map-trees: #b6cfb0;
-      --map-road: #fffdfa;
-      --map-avenue: #f9d5e0;
-      --map-avenue-edge: #c091a3;
-      --map-letter: #58494e;
-      --map-pin: #bb1f34;
-      --map-tag: #fffdfa;
-      --map-tag-text: #7b1847;
-      --map-tag-edge: #bd889d;
-      --map-center: #fffdfa;
+      --land: #f0ede6;
+      --block: #e8e4db;
+      --building: #dcd7cd;
+      --road: #fff;
+      --edge: #dad8ce;
+      --park: #b6dcbc;
+      --trees: #87c4a0;
+      --avenue: #ffdf88;
+      --line: #efbf62;
+      --letters: #52535b;
+      --letters-halo: #fffcf4;
+      --avenue-ink: #654118;
+    }
+    @media (max-aspect-ratio: 17/10) {
+      .outer { display: none; }
+      .moreno { transform: translate(298px, 68px) rotate(10deg); }
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --map-paper: #efdec0;
-        --map-block: #e7cda7;
-        --map-building: #d9bd98;
-        --map-park: #c9d0a4;
-        --map-trees: #b7c393;
-        --map-road: #fff7e6;
-        --map-avenue: #ffe499;
-        --map-avenue-edge: #ab8250;
-        --map-letter: #644a36;
-        --map-pin: #a71930;
-        --map-tag: #432519;
-        --map-tag-text: #fff4dc;
-        --map-tag-edge: transparent;
-        --map-center: #fff2d4;
+        --land: #20313e;
+        --block: #283c49;
+        --building: #344957;
+        --road: #48606e;
+        --edge: #1e2a34;
+        --park: #286354;
+        --trees: #3c8267;
+        --avenue: #926441;
+        --line: #ad7e53;
+        --letters: #e0ecf0;
+        --letters-halo: #263943;
+        --avenue-ink: #fff8db;
       }
     }
   </style>
-  <rect width="520" height="260" fill="var(--map-paper)" />
-  <path fill="var(--map-block)" d="M145 207 136 253 237 270 245 225Z M260 230 347 246 340 288 252 272Z M22 195 16 242 114 255 120 208Z M-33 88 38 100 30 150 -42 138Z M155 130 256 147 250 189 148 169Z M274 150 358 165 353 205 269 189Z M372 172 477 188 471 228 368 212Z M419 -58 520 -48 481 181 377 165Z M363 247 458 261 410 555 314 540Z" />
-  <path fill="var(--map-building)" d="M371 187 411 191 408 216 368 212Z M453 -51 444 9 504 18 513 -42Z M469 17 448 131 483 138 505 24Z M448 136 442 171 477 177 483 142Z M527 74 515 138 554 144 567 80Z M513 143 508 185 560 192 565 150Z M504 191 503 226 542 227 543 192Z M450 188 446 220 467 223 472 191Z M417 190 413 214 440 218 444 194Z" />
-  <path fill="var(--map-park)" d="M84 -96 174 -81 155 30 65 15Z" />
-  <path fill="var(--map-trees)" d="M121 -6 127 -7 142 21 116 17Z M109 -8 103 -11 80 10 106 15Z M70 5 77 -36 94 -32 99 -23Z" />
-  <g fill="none" stroke="var(--map-road)" stroke-width="10" stroke-linejoin="round">
-    <path d="M79-104 59 19 31 159 21 186 6 270 M187-90 164 37 137 181 133 204 120 280 M307-81 286 57 258 202 255 224 247 273 M407-61 383 70 359 216 355 238 349 278 M530-58 484 225 482 239 474 252 469 272" />
-    <path d="m-27 3 86 16 105 18 122 20 97 13" />
+  <defs>
+    <path id="streets" d="M-184 65 -170 6 -164 4 -135 -164 M-145 140 -125 23 -119 9 -85 -175 M-86 157 -66 32 -64 20 -33 -148 M-12 104 15 -45 32 -150 M40 118 66 -38 90 -172 M-193 -81 -49 -56 66 -38"/>
+    <path id="main" d="M-204 -6 -119 16 -65 26 115 56 191 60 M106 119 118 51 147 -138"/>
+    <g id="grove" fill="var(--trees)">
+      <circle r="2.6"/><circle cx="4" cy="1" r="2.1"/><circle cx="2" cy="-2" r="2.2"/>
+    </g>
+  </defs>
+  <rect width="760" height="380" fill="var(--land)"/>
+  <g transform="translate(380 190) scale(2.2)" stroke-linecap="round" stroke-linejoin="round">
+    <path fill="var(--block)" d="M-177 -65 -160 -62 -169 -3 -180 -6Z M-148 -59 -117 -54 -126 -1 -157 -6Z M-106 -53 -60 -46 -70 11 -116 2Z M-171 25 -132 32 -147 94 -183 88Z M-120 33 -75 41 -84 101 -130 92Z M-48 -45 6 -36 -4 21 -59 13Z M-60 42 -10 51 -18 105 -71 94Z M21 -34 57 -29 48 29 10 22Z M3 53 43 60 36 94 -4 91Z M33 -104 68 -98 60 -47 23 -52Z M77 -102 131 -93 111 41 60 31Z"/>
+    <path fill="var(--building)" d="M60 23 80 25 79 39 58 36Z M103 -102 98 -70 129 -66 134 -97Z M111 -66 100 -6 119 -3 130 -63Z M100 -4 97 15 115 18 118 -1Z M150 -99 145 -70 168 -67 173 -96Z M145 -68 141 -40 162 -37 166 -64Z M142 -36 136 -3 156 1 163 -33Z M135 0 132 22 159 26 162 4Z M129 25 129 44 149 44 150 26Z M101 24 99 41 110 42 113 25Z M84 25 82 37 96 40 98 27Z M126 70 122 95 156 103 160 70Z M82 61 75 99 96 103 103 65Z M164 70 162 92 189 98 194 71Z"/>
+    <path d="M-92 -126 -44 -118 -54 -60 -101 -68Z" fill="var(--park)"/>
+    <path d="m-100 -68 36 -26 M-54 -60 -72 -95" stroke="var(--road)" stroke-width="2" fill="none" opacity=".8"/>
+    <use href="#grove" x="-92" y="-79"/><use href="#grove" x="-83" y="-72"/>
+    <use href="#grove" x="-76" y="-77"/><use href="#grove" x="-62" y="-76"/>
+    <use href="#grove" x="-67" y="-69"/><use href="#grove" x="-97" y="-84"/>
+    <g fill="none">
+      <use href="#streets" stroke="var(--edge)" stroke-width="9"/>
+      <use href="#streets" stroke="var(--road)" stroke-width="8"/>
+      <path d="M59 3 94 12" stroke="var(--road)" stroke-width="2" stroke-dasharray="2 3"/>
+      <use href="#main" stroke="var(--line)" stroke-width="14"/>
+      <use href="#main" stroke="var(--avenue)" stroke-width="12.8"/>
+    </g>
   </g>
-  <path d="m-7 153 38 6 106 22 121 21 101 14 123 23 76 6 M-7 181l28 5 112 18 122 20 100 14 116 22 87 6" stroke="var(--map-avenue-edge)" stroke-width="12" fill="none" />
-  <path d="m-7 153 38 6 106 22 121 21 101 14 123 23 76 6 M-7 181l28 5 112 18 122 20 100 14 116 22 87 6" stroke="var(--map-avenue)" stroke-width="10" fill="none" />
-  <g fill="var(--map-letter)" font-family="system-ui, sans-serif" font-size="14" font-weight="600">
-    <text transform="translate(107 31) rotate(10)">Luis Toro Moreno</text>
-    <text transform="translate(286 122) rotate(-80)" font-size="13.5">Bartolomé García</text>
-    <text transform="translate(379 179) rotate(-80)">Calixto Miranda</text>
-    <text transform="translate(96 183) rotate(9.5)">Av. Teodoro Gómez de la Torre</text>
-  </g>
-  <g transform="translate(258 143)">
-    <ellipse cy="2" rx="11" ry="4" fill="#70421d" opacity=".19" />
-    <path d="M0 0S-18-18-18-32a18 18 0 1 1 36 0C18-18 0 0 0 0Z" fill="var(--map-pin)" stroke="var(--map-road)" stroke-width="3" />
-    <circle cy="-32" r="5" fill="var(--map-center)" />
-    <rect x="-66" y="9" width="132" height="28" rx="14" fill="var(--map-tag)" stroke="var(--map-tag-edge)" />
-    <text y="28" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="750" fill="var(--map-tag-text)" font-size="15">La Rosinelda</text>
+  <g font-family="Arial,sans-serif" text-anchor="middle" dominant-baseline="central" font-weight="600" font-size="16.5" fill="var(--letters)" stroke="var(--letters-halo)" paint-order="stroke" stroke-width="3">
+    <text class="moreno" transform="translate(181 49) rotate(10)">Luis Toro Moreno</text>
+    <text class="outer" transform="translate(113 123) rotate(-80)">Juana Atabalipa</text>
+    <text transform="translate(256 154) rotate(-80)" font-size="15">Sánchez y Cifuentes</text>
+    <text transform="translate(446 94) rotate(-80)" font-size="18">Bartolomé García</text>
+    <text transform="translate(507 202) rotate(-80)">Calixto Miranda</text>
+    <text class="outer" transform="translate(666 147) rotate(-81)" stroke="none" fill="var(--avenue-ink)">Simón Bolívar</text>
+    <text transform="translate(375 270) rotate(9.45)" stroke="none" fill="var(--avenue-ink)" font-size="18">Av. Teodoro Gómez de la Torre</text>
   </g>
 </svg>

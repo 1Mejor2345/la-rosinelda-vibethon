@@ -58,7 +58,11 @@ export function NeighborhoodMap({ listing, english }: { listing: string; english
         {(!open || !state) && <Image className="visit-map-preview" src="/brand/mapa-ibarra.svg"
           alt={english ? "La Rosinelda on Calle Bartolomé García near Avenida Teodoro Gómez de la Torre in Ibarra" :
             "La Rosinelda en la calle Bartolomé García, junto a la avenida Teodoro Gómez de la Torre en Ibarra"}
-          width={520} height={260} loading="lazy" unoptimized />}
+          fill loading="lazy" unoptimized />}
+        {!state && <div className="visit-map-place" aria-hidden="true">
+          <span className="atlas-pin" />
+          <strong>La Rosinelda</strong>
+        </div>}
         {!open ? <button type="button" ref={trigger} className="visit-map-explore" onClick={() => setOpen(true)}>
           <Expand size={16} aria-hidden="true" />{english ? "Explore map" : "Explorar mapa"}
         </button> : <>
@@ -88,7 +92,7 @@ export function NeighborhoodMap({ listing, english }: { listing: string; english
         </>}
         <div className="visit-map-credits">
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
-          {open && <a href="/cartografia/fuentes.txt" target="_blank" rel="noreferrer">{english ? "Sources" : "Fuentes"}</a>}
+          {state && <a href="/cartografia/fuentes.txt" target="_blank" rel="noreferrer">{english ? "Sources" : "Fuentes"}</a>}
         </div>
       </div>
       {state && <figcaption className="atlas-views" aria-label={english ? "Map views" : "Vistas del mapa"}>

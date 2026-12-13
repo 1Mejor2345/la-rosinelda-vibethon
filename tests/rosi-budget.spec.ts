@@ -47,6 +47,43 @@ test("Rosi respeta los sabores agotados, las cantidades y el inventario comparti
   expect(ask("¿A qué hora abren?").reply).toContain("09:30");
 });
 
+test("Rosi usa el producto anterior y solo ofrece medios públicos de la carta", () => {
+  const item = { ...coffee, imageUrl: "/images/products/affogato.webp",
+    galleryMedia: [{ kind: "video" as const, url: "/videos/affogato.mp4" }] };
+  const data = { ...catalog, products: [item, ...catalog.products.slice(1)] };
+  const first = replyToQuestion("Muéstrame el video del affogato", data, false);
+  expect(first.actions[0]).toMatchObject({ kind: "video", href: "/videos/affogato.mp4", poster: item.imageUrl });
+  const context = { contextProductId: first.matchedProducts[0].id };
+  const photo = replyToQuestion("Ahora muéstrame una foto", data, false, undefined, context);
+  expect(photo.actions[0]).toMatchObject({ kind: "photo", href: item.imageUrl });
+  const price = replyToQuestion("How much is it?", data, true, undefined, context);
+  expect(price.reply).toContain("$3.74");
+  expect(price.matchedProducts[0]).toMatchObject({ id: 1, priceFormatted: "$3.74" });
+  expect(replyToQuestion("¿Y dos?", data, false, undefined, context).matchedProducts)
+    .toMatchObject([{ id: 1, quantity: 2, priceFormatted: "$7.48" }]);
+  const unsafe = { ...item, videoUrl: "javascript:alert(1)", galleryMedia: [] };
+  const absent = replyToQuestion("Show a video of the affogato", { ...catalog, products: [unsafe] }, true);
+  expect(absent.actions.some(a => a.kind === "video")).toBe(false);
+  expect(absent.actions[0]).toMatchObject({ kind: "photo", href: item.imageUrl });
+  expect(replyToQuestion("Ver video de unicornio", data, false).matchedProducts).toHaveLength(0);
+});
+
+test("Rosi separa la ubicación, los horarios, el contacto y la guía de cada sección", () => {
+  const data = { ...catalog, store: { ...catalog.store, address: "Ibarra & Centro",
+    phone: "+593 6 123 4567", contactEmail: "demo@example.com" } };
+  const location = replyToQuestion("¿Cómo puedo llegar?", data, false);
+  expect(location.directionsUrl).toContain("destination=Ibarra%20%26%20Centro");
+  expect(location.actions[0].href).toBe(location.directionsUrl);
+  expect(replyToQuestion("Opening hours", data, true).directionsUrl).toBeUndefined();
+  expect(replyToQuestion("Correo electrónico", data, false).actions[0].href).toBe("mailto:demo@example.com");
+  expect(replyToQuestion("Phone number", data, true).actions[0].href).toBe("tel:+59361234567");
+  expect(replyToQuestion("¿Cómo pido para recoger?", data, false).actions[0].href).toBe("/carta");
+  expect(replyToQuestion("Order history", data, true).actions[0].href).toBe("/en/menu#pedido");
+  const guide = replyToQuestion("guíame", data, false, undefined, { canTour: true, section: "promociones" });
+  expect(guide.actions[0].kind).toBe("tour");
+  expect(guide.actions[1].question).toBe("Promociones");
+});
+
 test("En móvil la sugerencia de Rosi abre el producto en la carta", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto("/");
