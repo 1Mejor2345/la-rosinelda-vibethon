@@ -32,8 +32,9 @@
 .feature-slide {position:absolute;inset:0;}
 .feature-slide[data-position="idle"], .feature-slide[data-position="previous"] {visibility:hidden;}
 .feature-slide[data-position="current"] {z-index:1}
-.specialties .feature-slide .copa-photo img {user-select:none;transform-origin:68% 15%}
-.specialties .feature-slide[data-flavor="waffle"] .copa-photo {left:5%;right:-5%}
+.specialties .feature-slide .copa-photo img {object-fit:cover;user-select:none;transform-origin:68% 15%}
+/* The waffle photo is slightly wider than the other three shots. */
+.specialties .feature-slide[data-flavor="waffle"] .copa-photo {left:5%;right:auto;height:100%;aspect-ratio:1675/939}
 .copa-roja .specialties .copa-art::after {
   z-index:2;
   background:linear-gradient(90deg,color-mix(in srgb,var(--cherry) 45%,transparent),transparent 65%),
@@ -151,7 +152,7 @@
   .copa-roja .feature-arrow {top:26.5%;background:#2907178c;backdrop-filter:blur(6px)}
   .copa-roja .feature-back {left:3%}
   .copa-roja .feature-next {right:3%}
-  .specialties .feature-slide[data-flavor="waffle"] .copa-photo {left:0;right:0;--overscan:29%}
+  .specialties .feature-slide[data-flavor="waffle"] .copa-photo {left:0;--overscan:29%}
   .specialties .feature-slide[data-flavor="granizado"] .copa-photo {--overscan:30%}
   .copa-roja .feature-tools {
     inset:.9rem 4% auto 4%;border:none;background:transparent;backdrop-filter:none;box-shadow:none;
