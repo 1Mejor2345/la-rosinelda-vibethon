@@ -32,7 +32,7 @@ export function ConeFlavorPicker({ cone, products, english = false, children }: 
               if (choice === second && secondFlavor && secondFlavor.maxProducible < 2) setSecond(0);
             }
           }}>
-            <option value={0} disabled>{english ? "Select flavor" : "Escoge el sabor"}</option>
+            <option value={0} disabled>{english ? "Select flavor" : "Elige sabor"}</option>
             {flavors.map(flavor => <option key={flavor.id} value={flavor.id}
               disabled={index === 1 && first === flavor.id && flavor.maxProducible < 2}>
               {flavor.name.replace(/^porci[oó]n\s+/i, "")}

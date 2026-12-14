@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type TouchEvent } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, MessageCircle, Share2, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd, salePriceWithTax, withTax } from "@/lib/money";
 import { menuCategories } from "@/lib/menu-categories";
@@ -11,9 +11,49 @@ import { ProductFilm } from "./ProductFilm";
 import { PickupProductAction } from "./PickupProductAction";
 import { ConeFlavorPicker } from "./ConeFlavorPicker";
 import { coneScoops } from "@/lib/sundae-order";
+import { productPath } from "@/lib/product-link";
 import styles from "./product-film.module.css";
 
 export type GalleryProduct = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
+
+function ShareProduct({ product, english }: { product: GalleryProduct; english: boolean }) {
+  const [url, setUrl] = useState("");
+  const [status, setStatus] = useState<"ready" | "copied" | "manual">("ready");
+  const panel = useId();
+  const label = english ? "Share product" : "Compartir producto";
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+  return <>
+    <button type="button" className={styles.share} title={label} aria-label={label}
+      aria-expanded={!!url} aria-controls={panel} onClick={() => {
+        setStatus("ready");
+        setUrl(url ? "" : new URL(productPath(product.slug, english), window.location.origin).href);
+      }}>
+      <Share2 size={18} aria-hidden="true" />
+    </button>
+    <div id={panel} className={styles.sharePanel} hidden={!url}>
+      {url && <>
+        <a href={"https://wa.me/?text=" + encodeURIComponent(product.name + " · La Rosinelda\n" + url)}
+          target="_blank" rel="noopener noreferrer">
+          <MessageCircle size={17} aria-hidden="true" /> WhatsApp
+        </a>
+        <button type="button" onClick={copyLink}>
+          {status === "copied" ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+          <span aria-live="polite">{status === "copied" ? (english ? "Copied" : "Copiado") : (english ? "Copy link" : "Copiar enlace")}</span>
+        </button>
+        {status === "manual" && <input aria-label={english ? "Product link" : "Enlace del producto"}
+          type="url" readOnly value={url} onFocus={event => event.currentTarget.select()}
+          onClick={event => event.currentTarget.select()} />}
+      </>}
+    </div>
+  </>;
+}
 
 export default function ProductDialog({ product, products, taxRateBps, english, onClose }: {
   product: GalleryProduct; products: GalleryProduct[]; taxRateBps: number; english: boolean; onClose: () => void;
@@ -100,6 +140,7 @@ export default function ProductDialog({ product, products, taxRateBps, english, 
         </figure>
         <div className={styles.copy}>
           <p>{category?.label}</p>
+          <ShareProduct product={product} english={english} />
           <button className={styles.close} ref={closeButton} type="button" aria-label={english ? "Close details" : "Cerrar ficha"}
             onClick={() => dialog.current?.close()}><X size={20} aria-hidden="true" /></button>
           <h2 id={heading}>{product.name}</h2>

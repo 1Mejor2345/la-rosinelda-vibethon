@@ -28,6 +28,56 @@ export function SupportAssistant({ english = false, page = "storefront" }: { eng
   }
 
   useEffect(() => {
+    const chat = launcher.current;
+    if (!chat) return;
+    let timer = 0;
+    const place = () => {
+      if (document.querySelector(":modal")) return;
+      // Measure the fixed position before the translate, so a correction never feeds back into itself.
+      const { offsetTop: origin, offsetHeight: height, offsetLeft: left } = chat;
+      const gap = 6;
+      const header = document.querySelector(".parlor-header")?.clientHeight ?? 0;
+      if (origin < header + gap) {
+        chat.style.removeProperty("--chat-shift");
+        return;
+      }
+      // Leave room to clear two rows of actions, without following a tall photo up the page.
+      const limit = Math.max(header + gap, origin - height * 3);
+      const controls = Array.from(document.querySelectorAll(
+        "main :is(button, a[href], input, select, textarea), footer a[href]",
+      ), el => el.getBoundingClientRect()).filter(rect =>
+        rect.right > left - gap && rect.top < origin + height + gap && rect.bottom > limit - gap
+      ).sort((a, b) => b.top - a.top);
+      let top = origin;
+      for (const rect of controls) {
+        const above = rect.top - height - gap;
+        if (rect.bottom > top - gap && above >= limit) top = Math.min(top, above);
+      }
+      chat.style.setProperty("--chat-shift", Math.floor(top - origin) + "px");
+    };
+    const settle = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(place, 90);
+    };
+    const resize = new ResizeObserver(settle);
+    resize.observe(chat);
+    const main = document.querySelector("main");
+    if (main) resize.observe(main);
+    window.addEventListener("scroll", settle, { passive: true });
+    window.addEventListener("resize", settle);
+    document.addEventListener("focusin", settle);
+    document.addEventListener("click", settle);
+    return () => {
+      window.clearTimeout(timer);
+      resize.disconnect();
+      window.removeEventListener("scroll", settle);
+      window.removeEventListener("resize", settle);
+      document.removeEventListener("focusin", settle);
+      document.removeEventListener("click", settle);
+    };
+  }, []);
+
+  useEffect(() => {
     const viewport = window.visualViewport;
     const panel = dialog.current;
     if (!isOpen || !viewport || !panel) return;

@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1200 0 2400 200" fill="none">
+  <title>El Torreón y la Catedral, Ibarra</title>
+  <style>
+    :root {
+      --plaster:#fff7dd; --shade:#ebc994; --ledge:#bd7958; --tile:#cc5034;
+      --brick:#b64932; --terra:#e67d49; --stone:#bb8069; --arch:#744444;
+      --glass:#497078; --trim:#7e4136; --garden:#125b60; --leaf:#27847c; --lime:#81b377;
+      --highland:#91c6c4; --fields:#66a9a4; --distant:#ffedc8; --cloud:#fff9e4;
+      --sky:#ffd16a; --bloom:#fa8764; --lit:#ffdf80;
+    }
+    .night {display:none}
+    @media (prefers-color-scheme:dark) {
+      :root {
+        --plaster:#c8bac0; --shade:#887b91; --ledge:#725970; --tile:#953f4a;
+        --brick:#773346; --terra:#be6150; --stone:#96717a; --arch:#492d44;
+        --glass:#ffce75; --trim:#422947; --garden:#122d3c; --leaf:#255367; --lime:#467982;
+        --highland:#545173; --fields:#393f60; --distant:#b07c7c; --cloud:#b38d9f;
+        --sky:#fff2c2; --bloom:#b14b65; --lit:#ffe6a1;
+      }
+      .night {display:inline}
+      .day {display:none}
+    }
+  </style>
+  <defs>
+    <g id="plane">
+      <path fill="var(--garden)" d="M-2 0l-.3-27-7-9 9 7 7-13-5 16L3 0z"/>
+      <path fill="var(--leaf)" d="M-1-24c-10 3-17-3-16-11-7-5-3-18 4-19 0-14 18-15 22-5 9-2 14 11 9 16 10 12-5 22-19 19"/>
+      <path fill="var(--garden)" d="M-17-36q6 6 11-1 8 6 14-3 9 3 10-6 13 14-4 21-23 8-31-11"/>
+      <path fill="var(--lime)" d="M-14-52q1-15 15-14 5 1 8 7-9-3-12 6-13-1-13 11-6-5 2-10"/>
+    </g>
+    <g id="palm">
+      <path fill="var(--trim)" d="M-4 0Q2-40-1-85L2-85Q6-40 2 0Z"/>
+      <path fill="var(--leaf)" d="M0-85q-18-29-38-6 22-5 38 6-32-5-32 23 9-17 32-23-21 11-11 31 0-17 11-31 10 11 9 28 11-19-9-28 26 7 31 21 1-24-31-21 22-13 38-8-21-20-38 8"/>
+      <path fill="var(--garden)" d="M0-85q-18-7-30 15 11-10 30-15 15 3 30 19-10-23-30-19M-1-84q-11 13-10 30-7-20 10-30"/>
+      <path fill="var(--lime)" d="M0-85q-11-32-24-23 14 3 24 23 3-25 23-24-19 6-23 24"/>
+    </g>
+    <g id="lamp">
+      <path stroke="var(--garden)" stroke-width="2" d="M0 0v-41M-8-35q8 15 16 0"/>
+      <path fill="var(--garden)" d="M-3 0l2-16h2L3 0z"/>
+      <g fill="var(--lit)" stroke="var(--garden)"><circle r="4" cy="-43"/><circle r="3.4" cy="-35" cx="-8"/><circle r="3.4" cy="-35" cx="8"/></g>
+    </g>
+    <g id="bay">
+      <path fill="var(--glass)" d="M0 0v-11a5 5 0 0 1 10 0V0z"/>
+      <path stroke="var(--trim)" stroke-width="1.5" d="M5-14V0M0-10h10M-2 0h14"/>
+      <path stroke="var(--shade)" stroke-width="2" d="M-2 2V-11a7 7 0 0 1 14 0V2"/>
+    </g>
+    <g id="porch">
+      <path fill="var(--arch)" d="M0 0v-13a9 9 0 1 1 18 0V0z"/>
+      <path fill="var(--glass)" d="M5 0v-15h8V0z"/>
+      <path stroke="var(--shade)" stroke-width="2" d="M-2-14h5m12 0h5M-2-2h5m12 0h5"/>
+    </g>
+    <g id="arcade">
+      <path fill="var(--plaster)" d="M0 0v-51h95V0z"/>
+      <path fill="var(--tile)" d="M-4-50l11-9h81l11 9z"/>
+      <path stroke="var(--ledge)" stroke-width="3" d="M-2-49h99M-1-26h97"/>
+      <use href="#bay" x="7" y="-29"/><use href="#bay" x="30" y="-29"/><use href="#bay" x="53" y="-29"/><use href="#bay" x="76" y="-29"/>
+      <use href="#porch" x="3"/><use href="#porch" x="26"/><use href="#porch" x="49"/><use href="#porch" x="72"/>
+    </g>
+    <g id="casa">
+      <path fill="var(--plaster)" d="M0 0v-28h70V0z"/>
+      <path fill="var(--tile)" d="M-5-28l9-9h58l13 9z"/>
+      <path stroke="var(--ledge)" stroke-width="3" d="M-1-27h73"/>
+      <use href="#bay" x="8" y="-5"/><use href="#bay" x="51" y="-5"/>
+      <path fill="var(--trim)" d="M28 0v-20h14V0z"/>
+      <path fill="var(--lit)" d="M31-18h8v4h-8z"/>
+    </g>
+    <g id="block">
+      <use href="#casa" x="1"/><use href="#arcade" x="69"/><use href="#casa" x="163"/>
+      <use href="#plane" x="10"/><use href="#lamp" x="50"/><use href="#plane" x="153"/>
+      <use href="#plane" transform="translate(170) scale(.72)"/>
+    </g>
+    <g id="avenue">
+      <use href="#block"/><use href="#block" x="230"/><use href="#block" x="460"/><use href="#block" x="690"/><use href="#block" x="920"/>
+      <use href="#palm" transform="translate(53) scale(.82)"/>
+      <use href="#plane" transform="translate(232) scale(1.08)"/>
+      <use href="#palm" transform="translate(437) scale(.77)"/>
+      <use href="#plane" transform="translate(465) scale(.68)"/>
+      <use href="#palm" transform="translate(721) scale(.92)"/>
+      <use href="#plane" x="905"/>
+    </g>
+    <!-- The red-brick clock tower, with five windows over the three portals. -->
+    <g id="torreon">
+      <path fill="var(--terra)" d="M-50 0v-67h35v-57h30v57h35V0z"/>
+      <path fill="var(--brick)" d="M-49-59h98v26h-98zm35-63h28v27h-28zM-51-65l51-26 51 26z"/>
+      <path fill="var(--arch)" d="M-15-126q0-16 15-21 15 5 15 21z"/>
+      <path fill="var(--terra)" d="M-13-127q0-13 13-20-6 6-7 20z"/>
+      <path stroke="var(--trim)" stroke-width="2" d="M0-147v-9"/>
+      <path fill="var(--plaster)" d="M-17-128h34v4h-34zm0 32h34v4h-34zM-54-65h108v4H-54zM-53-32H53v3H-53z"/>
+      <path stroke="var(--shade)" stroke-width="2" d="M-51-65L0-91 51-65M-13-121v23m26-23v23M-48-59v25m96-25v25"/>
+      <circle cy="-109" r="11.5" fill="var(--lit)" stroke="var(--trim)" stroke-width="2"/>
+      <circle cy="-109" r="9.2" fill="#fff9e8"/>
+      <path stroke="#653848" stroke-width="2" stroke-linecap="round" d="M-5-113l5 4 5-6"/>
+      <path fill="var(--arch)" d="M-8-69v-3a8 8 0 0 1 16 0v3z"/>
+      <use href="#bay" x="-41" y="-38"/><use href="#bay" x="-23" y="-38"/><use href="#bay" x="-5" y="-38"/><use href="#bay" x="13" y="-38"/><use href="#bay" x="31" y="-38"/>
+      <g transform="scale(1.24)"><use href="#porch" x="-34"/><use href="#porch" x="-9"/><use href="#porch" x="16"/></g>
+    </g>
+    <g id="campanario">
+      <path fill="var(--stone)" d="M-14 0v-66l4-9v-30h20v30l4 9V0z"/>
+      <path fill="var(--arch)" d="M-5-77v-15a5 6 0 0 1 10 0v15zM-6-5v-27a6 7 0 0 1 12 0v27z"/>
+      <path fill="var(--lit)" d="M-3-81l1.5-7h3L3-81zM-4-47v-10a4 5 0 0 1 8 0v10z"/>
+      <path stroke="var(--plaster)" stroke-width="2.8" d="M-12-104h24m-24 29h24m-28 9h32m-32 24h32M-11-64V-5M11-64V-5"/>
+      <path fill="var(--plaster)" d="M-10-107q0-11 10-16 10 5 10 16z"/>
+      <path fill="var(--shade)" d="M1-122q10 6 9 15H5q0-9-4-15"/>
+      <path stroke="var(--trim)" stroke-width="1.8" d="M0-122v-12m-4 4h8"/>
+    </g>
+    <g id="catedral">
+      <path fill="var(--stone)" d="M-40 0v-65q21 0 25-14 14-20 30 0 4 14 25 14V0z"/>
+      <path stroke="var(--plaster)" stroke-width="3" d="M-39-64q19 0 24-14 15-19 30 0 5 14 24 14M-30-41h60M-18-64V0M18-64V0"/>
+      <path fill="var(--arch)" d="M-10 0v-21a10 10 0 1 1 20 0V0z" stroke="var(--shade)" stroke-width="3"/>
+      <circle cy="-60" r="10" fill="var(--glass)" stroke="var(--plaster)" stroke-width="3"/>
+      <path stroke="var(--arch)" d="M-9-60H9M0-69v18M-6-66l12 12M6-66L-6-54"/>
+      <path stroke="var(--stone)" stroke-width="3" d="M-9-96h18M0-99v13"/>
+      <circle cy="-101" r="3" fill="var(--stone)"/>
+      <use href="#campanario" x="-38"/><use href="#campanario" x="38"/>
+    </g>
+    <g id="cloud" fill="var(--cloud)" opacity=".55">
+      <path d="M-60 0Q-49-6-35-6Q-27-17-12-13C-1-31 26-23 29-9Q42-10 48-6L72 0Z"/>
+    </g>
+    <g id="swifts" stroke="var(--garden)" stroke-width="2" stroke-linecap="round">
+      <path d="M-19 1q6 0 11 6 2-7 10-10M5-10q5-1 8 4 2-5 7-6"/>
+    </g>
+    <g id="stars" fill="#fff8ed">
+      <circle r="2"/><circle r="1.4" cx="-38" cy="21"/><circle r="1.3" cx="14" cy="44"/>
+      <path d="M-69-16l1.7 6 5 1.6-5 1.5-1.7 6-1.5-6-5-1.5 5-1.6z"/>
+    </g>
+  </defs>
+
+  <g class="day">
+    <circle cx="6" cy="98" r="48" fill="var(--sky)"/>
+    <use href="#cloud" x="-118" y="83"/><use href="#cloud" transform="translate(73 67) scale(.55)"/>
+    <use href="#cloud" x="326" y="96"/><use href="#cloud" x="-486" y="129"/>
+    <use href="#swifts" x="70" y="41"/><use href="#swifts" transform="translate(-129 58) scale(.65)"/>
+  </g>
+  <g class="night">
+    <path fill="var(--sky)" d="M4 33a26 26 0 1 0 22 39A25 25 0 0 1 4 33"/>
+    <use href="#stars" x="-23" y="31"/><use href="#stars" x="152" y="41"/><use href="#stars" x="-109" y="51"/>
+    <use href="#stars" x="-362" y="76"/><use href="#stars" x="476" y="82"/>
+  </g>
+  <path fill="var(--highland)" d="M-1200 132q336-62 420-31l162 35 110-20 69 19 61-12 75 12 37-10 62-3 88-29 39-3 72 20 45-10 70-23 81 22 50 17 160 14 110-21 126 10 75-20 136 23 122-29 115 22 164 9v80h-2400z"/>
+  <path fill="var(--fields)" d="M-1200 141Q-879 67-650 123T-332 128L-222 142-132 117-88 125-54 114 14 119 71 139 132 129 197 111 247 122 299 116 352 135Q501 102 621 116T900 118L1200 140V200H-1200Z"/>
+  <path fill="var(--distant)" opacity=".6" d="M-245 165v-22h34v-11h19v10h21v-7h13v8h50v-13h15v8h42v-7h10v9h21v-15h18v10h36v-8h10v17h56v-6h29v-8h27v5h15v-8h18v14h23v19z"/>
+  <g transform="translate(0 198)">
+    <use href="#avenue" transform="translate(-132) scale(-1 1)"/>
+    <use href="#avenue" x="121"/>
+    <use href="#arcade" x="-184"/>
+    <use href="#casa" x="-13"/>
+    <use href="#torreon" x="-60"/>
+    <use href="#catedral" x="74"/>
+    <use href="#plane" transform="translate(-125) scale(1.26)"/>
+    <use href="#palm" transform="translate(-155) scale(1.1)"/>
+    <use href="#plane" transform="translate(133) scale(.78)"/>
+    <use href="#palm" transform="translate(12) scale(.7)"/>
+    <use href="#plane" x="-8"/>
+    <use href="#lamp" x="-103"/><use href="#lamp" x="28"/><use href="#lamp" x="119"/>
+    <path fill="var(--garden)" d="M-230 0q6-20 20-13 10-23 26-11 14-12 25 3 11-4 16 8 18-10 24 13M-30 0q8-14 15-11 17-14 22 0 14-2 17 11M114 0q9-21 26-12 11-20 28-10 14-4 21 13 16-7 25 9"/>
+  </g>
+  <path stroke="var(--garden)" stroke-width="6" d="M-1200 198H1200"/>
+</svg>

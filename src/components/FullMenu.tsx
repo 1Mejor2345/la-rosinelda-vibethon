@@ -27,7 +27,7 @@ export async function FullMenu({ english = false }: { english?: boolean }) {
         <meta itemProp="inLanguage" content={language} />
         <div className={styles.intro}>
           <a href={home + "#catalogo"} className={styles.back}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la tienda"}</a>
-          <h1 itemProp="name">{english ? "Order for pickup" : "Pide para recoger"}</h1>
+          <h1 className="shop-heading" itemProp="name">{english ? "Order for pickup" : "Pide para recoger"}</h1>
           <p><MapPin size={17} aria-hidden="true" />{store.address}</p>
           <p className={styles.priceNote}>{english ? "Demo shop. Prices include VAT and current discounts." : "Tienda de demostración. Precios con IVA y descuentos incluidos."}</p>
         </div>

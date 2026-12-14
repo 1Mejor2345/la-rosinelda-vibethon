@@ -17,7 +17,7 @@ const catalog: Catalog = {
     { ...coffee, id: 3, slug: "cono-sencillo", name: "Cono sencillo", category: "conos", priceCents: 175 },
     { ...coffee, id: 4, slug: "bola-chocolate", name: "Chocolate", category: "sabores", maxProducible: 1 },
   ],
-  promotions: [], iceCreamOfTheDay: null,
+  promotions: [], iceCreamOfTheDay: null, flavorOfTheWeek: null, availablePresetIds: [],
 };
 
 test("Rosi distingue límites estrictos, promociones e IVA en español e inglés", () => {

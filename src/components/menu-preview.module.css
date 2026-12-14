@@ -1,3 +1,23 @@
+.videoMark {
+  position: absolute;
+  top: clamp(.3rem, 4cqw, .72rem);
+  right: clamp(.3rem, 4cqw, .72rem);
+  display: grid;
+  place-items: center;
+  width: clamp(1.28rem, 14cqw, 1.8rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #34151dd9;
+  color: #fff7e9;
+  border: 1px solid #fff7e99c;
+  pointer-events: none;
+}
+.videoMark svg { width: 52%; height: auto; margin-left: 7%; }
+.film[data-playing] + .videoMark { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .videoMark { transition: opacity 180ms ease; }
+}
+
 .film {
   position: absolute;
   inset: 0;

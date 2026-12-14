@@ -3,9 +3,11 @@
   --ink: var(--shop-ink);
   --line: var(--shop-rule);
   --red: var(--shop-accent);
-  --section-title: clamp(2.65rem, 5vw, 4.75rem);
+  --section-title: clamp(2.4rem, 4.3vw, 4rem);
   --panel-gap: clamp(.875rem, 1.55vw, 1.4rem);
   --panel-radius: clamp(1.15rem, 2vw, 1.65rem);
+  --feature-columns: minmax(0, .83fr) minmax(0, 1.17fr);
+  --feature-gap: clamp(1.5rem, 4vw, 4rem);
   --parlor-width: min(1320px, 90%);
   --cocoa: var(--brand-brown);
   --vanilla: var(--brand-cream);
@@ -32,12 +34,12 @@
 }
 @media (max-width:760px) {
   .parlor {
-    --section-title: clamp(1.9rem, 8.5vw, 2.65rem);
+    --section-title: clamp(1.8rem, 8.1vw, 2.4rem);
     --section-visible-space: clamp(.45rem, calc(10svh - 3.55rem), var(--section-space));
   }
 }
 @media (max-height:640px) {
-  .parlor { --section-title: clamp(1.9rem, 8.5vw, 2.6rem); --panel-gap:.65rem; }
+  .parlor { --section-title: clamp(1.8rem, 8.1vw, 2.4rem); --panel-gap:.65rem; }
 }
 @media (max-height:520px) and (orientation:landscape) {
   .parlor { --section-title:1.7rem; --panel-gap:.35rem; }
@@ -87,6 +89,9 @@
   font-size: var(--section-title);
   line-height: 0.98;
   letter-spacing: -0.055em;
+}
+@media (max-width: 420px) {
+  .parlor #menu-title::after { display: none; }
 }
 .hero-actions,
 .scoop-button,
@@ -277,8 +282,8 @@
 }
 .parlor-footer {
   padding: 1rem max(9rem, calc((100% - 1320px) / 2)) 1rem max(5vw, calc((100% - 1320px) / 2));
-  background: var(--brand-brown);
-  color: white;
+  background: light-dark(#4a201d, #1a1017);
+  color: #fff6e8;
 }
 .footer-layout {
   display: grid;
@@ -319,7 +324,7 @@
   justify-content: center;
   min-height: 42px;
   padding: .25rem .8rem;
-  border: 1px solid #efb6cd;
+  border: 1px solid #fff6e87d;
   border-radius: 99px;
   font-size: .88rem;
   font-weight: 650;
@@ -331,7 +336,7 @@
   align-items: center;
   min-height: 44px;
   padding-left: clamp(1rem, 2vw, 2rem);
-  border-left: 1px solid #d680a5;
+  border-left: 1px solid #fff6e84d;
 }
 .footer-brand .rosinelda-signature { width: clamp(7.25rem, 10vw, 9.5rem); }
 @media (max-width: 940px) {
@@ -358,7 +363,7 @@
     margin-top: .25rem;
     padding: .45rem 1rem 0;
     border: 0;
-    border-top: 1px solid #d680a5;
+    border-top: 1px solid #fff6e84d;
   }
   .footer-brand .rosinelda-signature { width: 6.75rem; }
 }

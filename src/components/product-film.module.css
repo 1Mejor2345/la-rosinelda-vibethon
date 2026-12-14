@@ -38,8 +38,25 @@
   padding: .25rem .65rem; font-size: .78rem; font-weight: 650; font-variant-numeric: tabular-nums;
 }
 .copy { position: relative; padding: clamp(1.05rem, 4vw, 1.55rem); }
-.copy > p:first-child { padding-right: 5.6rem; }
-.dialog :is(.close, .playback):focus-visible { outline-color: light-dark(var(--brand-red), var(--brand-yellow)); }
+.share {
+  position:absolute; top:.4rem; right:3.4rem; display:grid; place-items:center;
+  width:44px; height:44px; border-radius:50%; color:inherit;
+}
+.content:has(.playback) .share { right:6.2rem; }
+.share[aria-expanded="true"], .share:hover { color:var(--shop-accent); background:var(--shop-selected); }
+.sharePanel:not([hidden]) {
+  display:flex; flex-wrap:wrap; margin-top:1rem; gap:.4rem; padding:.3rem;
+  background:var(--shop-card); border-radius:.85rem; border:1px solid var(--shop-edge);
+}
+.sharePanel :is(a,button) {
+  flex:1 0 auto; display:flex; align-items:center; justify-content:center; gap:.38rem;
+  min-height:44px; padding-inline:.3rem; color:var(--shop-accent);
+  font:700 .95rem/1.1 var(--shop-font); border-radius:.65rem;
+}
+.sharePanel :is(a,button):hover { background:var(--shop-selected); }
+.sharePanel input { width:100%; min-width:0; padding:.45rem; border:1px solid var(--shop-edge); border-radius:.6rem; }
+.copy > p:first-child { padding-right: 8.3rem; }
+.dialog :is(.close, .playback, .share, .sharePanel a, .sharePanel button):focus-visible { outline-color: light-dark(var(--brand-red), var(--brand-yellow)); }
 .copy h2 { font-family: var(--font-display), sans-serif; font-size: clamp(1.65rem, 6vw, 2.3rem); line-height: 1.04; margin: .4rem 0 .6rem; }
 .copy > p:first-child, .offer span { font-size: .85rem; }
 .offer { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-top: .9rem; padding-top: .8rem; border-top: 1px solid light-dark(var(--brand-beige),#765a63); }
@@ -59,9 +76,10 @@
   }
   .gallery { border-radius: .85rem; overflow: clip; }
   .copy { padding: 0; min-width: 0; }
-  .copy > p:first-child { padding-right: 2.7rem; }
+  .copy > p:first-child { padding-right: 5.5rem; }
   .copy h2 { font-size: clamp(1.55rem, 3vw, 2rem); }
   .close { top: -.7rem; right: -.45rem; }
+  .content .copy .share { top: -.7rem; right: 2.35rem; }
   .playback { top: auto; bottom: .3rem; right: .45rem; background: #362215e8; color: white; }
   .dialog .playback:focus-visible { outline-color: var(--brand-yellow); }
 }
@@ -78,6 +96,7 @@
 @media (max-width: 579px) and (max-height: 740px) {
   .copy { padding: .85rem; }
   .close { top: .06rem; right: .3rem; }
+  .share { top: .06rem; }
   .copy h2 { font-size: 1.47rem; }
   .copy > p:first-child { min-height: 1.3rem; }
   .playback { top: 100%; }

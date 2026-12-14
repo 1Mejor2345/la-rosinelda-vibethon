@@ -5,7 +5,9 @@ import "./parlor-visit.css";
 
 type Store = Awaited<ReturnType<typeof getPublicCatalogData>>["store"];
 
-export function ParlorVisit({ store, english = false }: { store: Store; english?: boolean }) {
+export function ParlorVisit({ store, english = false }: {
+  store: Store; english?: boolean;
+}) {
   const address = store.address
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

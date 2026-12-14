@@ -21,16 +21,16 @@
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --land: #20313e;
-        --block: #283c49;
-        --building: #344957;
-        --road: #48606e;
-        --edge: #1e2a34;
+        --land: #312831;
+        --block: #3c323a;
+        --building: #493c46;
+        --road: #6d5b62;
+        --edge: #241e27;
         --park: #286354;
         --trees: #3c8267;
         --avenue: #926441;
         --line: #ad7e53;
-        --letters: #e0ecf0;
+        --letters: #fff6e8;
         --letters-halo: #263943;
         --avenue-ink: #fff8db;
       }

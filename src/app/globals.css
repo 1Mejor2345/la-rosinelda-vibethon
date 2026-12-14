@@ -24,6 +24,13 @@
   --shop-accent: light-dark(var(--brand-red), #ffa2b4);
   --shop-rule: light-dark(var(--brand-beige), #876573);
   --shop-font: var(--font-display), var(--font-ui), sans-serif;
+  --shop-card: light-dark(#fffaf4, var(--shop-surface));
+  --shop-tint: light-dark(#fff3ed, #351f2b);
+  --shop-selected: light-dark(#ffede9, #4e2939);
+  --shop-edge: color-mix(in srgb, var(--shop-ink) 18%, transparent);
+  --shop-muted: light-dark(#805331, #e3c4cf);
+  --shop-hover: #901130;
+  --shop-shadow: 0 0 0 1px var(--shop-edge), 0 10px 24px light-dark(#6720180a, #13091133);
 
   /* Tokens semánticos adaptados a modo claro / oscuro con contraste WCAG AA */
   --brand-berry: #bb1f34;
@@ -70,6 +77,21 @@ body {
 .font-display {
   font-family: var(--font-display), var(--font-ui), "Open Sans", sans-serif;
   font-weight: 700;
+}
+
+/* The three strokes from the storefront sign stay outside the line box. */
+.shop-heading {
+  position: relative;
+  width: fit-content;
+  max-width: calc(100% - .52em);
+}
+.shop-heading::after {
+  content: "";
+  position: absolute;
+  inset: .01em auto auto calc(100% + .06em);
+  width: .43em;
+  aspect-ratio: 1.1;
+  background: url("/brand/destello.svg") center / contain no-repeat;
 }
 
 .tabular-nums {

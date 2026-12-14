@@ -10,6 +10,8 @@ export async function englishCatalog(data: Catalog): Promise<Catalog> {
   // New menu copy stays visible while its English translation is being prepared.
   const translate = (value: string) => translations.get(value) ?? value;
   return {
+    flavorOfTheWeek: data.flavorOfTheWeek,
+    availablePresetIds: data.availablePresetIds,
     store: { ...data.store, hours: translate(data.store.hours), tagline: translate(data.store.tagline) },
     products: data.products.map(p => ({ ...p, name: translate(p.name), description: translate(p.description) })),
     promotions: data.promotions.map(p => ({

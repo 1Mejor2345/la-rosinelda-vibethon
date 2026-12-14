@@ -3,6 +3,7 @@ import type { ResultSet } from "@libsql/client";
 import { ensureDb, parseTaxRateBps } from "@/db/client";
 import { getEcuadorTodayBoundsIso } from "./time";
 import { dailyMenuPick } from "./menu-products";
+import { sundaeSuggestions, weeklyScoopsQuery } from "./sundae-suggestions";
 
 export interface RecipeItemDto {
   supplyId: number;
@@ -131,7 +132,7 @@ export async function getPublicCatalogData(recipesForQuote?: Map<number, RecipeI
   const db = await ensureDb();
   const { startIso, endIso } = getEcuadorTodayBoundsIso();
   // One read transaction gives the storefront a fresh, consistent snapshot in one round trip.
-  const [productRes, recipeRes, promoRes, settingsRes, topRes, videoRes, galleryRes] = await db.batch([
+  const [productRes, recipeRes, promoRes, settingsRes, topRes, videoRes, galleryRes, scoopsRes] = await db.batch([
     productQuery(true),
     recipeQuery,
     `SELECT pr.*, p.name AS product_name, p.price_cents AS product_price_cents
@@ -144,6 +145,7 @@ export async function getPublicCatalogData(recipesForQuote?: Map<number, RecipeI
     "SELECT v.product_id, v.url FROM product_videos v JOIN products p ON p.id = v.product_id WHERE p.active = 1",
     `SELECT m.product_id, m.kind, m.url FROM product_gallery_media m JOIN products p ON p.id = m.product_id
      WHERE p.active = 1 ORDER BY m.product_id, m.position`,
+    weeklyScoopsQuery(endIso),
   ], "read");
   const products = productsWithRecipes(productRes, recipeRes);
   // The assistant needs shared stock from this same snapshot. Keep recipes out
@@ -166,6 +168,7 @@ export async function getPublicCatalogData(recipesForQuote?: Map<number, RecipeI
 
   const star = dailyMenuPick(products, new Map(topRes.rows.map(row => [Number(row.product_id), Number(row.units)])));
   return {
+    ...sundaeSuggestions(products, scoopsRes.rows),
     store: {
       name: settingsMap.store_name || "La Rosinelda",
       tagline: settingsMap.store_tagline || "Heladería · Frutería · Cafetería · Desde 1988",

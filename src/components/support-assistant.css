@@ -6,6 +6,7 @@
   z-index: 30;
   right: var(--help-right, max(1rem, env(safe-area-inset-right)));
   bottom: var(--dock-offset, max(1rem, env(safe-area-inset-bottom)));
+  translate: 0 var(--chat-shift, 0);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -66,6 +67,7 @@
 .pickup-page:not(:has(#pickup-guide:enabled)) .rosi-chat-guide { display: none; }
 .rosi-chat-guide:focus-visible { outline: 3px solid #fbd356; outline-offset: 2px; }
 @media(prefers-reduced-motion:no-preference) {
+  .help-launcher { transition: translate .18s ease-out; }
   .help-launcher img {transition:transform .28s ease-out;}
   .help-launcher:is(:hover,:focus-visible) img {transform:rotate(-9deg);}
 }

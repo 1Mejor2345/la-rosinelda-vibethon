@@ -1,16 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
-import { ChevronLeft, ChevronRight, Images, Film, LoaderCircle } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Images, Film, LoaderCircle, Pause, Play, Plus } from "lucide-react";
+import type { getPublicCatalogData } from "@/lib/catalog";
 import Image from "next/image";
 import { ParlorFilm } from "./ParlorFilm";
+import { TastingNotes } from "./TastingNotes";
 import "./especialidades.css";
 
 const products = [
-  {id:"rosinelda", es:"Copa Rosinelda", en:"Rosinelda Sundae", image:"copa-en-rojo", backup:"copa_rosinelda"},
-  {id:"granizado", es:"Granizado de sabores", en:"Fruit Granita", image:"granizado-local", backup:"granizados_sabores"},
-  {id:"waffle", es:"Waffle con helado", en:"Waffle & Ice Cream", image:"waffle-local", backup:"waffles"},
-  {id:"amor", es:"Copa Amor", en:"Amor Sundae", image:"amor-local", backup:"copa_amor"},
+  {id:"rosinelda", slug:"copa-rosinelda", es:"Copa Rosinelda", en:"Rosinelda Sundae", image:"copa-en-rojo", backup:"copa_rosinelda"},
+  {id:"granizado", slug:"granizado-sabores", es:"Granizado de sabores", en:"Fruit Granita", image:"granizado-local", backup:"granizados_sabores"},
+  {id:"waffle", slug:"waffle-fresas-helado", es:"Waffle con helado", en:"Waffle & Ice Cream", image:"waffle-local", backup:"waffles"},
+  {id:"amor", slug:"copa-amor", es:"Copa Amor", en:"Amor Sundae", image:"amor-local", backup:"copa_amor"},
 ];
 const clips = [
   ...products,
@@ -28,7 +30,7 @@ const interval = 5600;
 const wrap = (n: number) => (n + products.length) % products.length;
 const initial = { current: 0, previous: -1, direction: 1 };
 
-export function Specialties({ english }: { english: boolean }) {
+export function Specialties({ english, catalog }: { english: boolean; catalog: ReturnType<typeof getPublicCatalogData> }) {
   const [frame, setFrame] = useState(initial);
   const {current, previous, direction} = frame;
   const [clip, setClip] = useState<number | null>(null);
@@ -42,11 +44,13 @@ export function Specialties({ english }: { english: boolean }) {
   const [reduced, setReduced] = useState(false);
   const [visible, setVisible] = useState(false);
   const [dragging, setDragging] = useState(false);
+  const [exploring, setExploring] = useState(false);
+  const [reading, setReading] = useState(false);
   const photo = useRef<HTMLDivElement>(null);
   const start = useRef<{x:number;y:number;id:number} | null>(null);
   const videos = clip !== null;
   const running = videos ? videoOn : choice ?? !reduced;
-  const cycling = visible && running && !dragging && clip === presented;
+  const cycling = visible && running && !dragging && !exploring && (videos || !reading) && clip === presented;
   // Queue just one successor. The photo carousel has its own clock, films advance on ended.
   const queued = clip !== null && presented === clip && visible && videoOn && outgoing === null && !saveData
     ? (clip + 1) % clips.length
@@ -120,6 +124,7 @@ export function Specialties({ english }: { english: boolean }) {
 
   function changeMode() {
     setError(false);
+    setExploring(false);
     if (videos) photos();
     else {
       setVideoOn(true);
@@ -145,9 +150,14 @@ export function Specialties({ english }: { english: boolean }) {
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(event.clientY - first.y) * 1.35) move(dx > 0 ? -1 : 1);
   }
 
-  function toggleMotion() {
+  function activate() {
     if (videos) setVideoOn(active => !active);
-    else setChoice(!running);
+    else setExploring(open => !open);
+  }
+
+  function backToCover() {
+    setExploring(false);
+    photo.current?.focus({preventScroll:true});
   }
 
   useEffect(() => {
@@ -156,7 +166,7 @@ export function Specialties({ english }: { english: boolean }) {
     if (!art || !hero) return;
     const pointer = matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)");
     function track(event: PointerEvent) {
-      if (!art || !hero || !pointer.matches || event.pointerType !== "mouse" || art.querySelector(".house-films")) return;
+      if (!art || !hero || !pointer.matches || event.pointerType !== "mouse" || art.getAttribute("aria-expanded") !== "false") return;
       const r = hero.getBoundingClientRect();
       art.style.setProperty("--dx", ((event.clientX - r.left) / r.width - .5) * -22 + "px");
       art.style.setProperty("--dy", ((event.clientY - r.top) / r.height - .5) * -12 + "px");
@@ -177,12 +187,16 @@ export function Specialties({ english }: { english: boolean }) {
     ? (running ? (english ? "Pause video" : "Pausar video") : (english ? "Play video" : "Reproducir video"))
     : (running ? (english ? "Pause slideshow" : "Pausar carrusel") : (english ? "Resume slideshow" : "Reanudar carrusel"));
   const modeLabel = videos ? (english ? "Photos" : "Fotos") : "Videos";
+  const backLabel = english ? "Back" : "Volver";
+  const action = videos ? pauseLabel : exploring ? backLabel : english ? "What's inside?" : "¿Qué lleva?";
   const ModeIcon = videos && presented === null ? LoaderCircle : videos ? Images : Film;
   return (
     <div className="specialties" data-feature={products[current].id} data-mode={videos ? "video" : "photo"} data-direction={direction}
+      data-exploring={exploring || undefined}
       role="group" aria-label={english ? "House specialties" : "Especialidades de la casa"}
       aria-roledescription={english ? "carousel" : "carrusel"}
       onKeyDown={e => {
+        if (e.key === "Escape" && exploring) { backToCover(); return; }
         if (e.key === "Escape" && videos) { photos(); return; }
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
           e.preventDefault();
@@ -190,12 +204,16 @@ export function Specialties({ english }: { english: boolean }) {
         }
       }}>
       <div id="product-art" className="copa-art" ref={photo} role="button" tabIndex={0}
-        aria-label={item[language] + " · " + pauseLabel} data-action={pauseLabel}
-        onClick={e => { if (!swiped.current || !e.detail) toggleMotion(); }}
+        aria-label={item[language] + " · " + action} data-action={action}
+        aria-expanded={videos ? undefined : exploring}
+        aria-controls={exploring ? "tasting" : undefined}
+        onFocus={e => setReading(e.currentTarget.matches(":focus-visible"))}
+        onBlur={() => setReading(false)}
+        onClick={e => { if (!swiped.current || !e.detail) activate(); }}
         onKeyDown={e => {
           if (e.key === " " || e.key === "Enter") {
             e.preventDefault();
-            if (!e.repeat) toggleMotion();
+            if (!e.repeat) activate();
           }
         }}
         onPointerDown={down} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
@@ -239,14 +257,18 @@ export function Specialties({ english }: { english: boolean }) {
           ))}
         </div>}
       </div>
-      <div className="feature-caption" aria-live={cycling ? "off" : "polite"} aria-atomic="true">
-        <span key={item.id}>{caption}</span>
-        <svg key={"trace-" + item.id} aria-hidden="true" viewBox="0 0 76 42" fill="none">
+      {exploring ? <TastingNotes catalog={catalog} english={english} item={products[current]} label={item[language]} />
+      : <div className="feature-caption" aria-live={cycling ? "off" : "polite"} aria-atomic="true">
+        <span key={item.id}>{caption}{!videos && <small aria-hidden="true"><Plus size={14} />{action}</small>}</span>
+        <svg className="feature-trace" key={"trace-" + item.id} aria-hidden="true" viewBox="0 0 76 42" fill="none">
           <path pathLength="1" d="M2 38 Q49 42 70 7" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
           <circle cx="70" cy="7" r="4.5" fill="currentColor"/>
         </svg>
-      </div>
+      </div>}
       <div className="feature-tools">
+        {exploring && <button className="feature-return" type="button" onClick={backToCover}>
+          <ArrowLeft aria-hidden="true" size={17} />{backLabel}
+        </button>}
         <button className="feature-mode" type="button" onClick={changeMode} aria-controls="product-art"
           aria-label={videos ? (english ? "Show photos" : "Ver fotos") : (english ? "Show videos" : "Ver videos")}>
           <ModeIcon aria-hidden="true" size={17} /> {modeLabel}
@@ -256,6 +278,9 @@ export function Specialties({ english }: { english: boolean }) {
         {english ? "Video unavailable. Showing photos." : "Video no disponible. Te muestro las fotos."}
       </span>}
       {!videos && <>
+        {!exploring && <button type="button" className="feature-motion" aria-label={pauseLabel} onClick={() => setChoice(!running)}>
+          {running ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />} {pauseLabel}
+        </button>}
         <button type="button" className="feature-arrow feature-back" onClick={() => move(-1)}
           aria-label={english ? "Previous product" : "Producto anterior"}>
           <ChevronLeft aria-hidden="true"/>

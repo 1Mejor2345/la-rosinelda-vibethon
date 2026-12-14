@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, Minus, Pencil, Plus, ReceiptText, ShoppingBag, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, ChevronRight, IceCreamBowl, Minus, Pencil, Plus, ReceiptText, ShoppingBag, Star, X } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { computeOrderTotals, formatUsd, salePriceWithTax, saleUnitPrice, taxIncludedLines, withTax } from "@/lib/money";
 import { addPickupSundae } from "@/lib/pickup-cart";
 import { isSundaeFlavor, quoteSundae } from "@/lib/sundae-order";
+import { sundaePresets } from "@/lib/sundae-presets";
 import "./sundae-studio.css";
 
 type Product = Awaited<ReturnType<typeof getPublicCatalogData>>["products"][number];
@@ -118,7 +119,56 @@ function Dessert({ base, scoops, toppings, english, onDetails }: {
   );
 }
 
-type StudioProps = { products: Product[]; ivaRateBps: number; english?: boolean };
+type StudioProps = Pick<Awaited<ReturnType<typeof getPublicCatalogData>>, "products" | "flavorOfTheWeek" | "availablePresetIds">
+  & { ivaRateBps: number; english?: boolean };
+type Idea = { title: string; base: StudioBase; scoops: Product[]; toppings: Product[]; featured?: string };
+
+function StudioIdeas({ ideas, ivaRateBps, english, onChoose, onDismiss }: {
+  ideas: Idea[]; ivaRateBps: number; english: boolean; onChoose: (idea: Idea) => void; onDismiss: () => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = dialog.current;
+    el?.showModal();
+    return () => el?.close();
+  }, []);
+  return (
+    <dialog className="studio-receipt studio-ideas" ref={dialog} aria-labelledby="ideas-title"
+      onClose={event => { if (!event.currentTarget.open) onDismiss(); }}
+      onClick={e => { if (e.target === e.currentTarget) dialog.current?.close(); }}>
+      <div>
+        <header>
+          <h3 id="ideas-title">{english ? "House creations" : "Ideas de la casa"}</h3>
+          <button type="button" aria-label={english ? "Close" : "Cerrar"} onClick={() => dialog.current?.close()}>
+            <X size={20} aria-hidden="true" />
+          </button>
+        </header>
+        <p>{english ? "Pick one, then make it yours. Prices include VAT." : "Elige una y ajústala a tu gusto. Precios con IVA."}</p>
+        {ideas.map(idea => {
+          const { base, scoops, toppings, title, featured } = idea;
+          const unit = [base, ...scoops.slice(1), ...toppings].reduce((sum, p) => sum + saleUnitPrice(p), 0);
+          const ingredients = [english ? base.format.en : base.format.es,
+            ...[...scoops, ...toppings].map(nameOf)].join(" · ");
+          return <div key={title} className="studio-idea" data-featured={featured ? "" : undefined}>
+            <Dessert base={base} scoops={scoops} toppings={toppings} english={english} />
+            <button type="button" onClick={() => {
+              dialog.current?.close();
+              onChoose(idea);
+            }}>
+              <span>
+                {featured && <small><Star size={13} fill="currentColor" aria-hidden="true" /> {featured}</small>}
+                <strong>{title}</strong>
+                <span>{featured ? (english ? base.format.en : base.format.es) : ingredients}</span>
+                <b>{formatUsd(withTax(unit, ivaRateBps))}</b>
+              </span>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
+          </div>;
+        })}
+      </div>
+    </dialog>
+  );
+}
 
 export function SundaeStudio(props: StudioProps) {
   const format = useSearchParams().get("base");
@@ -139,7 +189,7 @@ export function SundaeStudio(props: StudioProps) {
   return <SundaeRecipe key={String(requested) + visit} {...props} requested={requested} />;
 }
 
-function SundaeRecipe({ products, ivaRateBps, english = false, requested }: StudioProps & { requested?: string }) {
+function SundaeRecipe({ products, ivaRateBps, english = false, requested, flavorOfTheWeek, availablePresetIds }: StudioProps & { requested?: string }) {
   const available = products.filter(p => p.maxProducible > 0);
   const bases = formats.flatMap(format => {
     const product = available.find(p => p.slug === format.slug);
@@ -158,8 +208,28 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   const heading = useRef<HTMLHeadingElement>(null);
   const receipt = useRef<HTMLDialogElement>(null);
   const [reviewing, setReviewing] = useState(false);
+  const [showIdeas, setShowIdeas] = useState(false);
   const moved = useRef(false);
   const base = bases.find(p => p.id === baseId) ?? bases[0];
+  const favorite = flavors.find(p => p.id === flavorOfTheWeek?.id);
+  const favoriteBase = bases.find(p => p.id === flavorOfTheWeek?.baseId);
+  const hasSales = !!flavorOfTheWeek?.unitsSold;
+  const highlight = hasSales ? (english ? "Flavor of the week" : "Sabor de la semana")
+    : (english ? "House pick" : "Sugerencia de la casa");
+  const ideas: Idea[] = [];
+  if (favorite && favoriteBase) {
+    ideas.push({ title: nameOf(favorite), base: favoriteBase, scoops: [favorite], toppings: [],
+      featured: hasSales ? (english ? "Most ordered in the last 7 days" : "Más pedido en los últimos 7 días") : highlight });
+  }
+  for (const preset of sundaePresets) {
+    if (!availablePresetIds.includes(preset.id)) continue;
+    const vessel = bases.find(p => p.slug === preset.base);
+    const scoops = preset.flavors.flatMap(slug => flavors.find(p => p.slug === slug) ?? []);
+    const garnishes = preset.toppings.flatMap(slug => toppings.find(p => p.slug === slug) ?? []);
+    if (vessel && scoops.length === preset.flavors.length && garnishes.length === preset.toppings.length) {
+      ideas.push({ title: english ? preset.en : preset.es, base: vessel, scoops, toppings: garnishes });
+    }
+  }
   const included = flavors.find(p => p.id === flavorId);
   const extras = extraIds.flatMap(id => byId.get(id) ?? []);
   const selectedToppings = toppings.filter(p => toppingIds.includes(p.id));
@@ -209,6 +279,14 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
       requestAnimationFrame(() => buttons?.[add ? 0 : 1]?.focus({ preventScroll: true }));
     }
   }
+  function applyIdea(idea: Idea) {
+    setBase(idea.base.id);
+    setFlavor(idea.scoops[0].id);
+    setExtras(idea.scoops.slice(1).map(p => p.id));
+    setToppings(idea.toppings.map(p => p.id));
+    go(idea.featured ? 2 : 3);
+    requestAnimationFrame(() => heading.current?.focus({ preventScroll: true }));
+  }
   function finish() {
     if (!base || !included || !quote) return;
     const added = addPickupSundae({ baseProductId: base.id, flavorIds: scoops.map(p => p.id), toppingIds: selectedToppings.map(p => p.id) });
@@ -218,7 +296,13 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
   return (
     <section id="arma-tu-helado" className="sundae-studio" aria-labelledby="studio-title">
       <div className="studio-wrap">
-        <h2 id="studio-title">{english ? "Build your sundae" : "Arma tu helado"}</h2>
+        <div className="studio-topline">
+          <h2 id="studio-title" className="shop-heading">{english ? "Build your sundae" : "Arma tu helado"}</h2>
+          {ideas.length > 0 && <button type="button" aria-haspopup="dialog" onClick={() => setShowIdeas(true)}>
+            <IceCreamBowl size={19} aria-hidden="true" />
+            {english ? <span>Ideas<span> to try</span></span> : <span>Ideas<span> de la casa</span></span>}
+          </button>}
+        </div>
         {base && flavors.length > 0 ? (
           <div className="studio-board">
             <Dessert base={base} scoops={scoops} toppings={selectedToppings} english={english}
@@ -263,7 +347,9 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                       <input type="radio" name="sundae-flavor" checked={included?.id === p.id}
                         disabled={extras.filter(extra => extra.id === p.id).length >= p.maxProducible} onChange={() => setFlavor(p.id)} />
                       <i className="studio-mini" data-flavor={p.slug} aria-hidden="true" />
-                      <span>{nameOf(p)}</span>
+                      <span>{nameOf(p)}{p.id === favorite?.id && <small className="studio-favorite">
+                        <Star aria-hidden="true" size={12} fill="currentColor" />{highlight}
+                      </small>}</span>
                       <Check className="studio-tick" size={15} aria-hidden="true" />
                     </label>)}
                   </div>
@@ -319,6 +405,8 @@ function SundaeRecipe({ products, ivaRateBps, english = false, requested }: Stud
                   </button>}
               </div>
             </div>
+            {showIdeas && <StudioIdeas ideas={ideas} ivaRateBps={ivaRateBps} english={english}
+              onChoose={applyIdea} onDismiss={() => setShowIdeas(false)} />}
             <dialog className="studio-receipt" ref={receipt} aria-labelledby="studio-receipt-title"
               onClose={() => setReviewing(false)} onClick={event => { if (event.target === receipt.current) receipt.current?.close(); }}>
               {reviewing && included && <div>

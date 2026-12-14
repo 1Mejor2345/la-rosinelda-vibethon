@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type TouchEvent } from "react";
 import Link from "next/link";
-import { CatalogPhoto } from "./CatalogPhoto";
+import { MenuCardPhoto, MenuVideoNote, productVideo } from "./MenuCardPhoto";
 import dynamic from "next/dynamic";
 import {
   ChevronLeft,
@@ -27,10 +27,6 @@ const ProductDialog = dynamic(() => import("./ProductDialog"), { loading: () => 
 
 type Storefront = Awaited<ReturnType<typeof getPublicCatalogData>>;
 type Product = Storefront["products"][number];
-
-function productVideo(product: Product) {
-  return product.videoUrl || product.galleryMedia.find(item => item.kind === "video")?.url;
-}
 
 type Preview = { id: number; src: string };
 
@@ -107,6 +103,8 @@ export function PublicStorefront({
   products: allProducts,
   promotions,
   iceCreamOfTheDay,
+  flavorOfTheWeek,
+  availablePresetIds,
   english = false,
 }: Omit<Storefront, "store"> & { ivaRateBps: number; english?: boolean }) {
   const [detail, setDetail] = useState<Product | null>(null);
@@ -142,7 +140,8 @@ export function PublicStorefront({
       <MenuPreview english={english} allProducts={allProducts} products={products} taxRateBps={ivaRateBps}
         iceCreamOfTheDay={iceCreamOfTheDay} openDetail={openDetail} />
       <Suspense fallback={null}>
-        <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps} />
+        <SundaeStudio english={english} products={allProducts} ivaRateBps={ivaRateBps}
+          flavorOfTheWeek={flavorOfTheWeek} availablePresetIds={availablePresetIds} />
       </Suspense>
       <Suspense fallback={null}>
         <OfferCarousel offers={orderedOffers} products={products} taxRateBps={ivaRateBps} english={english} onOpen={openDetail} />
@@ -260,8 +259,9 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
     <>
         <CategoryStrip english={english} onChoose={chooseCategory} />
         <section id="catalogo" className="parlor-width menu-section" aria-labelledby="menu-title">
+          <MenuVideoNote english={english} />
           <div className="menu-heading">
-            <h2 id="menu-title">
+            <h2 id="menu-title" className="shop-heading">
               {english ? "The menu" : "La carta"}
             </h2>
             <Link className="full-menu-link" href={publicPages.menu[english ? "en" : "es"]} prefetch={false}>
@@ -314,16 +314,16 @@ function MenuPreview({ english, allProducts, products, taxRateBps, iceCreamOfThe
                     data-category={p.category}
                     data-pick={p.id === iceCreamOfTheDay?.id || undefined}
                     aria-haspopup="dialog"
+                    aria-describedby={productVideo(p) ? "menu-video-note" : undefined}
                     onPointerEnter={event => preview.enter(event, p)}
                     onPointerLeave={preview.stop}
                     onPointerCancel={preview.stop}
                     onClick={event => { preview.stop(); openDetail(p, event.currentTarget); }}
                   >
-                    <span className="menu-thumb" aria-hidden="true">
-                      <CatalogPhoto src={p.imageUrl} alt={p.name}
-                        sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 16vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px" />
+                    <MenuCardPhoto product={p} className="menu-thumb"
+                      sizes="(min-width: 560px) and (max-width: 1024px) and (max-height: 480px) 16vw, (max-width: 559px) 44vw, (max-width: 1024px) and (orientation: portrait) 30vw, (max-width: 760px) 30vw, (max-width: 1440px) calc((100vw - 12rem) / 4), 315px">
                       {preview.id === p.id && preview.film}
-                    </span>
+                    </MenuCardPhoto>
                     {p.id === iceCreamOfTheDay?.id && (
                       <span className="menu-favorite" title={pickLabel}>
                         <Star size={14} fill="currentColor" aria-hidden="true" /><span>{pickLabel}</span>

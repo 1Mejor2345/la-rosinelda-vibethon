@@ -33,7 +33,7 @@ export async function AlbumPage({ english = false, initialId }: { english?: bool
     </header>
     <main className={styles.spread}>
       <a className={styles.back} href={home}><ArrowLeft size={16} aria-hidden="true" /> {english ? "Back to the shop" : "Volver a la heladería"}</a>
-      <h1>{english ? "Between scoops" : "Entre cucharadas"}</h1>
+      <h1 className="shop-heading">{english ? "Between scoops" : "Entre cucharadas"}</h1>
       <p className={styles.intro}>{english ? "The visual archive of La Rosinelda, Ibarra." : "El archivo visual de La Rosinelda, Ibarra."}</p>
       <AlbumBrowser items={items} initialId={selected?.id} english={english} orderables={orderables} />
     </main>

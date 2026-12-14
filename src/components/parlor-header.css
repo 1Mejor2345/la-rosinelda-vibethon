@@ -217,12 +217,35 @@
   :is(.parlor, .pickup-page) {
     --nav-height: 58px;
     --dock-offset: calc(4.45rem + env(safe-area-inset-bottom, 0px));
+    --chat-size: clamp(44px, 13vw, 52px);
   }
+  /* Give Rosi a permanent spot beside Menu, clear of the scrolling product controls. */
   .parlor-nav {
     width: min(92%, 56rem);
     gap: .5rem;
+    padding-right: calc(var(--chat-size) + .75rem);
   }
-  .parlor-brand { --signature-width: clamp(8.6rem, 39vw, 10.5rem); }
+  :is(.parlor, .pickup-page) .help-launcher {
+    z-index: 36;
+    top: calc((var(--nav-height) - var(--chat-size)) / 2);
+    right: max(4%, (100% - 56rem) / 2);
+    bottom: auto;
+    translate: none;
+    transition: none;
+    width: var(--chat-size);
+    min-height: var(--chat-size);
+    padding: 0;
+    gap: 0;
+    border: 1px solid #ffffffa1;
+    border-radius: 1.5rem 1.5rem .9rem .38rem;
+    box-shadow: none;
+    font: 700 .75rem/1 var(--shop-font);
+  }
+  :is(.parlor, .pickup-page) .help-launcher img {
+    width: min(32px, var(--chat-size) - 16px);
+    height: min(32px, var(--chat-size) - 16px);
+  }
+  .parlor-brand { --signature-width: clamp(7.1rem, 36vw, 10.5rem); }
   .parlor-identity .nav-staff { display: none; }
   .nav-trigger {
     display: inline-flex;
@@ -372,20 +395,7 @@
 @media (max-width: 355px) {
   .parlor-nav nav > a, .parlor-nav nav > .dock-switch { font-size: .74rem; }
 }
-/* On short screens the floating chat would obscure the lower row of the menu. */
-@media (max-width:760px) and (max-height:740px) {
-  .parlor-nav { padding-right:3.5rem; }
-  .parlor-nav .parlor-brand { --signature-width:clamp(7.1rem,36vw,10.5rem); }
-  :is(.parlor,.pickup-page) .help-launcher {
-    z-index:36;top:calc((var(--nav-height) - 46px) / 2);right:4%;bottom:auto;
-    width:44px;height:46px;min-height:46px;
-    border:1px solid #ffffffa1;box-shadow:none;padding:0;gap:0;
-    border-radius:1.5rem 1.5rem .9rem .38rem;
-    font:700 .75rem/1 var(--shop-font);
-  }
-  :is(.parlor,.pickup-page) .help-launcher img { width:28px;height:28px; }
-}
-@media (max-width:360px) and (max-height:740px) {
+@media (max-width: 360px) {
   .nav-trigger { padding-inline:.5rem;gap:.24rem; }
 }
 @media (prefers-reduced-motion: no-preference) {

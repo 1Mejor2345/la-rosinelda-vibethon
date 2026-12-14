@@ -1,0 +1,128 @@
+/* Keep the cover's original grid track so opening the notes never moves the page. */
+.copa-roja:has(.specialties[data-exploring]) .hero-copy {visibility:hidden}
+.specialties[data-exploring] .copa-art:focus-visible::before {display:none}
+/* Reframe the point of interest around the centre of the annotation area.
+   The food is centred at about 68% across the original landscape images. */
+.specialties[data-exploring] .copa-camera {
+  width:min(105%,184cqh);left:75%;top:0;transform:translateX(-68%);
+  mask-image:linear-gradient(transparent,black 4%,black 94%,transparent),
+    radial-gradient(ellipse 32% 85% at 68% 49%,black 56%,transparent 100%);
+}
+.specialties[data-exploring] .feature-slide[data-flavor] .copa-photo {translate:none;left:0}
+.specialties[data-exploring]:is([data-feature="waffle"],[data-feature="granizado"]) .copa-camera {transform:translateX(-70%)}
+.specialties[data-exploring] .feature-tools {padding-inline:.2rem}
+.feature-tools .feature-return {padding-inline:.95rem}
+.feature-tools .feature-return::after {content:"";height:1.1rem;width:1px;background:#fff7;position:absolute;left:50%}
+#tasting {display:contents}
+.tasting-notes,.tasting-copy {position:absolute;z-index:2;pointer-events:none}
+.tasting-notes {inset:0 0 0 auto;margin:0;padding:0;width:50%;list-style:none;isolation:isolate}
+.tasting-notes li,.tasting-notes svg {position:absolute;inset:0;width:100%;height:100%}
+.tasting-notes li {--delay:calc(.26s + var(--order) * .12s)}
+.tasting-notes svg {overflow:visible;filter:drop-shadow(0 1px 2px #330315)}
+.tasting-notes path {fill:none;stroke:#fff4d7;stroke-width:1.8;stroke-linecap:round}
+.tasting-notes li::after {
+  content:"";position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;
+  width:clamp(10px,1vw,15px);aspect-ratio:1;border-radius:100%;
+  background:var(--mango);border:2px solid #fff8e0;box-shadow:0 1px 5px #2e011d9c,0 0 0 5px #fffbdd38;
+}
+.tasting-notes span {
+  position:absolute;left:16%;top:21%;translate:-50% -100%;rotate:-5deg;text-wrap:balance;
+  text-align:center;width:30%;color:#fff7e2;isolation:isolate;
+  font:700 clamp(1.17rem,2vw,2.3rem)/1 "Oleo Script",var(--font-display),sans-serif;
+  text-shadow:0 2px 2px #280915,0 1px 8px #210413bf;
+}
+.tasting-notes span::before {
+  content:"";position:absolute;inset:-1.5em -.4em;z-index:-1;
+  background:radial-gradient(ellipse closest-side,#23020c9e 14%,#2e08165e 53%,transparent);
+}
+.tasting-notes li:nth-child(2) span {left:84%;top:31%;rotate:4deg}
+.tasting-notes li:nth-child(3) span {top:79%;translate:-50% 0}
+.tasting-copy {inset:0 auto 0 4%;width:44%;display:grid;place-items:center;color:#fff5e2;text-align:center}
+.tasting-copy > div {width:100%}
+#tasting .tasting-copy h2 {
+  margin:0 auto;max-width:10em;text-wrap:balance;
+  font:700 min(7.45vw,13svh,8.25rem)/.98 "Oleo Script",var(--font-display),sans-serif;
+  letter-spacing:-.025em;rotate:-4deg;text-shadow:0 .045em #440a21a8;
+}
+.tasting-copy p {
+  margin:clamp(1.6rem,3.5vw,4rem) auto 0;max-width:28em;text-wrap:balance;
+  font-size:clamp(1rem,1.42vw,1.4rem);line-height:1.42;text-shadow:0 1px 4px #300315;
+}
+.tasting-order {display:flex;align-items:center;justify-content:center;gap:1.35rem;position:relative;margin:1.5rem auto 0}
+.tasting-order > strong {color:var(--mango);font:700 clamp(2rem,3.4vw,3.8rem)/1 var(--font-display),sans-serif;letter-spacing:-.035em}
+.tasting-order > div {margin:0;justify-content:center;gap:.7rem}
+.tasting-order > div > :is(button,a) {pointer-events:auto;font-size:clamp(.95rem,1.14vw,1.3rem)}
+.tasting-order > div > button {background:var(--mango);color:#461805;padding:.9em 1.28em}
+.tasting-order > div > button:enabled:hover {background:#fff7e8;color:#481400}
+.tasting-order > div > a {color:inherit}
+.tasting-order > div > span:not(:empty) {position:absolute;top:calc(100% + .6rem);left:0;width:100%;font-weight:600}
+@media (min-width:651px) and (max-width:1040px) {
+  .tasting-copy {left:2%;width:46%}
+  .tasting-order {gap:.65rem;margin-top:1rem}
+  .tasting-order > div > button {padding:.75em 1em}
+  .tasting-copy p {margin-top:1.25rem;font-size:.93rem}
+  .tasting-notes span {font-size:clamp(1rem,2.1vw,1.35rem)}
+}
+@media(max-width:650px) {
+  .specialties[data-exploring] .feature-tools {justify-content:space-between;padding:0;top:clamp(.35rem,1.3svh,.9rem)}
+  .feature-tools .feature-return::after {display:none}
+  .specialties[data-exploring] .copa-camera {
+    left:50%;right:auto;width:min(208%,110cqh);
+    mask-image:linear-gradient(transparent,black 3%,black 72%,transparent),
+      radial-gradient(ellipse 32% 87% at 68% 49%,black 64%,transparent 100%);
+  }
+  .specialties[data-exploring] .copa-art::after {
+    background:linear-gradient(transparent 28%,color-mix(in srgb,var(--cherry) 17%,transparent) 42%,var(--cherry) 67%);
+  }
+  .tasting-notes {inset:0 0 auto;width:100%;height:min(115vw,60%)}
+  .tasting-notes span {font-size:clamp(1.04rem,min(4.8vw,2.53svh),1.45rem);top:max(5.15rem,23%);left:17%}
+  .tasting-notes li:nth-child(2) span {left:83%}
+  .tasting-copy {inset:auto 4% max(3.65rem,8%) 4%;width:92%;text-shadow:0 2px 7px #280415}
+  #tasting .tasting-copy h2 {font-size:min(14.3vw,8.55svh);max-width:none;rotate:-3deg}
+  .tasting-copy p {font-size:clamp(.9rem,3.95vw,1.12rem);margin-top:1.1rem;line-height:1.3}
+  .tasting-order {gap:1rem;margin-top:1.1rem}
+  .tasting-order > div > button {padding:.78em 1.1em}
+}
+@media(max-width:650px) and (max-height:700px) {
+  .tasting-copy {bottom:max(3rem,8%)}
+  .tasting-copy p {font-size:.875rem;margin-top:.65rem}
+  #tasting .tasting-copy h2 {font-size:min(11.25vw,6.45svh)}
+  .tasting-order {margin-top:.7rem;gap:.75rem}
+  .tasting-order > div > button {padding:.62em .95em}
+  .tasting-notes span {font-size:.96rem;width:32%}
+  .specialties[data-exploring] .feature-tools {top:.3rem}
+  .tasting-notes li:first-child span {top:max(4.55rem,23%)}
+  .tasting-notes li:nth-child(2) span {top:max(5.5rem,31%)}
+  .specialties[data-exploring] .feature-arrow {top:30%}
+  .tasting-order > div > span:not(:empty) {top:calc(100% + .2rem)}
+}
+@media(max-width:1040px) {
+  .tasting-order > div > :is(button,a) {font-size:.9rem}
+  .tasting-order > div:has(a) > button {padding-inline:.75em}
+  .tasting-order > div:has(a) svg {display:none}
+}
+@media(max-width:375px) {
+  .tasting-order {gap:.5rem}
+  .tasting-order > strong {font-size:1.72rem}
+  .tasting-order > div {gap:.5rem}
+  .tasting-order > div > :is(button,a) {font-size:.84rem}
+}
+@media(prefers-reduced-motion:no-preference) {
+  /* All camera coordinates must move together when switching between
+     the free-moving cover and the fixed ingredient pointers. */
+  .specialties .copa-camera {
+    transition-property:left,top,width,transform;
+    transition-duration:.55s;transition-timing-function:cubic-bezier(.21,.76,.31,1);
+  }
+  .specialties .feature-slide .copa-photo {transition:translate .55s cubic-bezier(.21,.76,.31,1)}
+  .specialties .feature-slide[data-flavor="waffle"] .copa-photo {transition-property:translate,left}
+  .tasting-notes svg {animation:trace-note .48s var(--delay) ease-in-out backwards}
+  .tasting-notes li:nth-child(2) svg {animation-name:trace-note-right}
+  @keyframes trace-note {from{clip-path:inset(0 0 0 var(--x))}to{clip-path:inset(0 0 0 12%)}}
+  @keyframes trace-note-right {from{clip-path:inset(0 calc(100% - var(--x)) 0 0)}to{clip-path:inset(0 12% 0 0)}}
+  .tasting-notes span {animation:note-appear .38s calc(var(--delay) + .23s) ease-out both}
+  .tasting-notes li::after {animation:note-appear .29s var(--delay) ease-out both}
+  .tasting-copy > div {animation:recipe-enter .42s cubic-bezier(.18,.74,.28,1) both}
+  @keyframes note-appear {from{opacity:0;scale:.73}}
+  @keyframes recipe-enter {from{opacity:0;transform:translateY(1rem)}}
+}

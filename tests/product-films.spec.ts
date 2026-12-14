@@ -49,6 +49,24 @@ test("la carta completa abre el video en bucle y permite recorrer dos fotos del 
   await expect(page.getByRole("dialog").locator("video")).toHaveCount(0);
 });
 
+test("una ficha compartida cambia a fotos si fallan tanto el video remoto como el local", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const requests: string[] = [];
+  await page.route("**/*.mp4", route => {
+    requests.push(route.request().url());
+    return route.abort();
+  });
+  await page.goto("/carta?producto=copa-tropical");
+  const modal = page.getByRole("dialog", { name: "Copa Tropical" });
+  await expect(modal.getByRole("img")).toBeVisible();
+  await expect(modal.locator("video")).toHaveCount(0);
+  expect(requests.some(url => url.startsWith("https://"))).toBe(true);
+  expect(requests.some(url => url.endsWith("/escenas/productos/copa-tropical.mp4"))).toBe(true);
+  await expect(modal.locator("figcaption")).toHaveText("Foto · 1/2");
+  await modal.getByRole("button", { name: "Vista siguiente" }).click();
+  await expect(modal.locator("figcaption")).toHaveText("Foto · 2/2");
+});
+
 test("las tarjetas abren su galería en inglés y respetan la preferencia de movimiento", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/en");

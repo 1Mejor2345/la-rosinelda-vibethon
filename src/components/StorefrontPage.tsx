@@ -28,7 +28,8 @@ export function StorefrontPage({ english = false }: { english?: boolean }) {
           <div className="hero-copy">
             <p className="origin-line">
               <span aria-hidden="true" />
-              {english ? "Ibarra, Ecuador · Since 1988" : "Ibarra, Ecuador · Desde 1988"}
+              <strong>La Rosinelda</strong>
+              <small>{english ? "Ibarra · Since 1988" : "Ibarra · Desde 1988"}</small>
               <span aria-hidden="true" />
             </p>
             <h1>
@@ -51,7 +52,7 @@ export function StorefrontPage({ english = false }: { english?: boolean }) {
               </a>
             </div>
           </div>
-          <Specialties english={english} />
+          <Specialties english={english} catalog={localized} />
         </section>
         <Suspense fallback={<CategoryStrip english={english} />}>
           <CatalogSections catalog={catalog} localized={localized} english={english} />
@@ -133,6 +134,8 @@ async function CatalogSections({ catalog: source, localized, english }: {
         products={data.products}
         promotions={data.promotions}
         iceCreamOfTheDay={data.iceCreamOfTheDay}
+        flavorOfTheWeek={data.flavorOfTheWeek}
+        availablePresetIds={data.availablePresetIds}
       />
       <AlbumPreview english={english} />
       <ParlorVisit english={english} store={data.store} />

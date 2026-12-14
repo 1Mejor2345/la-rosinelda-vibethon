@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import type { getPublicCatalogData } from "@/lib/catalog";
 import { formatUsd, salePriceWithTax, withTax } from "@/lib/money";
 import { CatalogPhoto } from "./CatalogPhoto";
@@ -111,8 +112,8 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
     <section className="promos" id="promociones" aria-labelledby="promos-title" data-offer-id={offer?.id}>
       <div className="parlor-width offer-inner" data-tour={canMove ? "specials" : undefined} onKeyDown={navigate}>
         <div className="offer-header">
-          <h2 id="promos-title">{english ? "Specials" : "Promociones"}</h2>
-          {canMove && <span className="offer-position" aria-hidden="true">{active + 1} / {count}</span>}
+          <h2 id="promos-title" className="shop-heading">{english ? "Specials" : "Promociones"}</h2>
+          {canMove && <span className="offer-position" aria-hidden="true"><strong>{active + 1}</strong> / {count}</span>}
         </div>
         {offer ? <div className="offer-counter" data-palette={cutoutFor(offer.imageUrl) ?? "custom"}
           role="group" aria-roledescription={english ? "carousel" : "carrusel"} aria-labelledby="promos-title">
@@ -131,19 +132,27 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
                 if (Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(event.clientY - start.y) * 1.3) move(dx < 0 ? 1 : -1);
                 resetDrag(event);
               }}>
-              <div className="offer-ribbons" />
+              <div className="offer-orbit" />
               <div className="offer-fruit" />
               <div className="offer-reel">
                 {offers.map((entry, position) => {
                   const slot = slotAt(position, active, count);
                   const flavor = cutoutFor(entry.imageUrl);
+                  const description = products.find(product => product.id === entry.productId)?.name ?? entry.title;
                   return <div className="offer-slot" key={entry.id} data-slot={slot}>
-                    <div className="offer-shadow" />
                     {slot !== "back" && <div className="offer-lift">
-                      <div className={flavor ? "offer-cut" : "offer-photo"} data-photo={flavor}>
-                        <CatalogPhoto src={entry.imageUrl} alt={products.find(product => product.id === entry.productId)?.name ?? entry.title}
-                          sizes={flavor === "waffles" ? "(max-width: 700px) 75vw, 660px" : "(max-width: 700px) 105vw, 900px"} />
-                      </div>
+                      {flavor ? <div className="offer-cut" data-photo={flavor}>
+                        {/* The silhouettes only match these three local WebPs. Keep their full
+                            resolution when a small side preview moves into the spotlight. */}
+                        <picture>
+                          {flavor !== "cono_artesanal" && <source media="(min-resolution: 1.5dppx)" srcSet={`/images/promos/${flavor}.webp`} />}
+                          <Image src={`/images/products/${flavor}.webp`} alt={description}
+                            width={flavor === "cono_artesanal" ? 1344 : 1400} height={flavor === "cono_artesanal" ? 756 : 785}
+                            unoptimized draggable={false} />
+                        </picture>
+                      </div> : <div className="offer-photo">
+                        <CatalogPhoto src={entry.imageUrl} alt={description} sizes="(max-width: 700px) 80vw, 840px" />
+                      </div>}
                     </div>}
                   </div>;
                 })}
@@ -154,9 +163,9 @@ export function OfferCarousel({ offers, products, taxRateBps, english, onOpen }:
             </div>
             {canMove && <>
               <button className="offer-arrow offer-prev" type="button" aria-controls="offer-slides"
-                aria-label={english ? "Previous offer" : "Promoción anterior"} onClick={() => move(-1)}><ArrowLeft aria-hidden="true" /></button>
+                aria-label={english ? "Previous offer" : "Promoción anterior"} onClick={() => move(-1)}><ChevronLeft aria-hidden="true" /></button>
               <button className="offer-arrow offer-next" type="button" aria-controls="offer-slides"
-                aria-label={english ? "Next offer" : "Siguiente promoción"} onClick={() => move(1)}><ArrowRight aria-hidden="true" /></button>
+                aria-label={english ? "Next offer" : "Siguiente promoción"} onClick={() => move(1)}><ChevronRight aria-hidden="true" /></button>
             </>}
           </div>
           <div className="offer-labels" id="offer-slides">
