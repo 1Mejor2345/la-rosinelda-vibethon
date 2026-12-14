@@ -1,5 +1,9 @@
 # La Rosinelda
 
+**VibeThon 2026** · Proyecto individual de [José Luis Paladines Sánchez](https://www.linkedin.com/in/josepaladinessanchez/)
+
+**[Probar la aplicación en Vercel](https://la-rosinelda.vercel.app/)** · **[Ver la presentación en YouTube · 3 min 59 s](https://youtu.be/qOmxyBgGzO4)** · **[Repetir las dos compras](DEMO.md)**
+
 Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de Ibarra desde 1988. La carta pública y la caja comparten el catálogo. Una venta aprobada genera la factura, descuenta los ingredientes de la receta y actualiza el panel de gestión.
 
 | Para el jurado | Dónde probarlo |
@@ -13,9 +17,9 @@ Vitrina y punto de venta de La Rosinelda, heladería, cafetería y frutería de 
 
 ## Probar la aplicación
 
-La [guía del video de 3 min 59 s](DEMO.md) permite repetir las dos ventas y seguir cada factura hasta el inventario. En la grabación, la carta mostraba precios antes del IVA. Ahora la carta y la caja muestran el **precio con IVA incluido**. Con los datos iniciales se pagan los mismos **$10.12** por la banana split y **$6.33** por los dos affogatos con descuento.
+Con el catálogo inicial, la [banana split personalizada](https://youtu.be/qOmxyBgGzO4?t=51) cuesta **$10.12** y los [dos affogatos en caja](https://youtu.be/qOmxyBgGzO4?t=111) suman **$6.33** después del descuento. Ambos importes incluyen IVA. En el [panel y el inventario](https://youtu.be/qOmxyBgGzO4?t=155) se puede seguir cada venta hasta los ingredientes que consumió.
 
-### Novedades para probar después del video
+### Más funciones para probar
 
 - **Presupuesto.** Pregúntale a Rosi «¿Qué hay por menos de $4?» o «Dos affogatos por $8». Comprueba el total con promociones e IVA y abre la ficha desde el chat. Rosi consulta el catálogo y las existencias, incluidos los ingredientes compartidos. Si preguntas por alérgenos, te ofrece consultar al equipo.
 - **Retiro.** Añade un producto y abre [Tu pedido](https://la-rosinelda.vercel.app/carta#pedido). Elige **Lo antes posible** o una hora para hoy o mañana. Los turnos son cada 15 minutos, con al menos 15 minutos de anticipación, dentro del horario de Ibarra. Compara la hora en la confirmación, **Cocina** y el seguimiento.
@@ -297,7 +301,7 @@ El álbum reúne [20 videos individuales y dos montajes completos](https://drive
 
 Las fichas de la Copa Tropical, el Banana Split y el Heladito de Palo incluyen una segunda fotografía oficial. Para incorporar estas vistas a una base existente, ejecuta `npm run db:seed -- --gallery-photos`.
 
-La portada abre con las bolas de helado y la fresa de la Copa Rosinelda. El video reúne primeros planos de ocho especialidades, recortados de las tomas originales del local y encuadrados para móvil y escritorio. Se reproduce sin sonido. El primer fotograma también sirve de póster cuando se prefiere movimiento reducido. El concurso incluye el constructor entre las ideas opcionales (p. 5).
+La portada alterna cuatro fotografías. Pulsa una para ver los ingredientes sobre la imagen, consultar el precio con IVA y añadir la especialidad al pedido. **Videos** recorre trece clips sin sonido. El carrusel de fotos respeta la preferencia de movimiento reducido. El concurso incluye el constructor entre las ideas opcionales (p. 5).
 
 La primera implementación con Antigravity aportó la base de la aplicación, módulos de gestión y recursos creados con IA para los productos sin fotografía. Codex implementó el rediseño, la edición de los videos originales y las mejoras de caja. Las ocho expresiones de Rosi proceden de la lámina de la gatita de helado aportada por el autor del proyecto. En la web guían la atención hacia los controles de la carta, la caja y la administración. Las skills `frontend-design`, `accessibility` y `web-design-guidelines` orientaron el diseño y las pruebas.
 
